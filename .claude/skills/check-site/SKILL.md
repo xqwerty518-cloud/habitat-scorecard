@@ -16,11 +16,12 @@ npm test
 
 `npm test`는 두 단계:
 - `npm run check` (`tests/check-syntax.mjs`): `js/` 아래 모든 `.js`에 `node --check`
-- `tests/smoke.mjs`: 페이지를 열어 육상/해양 × 5개 모드를 모두 돌리고 확인
+- `tests/smoke.mjs`: 페이지를 열어 육상/담수/해양 × 5개 모드를 모두 돌리고 확인
   - JS 오류 0개
-  - 카드 수 = `LAND_SPECIES.length` / `MARINE_SPECIES.length`
+  - 카드 수 = 각 서식지 배열의 길이. 과·속·종 필터 결과와 해제
+  - 트윈: 모든 종이 움직이고 '동작 줄이기'에서 멈춤, 고도·물 최댓값에서 물·지형·시설물·생물 자리가 겹치지 않음
   - 계산 가능한 종의 이름이 `FULL_SPECIES_LIST`에 있음, id 중복 없음
-  - `index.html`의 하드코딩된 종 수 표기(17종, 육상·담수 13종 등)가 데이터와 같음
+  - `index.html`의 하드코딩된 종 수 표기(44종, 육상·습지 20종 등)가 데이터와 같음
   - 전체 종 목록 행 수 = `FULL_SPECIES_LIST.length`
   - 390px 폭에서 가로 스크롤 없음
 
@@ -36,7 +37,7 @@ npm test
 |---|---|
 | `land-calc.png`, `marine-calc.png` | 카드, 점수, 슬라이더 |
 | `land-compare.png`, `land-coexist.png` (해양도 같음) | 비교 표, 공존 결과 |
-| `land-twin.png`, `marine-twin.png` | 3D 장면. 생물이 보이는지, 수면에 가려지지 않는지 |
+| `*-twin-default.png`, `*-twin-max.png` (land/fresh/marine) | 3D 장면. 생물이 보이는지, 수면에 가려지지 않는지 |
 | `land-directory.png` | 전체 종 목록 표 |
 | `dark-calc.png` | 다크 모드 대비와 색 |
 | `mobile-calc.png` | 390px 모바일 레이아웃 (전체 페이지) |

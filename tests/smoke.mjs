@@ -15,114 +15,241 @@ const OFFLINE = process.env.OFFLINE_LIBS;
 fs.mkdirSync(SHOTS, { recursive: true });
 
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
 const errors = [];
-page.on('pageerror', e => errors.push(e.message));
-
-await page.route('**/*', route => {
-  const url = route.request().url();
-  if (url.startsWith('http://local/')) {
-    const rel = decodeURIComponent(url.slice('http://local/'.length).split('#')[0].split('?')[0]) || 'index.html';
-    const file = path.join(ROOT, rel);
-    return fs.existsSync(file) ? route.fulfill({ path: file }) : route.fulfill({ status: 404 });
-  }
-  if (OFFLINE && url.includes('three.min.js')) return route.fulfill({ path: path.join(OFFLINE, 'three.min.js'), contentType: 'text/javascript' });
-  if (OFFLINE && url.includes('jspdf')) return route.fulfill({ path: path.join(OFFLINE, 'jspdf.umd.min.js'), contentType: 'text/javascript' });
-  if (OFFLINE) return route.abort();
-  return route.continue();
-});
-
 const fail = [];
 const check = (cond, msg) => { if (!cond) fail.push(msg); };
 
-await page.goto('http://local/index.html');
-await page.waitForTimeout(800);
+// 묶음마다 독립된 페이지를 쓴다. 상태가 섞이지 않아 동시에 돌릴 수 있다.
+async function openPage(viewport = { width: 1300, height: 900 }) {
+  const page = await browser.newPage({ viewport });
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route('**/*', route => {
+    const url = route.request().url();
+    if (url.startsWith('http://local/')) {
+    const rel = decodeURIComponent(url.slice('http://local/'.length).split('#')[0].split('?')[0]) || 'index.html';
+    const file = path.join(ROOT, rel);
+      return fs.existsSync(file) ? route.fulfill({ path: file }) : route.fulfill({ status: 404 });
+    }
+    if (OFFLINE && url.includes('three.min.js')) return route.fulfill({ path: path.join(OFFLINE, 'three.min.js'), contentType: 'text/javascript' });
+    if (OFFLINE && url.includes('jspdf')) return route.fulfill({ path: path.join(OFFLINE, 'jspdf.umd.min.js'), contentType: 'text/javascript' });
+    if (OFFLINE) return route.abort();
+    return route.continue();
+  });
+  await page.goto('http://local/index.html');
+  await page.waitForFunction(() => document.querySelectorAll('#cards > .card').length > 0);
+  return page;
+}
+// 트윈 시간을 직접 진행시킨다. 소프트웨어 렌더링 속도와 상관없이 결과가 같고, 그리기는 마지막에 한 번만 한다.
+const step = (page, seconds) => page.evaluate(sec => {
+  const raf = window.requestAnimationFrame, r = twin.renderer, draw = r.render;
+  stopTwin();
+  window.requestAnimationFrame = () => 0;
+  r.render = () => {};
+  let now = performance.now();
+  twin.last = now;
+  for (let i = 0; i < sec * 20; i++) animateTwinFrame(now += 50);
+  r.render = draw;
+  animateTwinFrame(now += 1);
+  window.requestAnimationFrame = raf;
+}, seconds);
+const setSliders = (page, v) => page.evaluate(v => {
+  for (const k in v) { const e = document.getElementById(k); e.value = v[k]; e.dispatchEvent(new Event('input')); }
+}, v);
+// 캔버스만 찍는다. 그린 직후가 아니면 WebGL 버퍼가 비어 있으므로 다시 그리고 바로 읽는다.
+async function shotTwin(page, name) {
+  const url = await page.evaluate(() => { twin.renderer.render(twin.scene, twin.camera); return twin.renderer.domElement.toDataURL('image/png'); });
+  fs.writeFileSync(path.join(SHOTS, name), Buffer.from(url.split(',')[1], 'base64'));
+}
 
-const landExpected = await page.evaluate(() => LAND_SPECIES.length);
-const marineExpected = await page.evaluate(() => MARINE_SPECIES.length);
-const fullCount = await page.evaluate(() => FULL_SPECIES_LIST.length);
+const first = await openPage();
+const landExpected = await first.evaluate(() => LAND_SPECIES.length);
+const freshExpected = await first.evaluate(() => FRESH_SPECIES.length);
+const marineExpected = await first.evaluate(() => MARINE_SPECIES.length);
+const fullCount = await first.evaluate(() => FULL_SPECIES_LIST.length);
 
-check(await page.$$eval('#cards > *', e => e.length) === landExpected, `육상 카드 수가 ${landExpected}개가 아님`);
+check(await first.$$eval('#cards > .card', e => e.length) === landExpected, `육상 카드 수가 ${landExpected}개가 아님`);
 
 // 계산 가능한 종의 이름이 전체 목록과 정확히 일치해야 "적합도 보기" 링크가 생김
-const unmatched = await page.evaluate(() => {
+const unmatched = await first.evaluate(() => {
   const names = new Set(FULL_SPECIES_LIST.map(r => r.n));
   // 해양수산부 보호대상해양생물은 환경부 멸종위기 목록에 없는 게 정상
-  return [...LAND_SPECIES, ...MARINE_SPECIES]
+  return ALL_SPECIES
     .filter(sp => !names.has(sp.name) && !sp.status.includes('해양수산부'))
     .map(sp => sp.name);
 });
 check(unmatched.length === 0, `전체 종 목록에 없는 이름: ${unmatched.join(', ')}`);
-const ids = await page.evaluate(() => [...LAND_SPECIES, ...MARINE_SPECIES].map(sp => sp.id));
+const ids = await first.evaluate(() => ALL_SPECIES.map(sp => sp.id));
 check(new Set(ids).size === ids.length, '종 id가 중복됨');
 
 // index.html에 하드코딩된 종 수 표기가 실제 데이터와 맞는지 (종 추가 후 빠뜨리기 쉬움)
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const total = landExpected + marineExpected;
-for (const phrase of [`${total}종 · 2개 생태계`, `육상·담수 ${landExpected}종, 해양 ${marineExpected}종`, `이 중 ${total}종만`]) {
+const total = landExpected + freshExpected + marineExpected;
+for (const phrase of [`${total}종 · 3개 생태계`, `육상·습지 ${landExpected}종, 담수 ${freshExpected}종, 해양 ${marineExpected}종`, `이 중 ${total}종만`]) {
   check(html.includes(phrase), `index.html의 종 수 표기가 데이터와 다름 (기대: "${phrase}")`);
 }
+await first.close();
 
-for (const habitat of ['land', 'marine']) {
+async function testModes(habitat) {
+  const page = await openPage();
   await page.click('#tab-' + habitat);
-  await page.waitForTimeout(300);
   for (const mode of ['calc', 'compare', 'coexist', 'twin', 'directory']) {
     await page.click('#mode-' + mode);
     await page.waitForTimeout(mode === 'twin' ? 700 : 250);
     await page.screenshot({ path: path.join(SHOTS, `${habitat}-${mode}.png`) });
   }
+  const n = { land: landExpected, fresh: freshExpected, marine: marineExpected }[habitat];
+  check(await page.$$eval('#cards > .card', e => e.length) === n, `${habitat} 카드 수가 ${n}개가 아님`);
+  if (habitat === 'marine') {
+    check(await page.$$eval('#view-directory tr', e => e.length) === fullCount + 1, `전체 종 목록 행 수가 ${fullCount}종이 아님`);
+
+    // 이벤트 위임 버튼: 전체 종 목록 "적합도 보기", 디지털 트윈 분류 칩
+    await page.click('#mode-directory');
+    await page.click('#dir-tbody .dir-link');
+    await page.waitForTimeout(300);
+    check(await page.$eval('#mode-calc', el => el.classList.contains('active')), '"적합도 보기" 클릭 후 계산기로 이동하지 않음');
+    await page.click('#mode-twin');
+    await page.waitForTimeout(500);
+    await page.click('#twin-filters .twin-chip');
+    check(!(await page.$eval('#twin-filters .twin-chip', el => el.classList.contains('active'))), '트윈 분류 칩 클릭이 동작하지 않음');
+    await page.click('#twin-filters .twin-chip');
+  }
+  await page.close();
 }
-check(await page.$$eval('#cards > *', e => e.length) === marineExpected, `해양 카드 수가 ${marineExpected}개가 아님`);
-check(await page.$$eval('#view-directory tr', e => e.length) === fullCount + 1, `전체 종 목록 행 수가 ${fullCount}종이 아님`);
 
-// 이벤트 위임 버튼: 전체 종 목록 "적합도 보기", 디지털 트윈 분류 칩
-await page.click('#mode-directory');
-await page.click('#dir-tbody .dir-link');
-await page.waitForTimeout(300);
-check(await page.$eval('#mode-calc', el => el.classList.contains('active')), '"적합도 보기" 클릭 후 계산기로 이동하지 않음');
-await page.click('#mode-twin');
-await page.waitForTimeout(500);
-await page.click('#twin-filters .twin-chip');
-check(!(await page.$eval('#twin-filters .twin-chip', el => el.classList.contains('active'))), '트윈 분류 칩 클릭이 동작하지 않음');
-await page.click('#twin-filters .twin-chip');
+// 트윈 동작: 보이는 종이 움직이고, '동작 줄이기'에서는 멈춰야 함
+const pose = page => page.evaluate(() => Object.entries(twin.creatures).filter(([, c]) => c.group.visible).map(([id, c]) => {
+  const v = [c.group.position.x, c.group.position.z, c.group.rotation.y, c.root.scale.y];
+  c.root.traverse(o => { if (!o.isMesh) v.push(o.rotation.x, o.rotation.y, o.rotation.z); });
+  return { id, v, ok: v.every(Number.isFinite) };
+}));
+const changed = (a, b) => a.filter((p, i) => p.v.some((n, k) => Math.abs(n - b[i].v[k]) > 1e-4)).map(p => p.id);
+const MAX = {
+  land: { water: 10, elev: 10, veg: 10, dist: 10, food: 10 },
+  fresh: { fdepth: 120, flow: 90, bed: 9, plant: 8, fdist: 10 },
+  marine: { mdist: 10, mfood: 10, turb: 2 },
+};
+async function testTwin(habitat) {
+  const page = await openPage();
+  await page.click('#tab-' + habitat);
+  await page.click('#mode-twin');
+  await step(page, 1.5);
+  const p1 = await pose(page);
+  await step(page, 3);
+  const p2 = await pose(page);
+  check(p1.length > 0 && p2.every(p => p.ok), `트윈(${habitat}) 자세 값이 비정상`);
+  check(changed(p1, p2).length === p1.length, `트윈(${habitat})에서 움직이지 않는 종이 있음: 움직인 종 ${changed(p1, p2)}`);
+  await shotTwin(page, `${habitat}-twin-default.png`);
 
-// 조작된 공유 링크: 슬라이더 키만 받고, 다른 요소 값은 바꾸지 않아야 함
-const evil = encodeURIComponent(JSON.stringify({ h:'land', m:'calc', v:{ temp:30, 'site-name-input':'<img src=x onerror=alert(1)>', hum:'abc' } }));
-await page.goto('about:blank'); // 해시만 바뀌면 새로 로드되지 않으므로 페이지를 비웠다가 연다
-await page.goto('http://local/index.html#s=' + evil);
-await page.waitForTimeout(500);
-check(await page.$eval('#temp', el => el.value) === '30', '공유 링크의 슬라이더 값이 복원되지 않음');
-check(await page.$eval('#site-name-input', el => el.value) === '', '공유 링크가 슬라이더가 아닌 요소 값을 바꿈');
-check(await page.$eval('#hum', el => el.value) === '65', '공유 링크의 숫자가 아닌 값이 반영됨');
+  await setSliders(page, MAX[habitat]);
+  await step(page, 4);
+  await shotTwin(page, `${habitat}-twin-max.png`);
+  if (habitat === 'land') {
+    // 고도·물을 최대로 올려도 물이 땅을 뚫거나 생물·집·나무가 물에 잠기지 않아야 함
+    const clash = await page.evaluate(() => {
+      const bad = [];
+      for (let a = 0; a < 6.28; a += 0.1) for (let r = 0; r < 11; r += 0.25) {
+        const h = twinGroundHeight(Math.cos(a) * r, Math.sin(a) * r);
+        if (r < twinEnv.pond * 0.8 && h > twinEnv.waterY) bad.push('연못 안 땅이 수면 위');
+        if (r > twinEnv.pond && h < twinEnv.waterY) bad.push('연못 밖 땅이 수면 아래');
+      }
+      const solid = twin.scenery.pools.filter(p => p.habitat === 'land' && ['dist', 'veg', 'food'].includes(p.key)).flatMap(p => p.items);
+      if (!solid.every(o => o.visible)) bad.push('최댓값인데 보이지 않는 시설물·나무·먹이');
+      solid.forEach(o => { if (Math.hypot(o.position.x, o.position.z) < twinEnv.pond) bad.push('시설물이 물에 잠김'); });
+      LAND_SPECIES.forEach((sp, i) => { const s = twinSlot('land', i, LAND_SPECIES.length); solid.forEach(o => { if (Math.hypot(o.position.x - s.x, o.position.z - s.z) < 1.1) bad.push(sp.name + ' 자리와 시설물이 겹침'); }); });
+      return [...new Set(bad)];
+    });
+    check(clash.length === 0, '트윈 겹침: ' + clash.join(', '));
+  }
 
-// 계절 재생: 슬라이더가 보간되며 움직이고, 멈추면 정수 값·step 1로 돌아와야 함
-await page.click('#tab-land');
-await page.click('#mode-calc');
-await page.waitForTimeout(200);
-await page.click('#season-btn');
-await page.waitForTimeout(250);
-const midTween = await page.$eval('#temp', el => ({ v: Number(el.value), live: el.closest('.field').classList.contains('season-live') }));
-check(midTween.live, '계절 재생 중 기온 칸 강조가 없음');
-await page.waitForTimeout(1200);
-check((await page.$eval('#season-label', el => el.textContent)).endsWith('월'), '계절 재생 월 표시가 없음');
-await page.screenshot({ path: path.join(SHOTS, 'land-season.png') });
-await page.click('#season-btn');
-const stopped = await page.$eval('#temp', el => ({ v: el.value, step: el.step, live: el.closest('.field').classList.contains('season-live') }));
-check(Number.isInteger(Number(stopped.v)) && stopped.step === '1' && !stopped.live, '계절 재생을 멈춘 뒤 슬라이더가 원래 상태로 돌아오지 않음');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await step(page, 6); // 쉬는 자세로 가는 보간이 끝날 때까지
+  const s1 = await pose(page);
+  await step(page, 1);
+  check(changed(s1, await pose(page)).length === 0, `'동작 줄이기'인데 트윈(${habitat}) 생물이 움직임`);
+  await page.close();
+}
 
-// 다크 모드
-await page.emulateMedia({ colorScheme: 'dark' });
-await page.click('#tab-land');
-await page.click('#mode-calc');
-await page.waitForTimeout(300);
-await page.screenshot({ path: path.join(SHOTS, 'dark-calc.png') });
+async function testTaxonomy() {
+  const page = await openPage();
+  // 과·속·종 분류: 모든 종에 분류가 있고, 고르면 카드가 줄어들며, 해제하면 돌아와야 함
+  check(await page.evaluate(() => ALL_SPECIES.every(sp => TAXONOMY[sp.id])), 'TAXONOMY에 빠진 종이 있음');
+  await page.click('#tab-fresh');
+  await page.click('#mode-calc');
+  const visibleCards = () => page.$$eval('#cards > .card', els => els.filter(e => e.style.display !== 'none').length);
+  check(await visibleCards() === freshExpected, '담수 카드 수가 데이터와 다름');
+  await page.selectOption('#tax-family', '미꾸리과');
+  check(await visibleCards() === await page.evaluate(() => FRESH_SPECIES.filter(s => taxOf(s).family === '미꾸리과').length), '과 분류 결과가 틀림');
+  await page.selectOption('#tax-genus', { index: 1 });
+  check(await visibleCards() === 1, '속 분류 결과가 틀림');
+  await page.click('#tax-reset');
+  check(await visibleCards() === freshExpected, '분류 해제 후 카드가 돌아오지 않음');
+  await page.click('#tax-group');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(SHOTS, 'fresh-grouped.png') });
+  await page.click('#tax-group');
+  await page.close();
+}
 
-// 모바일 폭
-await page.setViewportSize({ width: 390, height: 844 });
-await page.waitForTimeout(300);
-await page.screenshot({ path: path.join(SHOTS, 'mobile-calc.png'), fullPage: true });
-const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-check(!overflow, '모바일 폭에서 가로 스크롤이 생김');
+async function testLinkAndSeason() {
+  const page = await openPage();
+  // 조작된 공유 링크: 슬라이더 키만 받고, 다른 요소 값은 바꾸지 않아야 함
+  const evil = encodeURIComponent(JSON.stringify({ h:'land', m:'calc', v:{ temp:30, 'site-name-input':'<img src=x onerror=alert(1)>', hum:'abc' } }));
+  await page.goto('about:blank'); // 해시만 바뀌면 새로 로드되지 않으므로 페이지를 비웠다가 연다
+  await page.goto('http://local/index.html#s=' + evil);
+  await page.waitForTimeout(500);
+  check(await page.$eval('#temp', el => el.value) === '30', '공유 링크의 슬라이더 값이 복원되지 않음');
+  check(await page.$eval('#site-name-input', el => el.value) === '', '공유 링크가 슬라이더가 아닌 요소 값을 바꿈');
+  check(await page.$eval('#hum', el => el.value) === '65', '공유 링크의 숫자가 아닌 값이 반영됨');
+
+  // 계절 재생: 슬라이더가 보간되며 움직이고, 멈추면 정수 값·step 1로 돌아와야 함
+  await page.click('#tab-land');
+  await page.click('#mode-calc');
+  await page.waitForTimeout(200);
+  await page.click('#season-btn');
+  await page.waitForTimeout(250);
+  const midTween = await page.$eval('#temp', el => ({ v: Number(el.value), live: el.closest('.field').classList.contains('season-live') }));
+  check(midTween.live, '계절 재생 중 기온 칸 강조가 없음');
+  await page.waitForFunction(() => document.getElementById('season-label').textContent.endsWith('월'), null, { timeout: 5000 }).catch(() => {});
+  check((await page.$eval('#season-label', el => el.textContent)).endsWith('월'), '계절 재생 월 표시가 없음');
+  await page.screenshot({ path: path.join(SHOTS, 'land-season.png') });
+  await page.click('#season-btn');
+  const stopped = await page.$eval('#temp', el => ({ v: el.value, step: el.step, live: el.closest('.field').classList.contains('season-live') }));
+  check(Number.isInteger(Number(stopped.v)) && stopped.step === '1' && !stopped.live, '계절 재생을 멈춘 뒤 슬라이더가 원래 상태로 돌아오지 않음');
+  await page.close();
+}
+
+async function testDarkMobile() {
+  const page = await openPage();
+  // 다크 모드
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.click('#tab-land');
+  await page.click('#mode-calc');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(SHOTS, 'dark-calc.png') });
+
+  // 모바일 폭
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(SHOTS, 'mobile-calc.png'), fullPage: true });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  check(!overflow, '모바일 폭에서 가로 스크롤이 생김');
+  await page.click('#tab-fresh');
+  await page.click('#mode-twin');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(SHOTS, 'mobile-twin.png'), fullPage: true });
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), '모바일 폭 담수 트윈에서 가로 스크롤이 생김');
+  await page.close();
+}
+
+// CPU를 많이 쓰는 묶음이 몰리지 않게 동시에 세 개씩만 돌린다
+const jobs = [
+  () => testTwin('land'), () => testTwin('fresh'), () => testTwin('marine'),
+  () => testModes('land'), () => testModes('fresh'), () => testModes('marine'),
+  testTaxonomy, testLinkAndSeason, testDarkMobile,
+];
+await Promise.all([0, 1, 2].map(async () => {
+  for (let job; (job = jobs.shift());) await job().catch(e => fail.push(`${e.message.split('\n')[0]}`));
+}));
 
 await browser.close();
 
@@ -131,5 +258,5 @@ if (fail.length) {
   console.error('실패:\n- ' + fail.join('\n- '));
   process.exit(1);
 }
-console.log(`통과: 육상 ${landExpected}종, 해양 ${marineExpected}종, 전체 목록 ${fullCount}종, 모든 모드 오류 없음`);
+console.log(`통과: 육상 ${landExpected}종, 담수 ${freshExpected}종, 해양 ${marineExpected}종, 전체 목록 ${fullCount}종, 모든 모드 오류 없음`);
 console.log(`스크린샷: ${SHOTS}`);

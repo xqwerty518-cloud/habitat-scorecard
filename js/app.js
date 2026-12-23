@@ -6,13 +6,17 @@ function render(){
   if(currentMode==='calc') renderCalc(inputs);
   else if(currentMode==='compare') renderCompare();
   else if(currentMode==='coexist') renderCoexist(inputs);
-  else if(currentMode==='twin'){ if(twin) updateTwin(inputs); }
+  else if(currentMode==='twin'){
+    if(twin) updateTwin(inputs);
+    const top = filteredSpecies().map(sp=>({ sp, total:scoreSpecies(sp, inputs).total })).sort((a,b)=>b.total-a.total)[0];
+    if(top) document.getElementById('summary-line').textContent = `최고 적합종: ${top.sp.name} (${top.total}점)`;
+  }
 }
 
 
 
 function resetAll(){
-  const defaults = currentHabitat === 'land' ? LAND_DEFAULTS : MARINE_DEFAULTS;
+  const defaults = HABITATS[currentHabitat].defaults;
   ACTIVE_KEYS.forEach(f=>{ document.getElementById(f).value = defaults[f]; });
   render();
 }
@@ -63,9 +67,9 @@ function restoreFromHash(){
   if(!location.hash.startsWith('#s=')) return;
   try{
     const state = JSON.parse(decodeURIComponent(location.hash.slice(3)));
-    if(state.h === 'land' || state.h === 'marine'){
+    if(Object.prototype.hasOwnProperty.call(HABITATS, state.h)){
       currentHabitat = state.h;
-      ACTIVE_KEYS = state.h === 'land' ? LAND_KEYS : MARINE_KEYS;
+      ACTIVE_KEYS = HABITATS[state.h].keys;
     }
     if(state.m === 'calc' || state.m === 'compare' || state.m === 'coexist' || state.m === 'twin' || state.m === 'directory') currentMode = state.m;
     // URL은 누구나 조작할 수 있으므로 현재 서식지의 슬라이더 키와 숫자 값만 받는다
@@ -95,7 +99,7 @@ async function shareLink(){
 
 // ---- PDF 리포트 내보내기 ----
 function reportFilename(){
-  const hab = currentHabitat === 'land' ? '육상담수' : '해양';
+  const hab = HABITATS[currentHabitat].label.replace('·','');
   const date = new Date().toISOString().slice(0,10);
   return `서식지적합도리포트_${hab}_${date}.pdf`;
 }
@@ -126,7 +130,7 @@ function buildReportPdfBlob(){
   const inputs = readInputs();
 
   heading('서식지 적합도 리포트', 18);
-  body(new Date().toLocaleString('ko-KR') + '   ·   ' + (currentHabitat==='land' ? '육상·담수 생태계' : '해양 생태계'), 9.5);
+  body(new Date().toLocaleString('ko-KR') + '   ·   ' + HABITATS[currentHabitat].label + ' 생태계', 9.5);
   y += 4;
   body(interpret(inputs), 11);
   ruleLine();
@@ -138,10 +142,10 @@ function buildReportPdfBlob(){
 
   if(currentMode === 'calc' || currentMode === 'twin'){
     heading('종별 적합도', 12);
-    const results = activeSpecies().map(sp=>({ sp, ...scoreSpecies(sp, inputs) })).sort((a,b)=>b.total-a.total);
+    const results = filteredSpecies().map(sp=>({ sp, ...scoreSpecies(sp, inputs) })).sort((a,b)=>b.total-a.total);
     results.forEach((r,i)=>{
       const v = verdict(r.total);
-      body(`${i+1}. ${r.sp.name} (${r.sp.latin}) — ${r.total}점, ${v.text}`, 10.5);
+      body(`${i+1}. ${r.sp.name} (${r.sp.latin}, ${taxOf(r.sp).family} ${taxOf(r.sp).genus}) — ${r.total}점, ${v.text}`, 10.5);
     });
     if(currentMode === 'twin'){ y += 4; body('(디지털 트윈 탭의 3D 시각화는 PDF에 포함되지 않습니다.)', 9); }
   } else if(currentMode === 'compare'){
@@ -150,7 +154,7 @@ function buildReportPdfBlob(){
     if(sites.length===0){
       body('저장된 지점이 없습니다.', 10.5);
     } else {
-      activeSpecies().forEach(sp=>{
+      filteredSpecies().forEach(sp=>{
         const line = sites.map(s=>`${s.name} ${scoreSpecies(sp, s.inputs).total}점`).join('   ·   ');
         body(`${sp.name}: ${line}`, 10);
       });
@@ -307,16 +311,32 @@ async function initBackend(){
   } catch(e){ console.warn('backend unavailable', e); }
 }
 
+function showHabitatFields(){
+  Object.keys(HABITATS).forEach(k=>{
+    document.getElementById('tab-'+k).classList.toggle('active', k===currentHabitat);
+    document.getElementById(k+'-fields').style.display = k===currentHabitat ? '' : 'none';
+  });
+}
+// 분류 막대는 종 단위 결과가 나오는 화면에만, 묶어 보기는 계산기에만 쓴다
+function showTaxBar(){
+  document.getElementById('tax-bar').style.display = ['calc','compare','twin'].includes(currentMode) ? '' : 'none';
+  document.getElementById('tax-group').style.display = currentMode==='calc' ? '' : 'none';
+}
+function toggleTaxGroup(){
+  taxGrouped = !taxGrouped;
+  const btn = document.getElementById('tax-group');
+  btn.classList.toggle('active', taxGrouped);
+  btn.setAttribute('aria-pressed', String(taxGrouped));
+  render();
+}
 function switchHabitat(h){
   if(h === currentHabitat) return;
   stopSeason();
   hideTwinInfo();
   currentHabitat = h;
-  ACTIVE_KEYS = h === 'land' ? LAND_KEYS : MARINE_KEYS;
-  document.getElementById('tab-land').classList.toggle('active', h==='land');
-  document.getElementById('tab-marine').classList.toggle('active', h==='marine');
-  document.getElementById('land-fields').style.display = h==='land' ? '' : 'none';
-  document.getElementById('marine-fields').style.display = h==='marine' ? '' : 'none';
+  ACTIVE_KEYS = HABITATS[h].keys;
+  showHabitatFields();
+  setTaxFilter({});
   initCards(activeSpecies());
   render();
 }
@@ -331,6 +351,7 @@ function switchMode(m){
     document.getElementById('mode-'+k).classList.toggle('active', k===m);
     document.getElementById('view-'+k).style.display = k===m ? '' : 'none';
   });
+  showTaxBar();
   document.getElementById('calc-actions').style.display = m==='calc' ? 'flex' : 'none';
   document.getElementById('results-title').textContent =
     m==='calc' ? '종별 적합도' : m==='compare' ? '지점 비교' : m==='coexist' ? '공존 분석' : m==='twin' ? '디지털 트윈' : '전체 종 목록';
@@ -413,7 +434,10 @@ window.addEventListener('scroll', ()=>{
   if(window.scrollY > 220) bar.classList.add('visible'); else bar.classList.remove('visible');
 }, { passive:true });
 
-[...LAND_KEYS, ...MARINE_KEYS].forEach(f=>{
+['family','genus','species'].forEach(level=>{
+  document.getElementById('tax-'+level).addEventListener('change', e=>onTaxChange(level, e.target.value));
+});
+Object.values(HABITATS).flatMap(h=>h.keys).forEach(f=>{
   document.getElementById(f).addEventListener('input', render);
 });
 document.getElementById('coexist-a').addEventListener('change', render);
@@ -436,10 +460,9 @@ document.getElementById('twin-filters').addEventListener('click', e=>{
 // ---- 초기화 ----
 updateThemeIcon();
 restoreFromHash();
-document.getElementById('tab-land').classList.toggle('active', currentHabitat==='land');
-document.getElementById('tab-marine').classList.toggle('active', currentHabitat==='marine');
-document.getElementById('land-fields').style.display = currentHabitat==='land' ? '' : 'none';
-document.getElementById('marine-fields').style.display = currentHabitat==='marine' ? '' : 'none';
+showHabitatFields();
+showTaxBar();
+renderTaxBar();
 ['calc','compare','coexist','twin','directory'].forEach(k=>{
   document.getElementById('mode-'+k).classList.toggle('active', k===currentMode);
   document.getElementById('view-'+k).style.display = k===currentMode ? '' : 'none';

@@ -7,7 +7,7 @@ let seasonTimer = null, seasonMonth = 0;
 
 // ---- 전체 종 목록(282종) 검색/필터 ----
 const MODELED_MAP = {};
-[...LAND_SPECIES, ...MARINE_SPECIES].forEach(sp=>{ MODELED_MAP[sp.name] = sp; });
+ALL_SPECIES.forEach(sp=>{ MODELED_MAP[sp.name] = sp; });
 
 function initDirectory(){
   const classes = [...new Set(FULL_SPECIES_LIST.map(r=>r.c))];
@@ -41,15 +41,64 @@ function renderDirectory(){
 }
 
 function jumpToSpecies(id){
-  const sp = [...LAND_SPECIES, ...MARINE_SPECIES].find(s=>s.id===id);
+  const sp = ALL_SPECIES.find(s=>s.id===id);
   if(!sp) return;
   if(sp.habitat !== currentHabitat) switchHabitat(sp.habitat);
+  setTaxFilter({});
   switchMode('calc');
   toast(`${sp.name} 카드로 이동했습니다`);
   setTimeout(()=>{
     const ref = cardRefs[id];
     if(ref) ref.el.scrollIntoView({ behavior:'smooth', block:'center' });
   }, 200);
+}
+
+// ---- 과·속·종 분류 ----
+// 계산기·지점 비교·디지털 트윈에 함께 적용된다. 빈 문자열이면 전체.
+let taxFilter = { family:'', genus:'', species:'' };
+let taxGrouped = false; // true면 계산기 카드를 과별로 묶는다
+function taxOf(sp){
+  const t = TAXONOMY[sp.id] || ['미분류','','미분류',''];
+  return { family:t[0], familyLatin:t[1], genus:t[2], genusLatin:t[3] };
+}
+function matchesTax(sp){
+  const t = taxOf(sp);
+  return (!taxFilter.family || t.family===taxFilter.family)
+    && (!taxFilter.genus || t.genus===taxFilter.genus)
+    && (!taxFilter.species || sp.id===taxFilter.species);
+}
+function filteredSpecies(){ return activeSpecies().filter(matchesTax); }
+function setTaxFilter(f){
+  taxFilter = { family:f.family||'', genus:f.genus||'', species:f.species||'' };
+  renderTaxBar();
+}
+// 상위 분류를 고르면 하위 목록이 그 안의 것만 남는다. 괄호 안은 종 수.
+function renderTaxBar(){
+  const all = activeSpecies();
+  const byFamily = all.filter(sp=>!taxFilter.family || taxOf(sp).family===taxFilter.family);
+  const byGenus = byFamily.filter(sp=>!taxFilter.genus || taxOf(sp).genus===taxFilter.genus);
+  const fill = (id, allLabel, list, key, latinKey, value)=>{
+    const groups = new Map();
+    list.forEach(sp=>{ const t = taxOf(sp); const g = groups.get(t[key]) || { latin:t[latinKey], n:0 }; g.n++; groups.set(t[key], g); });
+    const names = [...groups.keys()].sort((a,b)=>a.localeCompare(b,'ko'));
+    const el = document.getElementById(id);
+    el.innerHTML = `<option value="">${allLabel} (${names.length})</option>` + names.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)} ${escapeHtml(groups.get(n).latin)} (${groups.get(n).n}종)</option>`).join('');
+    el.value = value;
+  };
+  fill('tax-family', '전체 과', all, 'family', 'familyLatin', taxFilter.family);
+  fill('tax-genus', '전체 속', byFamily, 'genus', 'genusLatin', taxFilter.genus);
+  const spSel = document.getElementById('tax-species');
+  spSel.innerHTML = `<option value="">전체 종 (${byGenus.length})</option>` + [...byGenus].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(sp=>`<option value="${escapeHtml(sp.id)}">${escapeHtml(sp.name)}</option>`).join('');
+  spSel.value = taxFilter.species;
+  const active = !!(taxFilter.family || taxFilter.genus || taxFilter.species);
+  document.getElementById('tax-reset').disabled = !active;
+}
+function onTaxChange(level, value){
+  const f = Object.assign({}, taxFilter, { [level]:value });
+  if(level==='family'){ f.genus = ''; f.species = ''; }
+  if(level==='genus') f.species = '';
+  setTaxFilter(f);
+  render();
 }
 
 // ---- 디지털 트윈 분류군 필터 ----
@@ -141,7 +190,14 @@ function readInputs(){
 }
 
 function updateLabels(inputs){
-  if(currentHabitat === 'land'){
+  if(currentHabitat === 'fresh'){
+    document.getElementById('v-fwtemp').textContent = Math.round(inputs.fwtemp) + '°C';
+    document.getElementById('v-fdepth').textContent = inputs.fdepth + 'cm';
+    document.getElementById('v-flow').textContent = inputs.flow + 'cm/s';
+    document.getElementById('v-bed').textContent = bedName(inputs.bed);
+    document.getElementById('v-plant').textContent = inputs.plant;
+    document.getElementById('v-fdist').textContent = inputs.fdist;
+  } else if(currentHabitat === 'land'){
     // 계절 재생 중에는 소수 값이 들어오므로 표시만 반올림
     document.getElementById('v-temp').textContent = Math.round(inputs.temp) + '°C';
     document.getElementById('v-hum').textContent = Math.round(inputs.hum) + '%';
@@ -161,7 +217,16 @@ function updateLabels(inputs){
   }
 }
 
+function bedName(v){ return v<1?'펄':v<3?'모래':v<5?'잔자갈':v<7?'자갈':v<9?'호박돌':'큰바위'; }
 function interpret(inputs){
+  if(currentHabitat === 'fresh'){
+    const t = inputs.fwtemp<10?'찬':inputs.fwtemp<20?'서늘한':'따뜻한';
+    const dp = inputs.fdepth<40?'얕은':inputs.fdepth<100?'중간 깊이의':'깊은';
+    const f = inputs.flow<20?'소':inputs.flow<60?'여울':'급여울';
+    const p = inputs.plant<3?'수초가 적은':inputs.plant<7?'수초가 있는':'수초가 우거진';
+    const d = inputs.fdist<3?'자연 하천':inputs.fdist<7?'사람의 손길이 닿은 하천':'개발이 진행된 하천';
+    return `${t} 물이 흐르는 ${dp} ${f}, 바닥은 ${bedName(inputs.bed)}이며 ${p} ${d}입니다.`;
+  }
   if(currentHabitat === 'land'){
     const t = inputs.temp<0?'한랭':inputs.temp<15?'냉량':inputs.temp<25?'온화':'고온';
     const h = inputs.hum<40?'건조':inputs.hum<70?'적습':'다습';
@@ -189,6 +254,7 @@ function buildCard(sp){
   card.dataset.id = sp.id;
 
   const keys = Object.keys(sp.factors);
+  const tax = taxOf(sp);
   const breakdown = keys.map(f =>
     `<div class="factor"><div class="factor-track"><div class="factor-fill" data-f="${f}" style="height:0%"></div></div><div class="factor-label">${LABELS[f]}</div></div>`
   ).join('');
@@ -197,7 +263,7 @@ function buildCard(sp){
     <div class="card-top">
       <div class="tag">
         <div class="tag-badge">${escapeHtml(sp.name.slice(0,1))}</div>
-        <div><div class="tag-name">${escapeHtml(sp.name)}</div><div class="tag-latin">${escapeHtml(sp.latin)}</div><div class="tag-status">${escapeHtml(sp.status||'')}</div></div>
+        <div><div class="tag-name">${escapeHtml(sp.name)}</div><div class="tag-latin">${escapeHtml(sp.latin)}</div><div class="tag-tax">${escapeHtml(tax.family)} · ${escapeHtml(tax.genus)}</div><div class="tag-status">${escapeHtml(sp.status||'')}</div></div>
       </div>
       <div class="rank">No.· ${escapeHtml(sp.code)}</div>
     </div>
@@ -208,6 +274,7 @@ function buildCard(sp){
     <div class="breakdown">${breakdown}</div>
     <div class="recommend"></div>
     <details class="sensitivity"><summary>민감도 분석 보기</summary><div class="sens-list"></div></details>
+    ${sp.src ? `<details class="sensitivity"><summary>수치 근거 보기</summary><p class="src-text">${escapeHtml(sp.src.text)} <a href="${escapeHtml(sp.src.url)}" target="_blank" rel="noopener noreferrer">출처</a></p></details>` : ''}
   `;
   cardsEl.appendChild(card);
 
@@ -232,6 +299,13 @@ function initCards(list){
   Object.keys(cardRefs).forEach(k=>delete cardRefs[k]);
   lastScores = {};
   list.forEach(buildCard);
+  // 과별로 묶어 볼 때 쓰는 제목. 점수순일 때는 숨긴다.
+  [...new Set(list.map(sp=>taxOf(sp).family))].forEach(f=>{
+    const h = document.createElement('h3');
+    h.className = 'tax-head';
+    h.dataset.family = f;
+    cardsEl.appendChild(h);
+  });
 }
 
 function animateNumber(el, from, to, duration){
@@ -248,10 +322,35 @@ function animateNumber(el, from, to, duration){
   el._numRaf = requestAnimationFrame(step);
 }
 
-function activeSpecies(){ return currentHabitat === 'land' ? LAND_SPECIES : MARINE_SPECIES; }
+function activeSpecies(){ return HABITATS[currentHabitat].species; }
 
 function renderCalc(inputs){
-  const results = activeSpecies().map(sp => ({ sp, ...scoreSpecies(sp, inputs) })).sort((a,b)=> b.total - a.total);
+  const results = filteredSpecies().map(sp => ({ sp, ...scoreSpecies(sp, inputs) })).sort((a,b)=> b.total - a.total);
+  const shown = new Set(results.map(r=>r.sp.id));
+  Object.values(cardRefs).forEach(ref=>{ ref.el.style.display = shown.has(ref.el.dataset.id) ? '' : 'none'; });
+
+  // 과별 묶음: 최고 점수가 높은 과부터, 과 안에서는 속끼리 모아 점수순
+  const order = {};
+  const families = [...new Set(results.map(r=>taxOf(r.sp).family))];
+  let pos = 0;
+  if(taxGrouped){
+    families.forEach(f=>{
+      const members = results.filter(r=>taxOf(r.sp).family===f);
+      const genera = [...new Set(members.map(r=>taxOf(r.sp).genus))];
+      order['f:'+f] = pos++;
+      members.sort((a,b)=>genera.indexOf(taxOf(a.sp).genus) - genera.indexOf(taxOf(b.sp).genus) || b.total - a.total)
+        .forEach(r=>{ order[r.sp.id] = pos++; });
+    });
+  } else results.forEach(r=>{ order[r.sp.id] = pos++; });
+  cardsEl.querySelectorAll('.tax-head').forEach(h=>{
+    const f = h.dataset.family;
+    const members = results.filter(r=>taxOf(r.sp).family===f);
+    h.style.display = taxGrouped && members.length ? '' : 'none';
+    if(!members.length) return;
+    h.style.order = order['f:'+f] || 0;
+    h.textContent = `${f} ${taxOf(members[0].sp).familyLatin} · ${new Set(members.map(r=>taxOf(r.sp).genus)).size}속 ${members.length}종`;
+  });
+
   const top = results[0];
   document.getElementById('summary-line').textContent = `최고 적합종: ${top.sp.name} (${top.total}점)`;
 
@@ -263,7 +362,7 @@ function renderCalc(inputs){
     const v = verdict(r.total);
     const color = barColor(r.total);
 
-    ref.el.style.order = i;
+    ref.el.style.order = order[r.sp.id];
     ref.el.style.borderColor = i===0 ? 'var(--sage)' : 'var(--line)';
     ref.el.style.boxShadow = i===0 ? '0 2px 14px var(--shadow)' : 'none';
     ref.rank.textContent = `No.${i+1} · ${r.sp.code}`;
@@ -312,7 +411,7 @@ function renderCalc(inputs){
 
 function renderCompare(){
   const sites = savedSites.filter(s=>s.habitat===currentHabitat);
-  const species = activeSpecies();
+  const species = filteredSpecies();
   const wrap = document.getElementById('compare-table-wrap');
   document.getElementById('summary-line').textContent = sites.length ? `${sites.length}개 지점 비교 중` : '';
 
@@ -343,7 +442,8 @@ function renderCoexist(inputs){
   const selA = document.getElementById('coexist-a');
   const selB = document.getElementById('coexist-b');
   if(selA.dataset.habitat !== currentHabitat){
-    const opts = species.map(sp=>`<option value="${escapeHtml(sp.id)}">${escapeHtml(sp.name)}</option>`).join('');
+    const opts = [...new Set(species.map(sp=>taxOf(sp).family))].map(f=>
+      `<optgroup label="${escapeHtml(f)}">` + species.filter(sp=>taxOf(sp).family===f).map(sp=>`<option value="${escapeHtml(sp.id)}">${escapeHtml(sp.name)}</option>`).join('') + '</optgroup>').join('');
     selA.innerHTML = opts; selB.innerHTML = opts;
     selA.value = species[0].id;
     selB.value = species[1] ? species[1].id : species[0].id;
@@ -357,7 +457,7 @@ function renderCoexist(inputs){
   const coexistScore = Math.round(Math.min(rA.total, rB.total)*0.6 + (rA.total+rB.total)/2*0.4);
   const v = verdict(coexistScore);
 
-  const keys = Object.keys(spA.factors);
+  const keys = Object.keys(spA.factors).filter(k=>k in spB.factors); // 두 종 모두 근거가 있는 변수만 비교
   const conflicts = keys.map(k=>({key:k, diff: Math.abs(rA.perFactor[k]-rB.perFactor[k])}))
     .sort((a,b)=>b.diff-a.diff).slice(0,3);
 

@@ -24,12 +24,13 @@
 <div class="wrap">
 
   <header>
-    <p class="eyebrow">habitat suitability scorecard · 프로토타입 · 17종 · 2개 생태계</p>
+    <p class="eyebrow">habitat suitability scorecard · 프로토타입 · 44종 · 3개 생태계</p>
     <h1>이 서식지, 어떤 종에게 맞을까요</h1>
-    <p class="desc">환경 변수를 입력하면 육상·담수 13종, 해양 4종의 서식 적합도를 즉시 계산합니다. 계산기·지점 비교·공존 분석 세 가지 방식으로 살펴볼 수 있어요.</p>
+    <p class="desc">환경 변수를 입력하면 육상·습지 20종, 담수 20종, 해양 4종의 서식 적합도를 즉시 계산합니다. 계산기·지점 비교·공존 분석 세 가지 방식으로 살펴볼 수 있어요.</p>
     <div class="tabs-row">
       <div class="habitat-tabs">
-        <button class="tab-btn active" id="tab-land" onclick="switchHabitat('land')"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l4 6H4l4-6z"/><path d="M8 7.5l3.5 5.5h-7L8 7.5z"/><path d="M8 13v1.5"/></svg>육상·담수</button>
+        <button class="tab-btn active" id="tab-land" onclick="switchHabitat('land')"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l4 6H4l4-6z"/><path d="M8 7.5l3.5 5.5h-7L8 7.5z"/><path d="M8 13v1.5"/></svg>육상·습지</button>
+        <button class="tab-btn" id="tab-fresh" onclick="switchHabitat('fresh')"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8c2-2.8 4.4-4 6.8-4 1.6 0 3 .9 3.9 2.1L14.5 4.5v7l-2-1.6C11.6 11.1 10.2 12 8.6 12 6.2 12 3.8 10.8 1.8 8z"/><path d="M5 7.2v.1"/></svg>담수</button>
         <button class="tab-btn" id="tab-marine" onclick="switchHabitat('marine')"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 6c1.4-1.4 2.8-1.4 4.2 0s2.8 1.4 4.2 0 2.8-1.4 4.2 0"/><path d="M1.5 10c1.4-1.4 2.8-1.4 4.2 0s2.8 1.4 4.2 0 2.8-1.4 4.2 0"/></svg>해양</button>
       </div>
       <button class="theme-toggle-inline" id="theme-toggle-header" onclick="toggleTheme()" title="테마 전환"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M13 8.7A5.3 5.3 0 1 1 7.3 3a4.2 4.2 0 1 0 5.7 5.7z"/></svg></button>
@@ -61,6 +62,25 @@
         <div class="field"><div class="field-top"><label class="field-label" for="elev">고도 특성</label><span class="field-value" id="v-elev">4</span></div>
           <input type="range" id="elev" min="0" max="10" value="4" step="1" aria-label="고도 특성">
           <div class="field-hint">0 = 저지대 · 10 = 고산 암벽지대</div></div>
+      </div>
+
+      <div id="fresh-fields" class="marine-fields" style="display:none">
+        <div class="field"><div class="field-top"><label class="field-label" for="fwtemp">수온</label><span class="field-value" id="v-fwtemp">16°C</span></div>
+          <input type="range" id="fwtemp" min="0" max="30" value="16" step="1" aria-label="수온"></div>
+        <div class="field"><div class="field-top"><label class="field-label" for="fdepth">수심</label><span class="field-value" id="v-fdepth">50cm</span></div>
+          <input type="range" id="fdepth" min="0" max="200" value="50" step="5" aria-label="수심"></div>
+        <div class="field"><div class="field-top"><label class="field-label" for="flow">유속</label><span class="field-value" id="v-flow">30cm/s</span></div>
+          <input type="range" id="flow" min="0" max="150" value="30" step="5" aria-label="유속">
+          <div class="field-hint">0 = 고인 물 · 60 이상 = 급여울</div></div>
+        <div class="field"><div class="field-top"><label class="field-label" for="bed">하상 (바닥 입자)</label><span class="field-value" id="v-bed">자갈</span></div>
+          <input type="range" id="bed" min="0" max="10" value="6" step="1" aria-label="하상 (바닥 입자)">
+          <div class="field-hint">0 = 펄 · 2 = 모래 · 6 = 자갈 · 10 = 큰바위</div></div>
+        <div class="field"><div class="field-top"><label class="field-label" for="plant">수초 밀도</label><span class="field-value" id="v-plant">3</span></div>
+          <input type="range" id="plant" min="0" max="10" value="3" step="1" aria-label="수초 밀도">
+          <div class="field-hint">0 = 없음 · 10 = 우거짐</div></div>
+        <div class="field"><div class="field-top"><label class="field-label" for="fdist">인간 교란 지수</label><span class="field-value" id="v-fdist">3</span></div>
+          <input type="range" id="fdist" min="0" max="10" value="3" step="1" aria-label="인간 교란 지수">
+          <div class="field-hint">0 = 자연 하천 · 10 = 하천공사·오염</div></div>
       </div>
 
       <div id="marine-fields" class="marine-fields" style="display:none">
@@ -115,6 +135,16 @@
         </div>
       </div>
 
+      <div class="tax-bar" id="tax-bar">
+        <label class="tax-item"><span>과</span><select id="tax-family"></select></label>
+        <label class="tax-item"><span>속</span><select id="tax-genus"></select></label>
+        <label class="tax-item"><span>종</span><select id="tax-species"></select></label>
+        <div class="tax-actions">
+          <button class="ghost-btn" id="tax-group" aria-pressed="false" onclick="toggleTaxGroup()">과별로 묶기</button>
+          <button class="ghost-btn" id="tax-reset" onclick="onTaxChange('family','')" disabled>분류 해제</button>
+        </div>
+      </div>
+
       <div id="view-calc"><div class="cards" id="cards"></div></div>
 
       <div id="view-compare" style="display:none">
@@ -152,7 +182,7 @@
           </div>
           <p class="twin-caption" id="twin-caption"></p>
           <div class="twin-legend" id="twin-legend"></div>
-          <p class="twin-note">장면 안의 개체를 클릭하면 어떤 종인지 카드로 알려줘요. 지형·식생·개체 배치는 환경 변수를 시각적으로 은유한 예시이며, 실제 좌표나 개체 수를 나타내지 않습니다. 각 개체 모양은 종의 특징을 단순화해 표현한 것으로 정확한 외형이 아니며, 발밑의 색 원은 서식 적합도(초록=매우 적합~빨강=부적합)를, 떠 있는 높이는 낮을수록 이 서식지에 더 잘 맞는다는 뜻이에요.</p>
+          <p class="twin-note">장면 안의 개체를 클릭하면 어떤 종인지 카드로 알려줘요. 지형·식생·개체 배치는 환경 변수를 시각적으로 은유한 예시이며, 실제 좌표나 개체 수를 나타내지 않습니다. 각 개체 모양은 종의 특징을 단순화해 표현한 것으로 정확한 외형이 아니며, 바닥의 색 원은 서식 적합도(초록=매우 적합~빨강=부적합)를 뜻해요. 인간 교란 지수를 올리면 집·선박·쓰레기가, 먹이원 풍부도를 올리면 열매 덤불·버섯·물고기 떼가 늘어나요. 적합도가 높을수록 활발하게 움직이고 낮을수록 느리게 웅크리는데, 이는 점수를 보여주기 위한 연출이며 실제 행동 관찰 자료가 아니에요.</p>
         </div>
       </div>
 
@@ -173,7 +203,7 @@
             <tbody id="dir-tbody"></tbody>
           </table>
         </div>
-        <p class="twin-note">환경부 국립생태원 「국가보호종 지정현황」에 실려 있는 멸종위기 야생생물 282종 전체 목록입니다. 이 중 17종만 왼쪽 계산기·디지털 트윈에서 실제 적합도를 계산할 수 있고, 나머지는 참고용 목록입니다.</p>
+        <p class="twin-note">환경부 국립생태원 「국가보호종 지정현황」에 실려 있는 멸종위기 야생생물 282종 전체 목록입니다. 이 중 44종만 왼쪽 계산기·디지털 트윈에서 실제 적합도를 계산할 수 있고, 나머지는 참고용 목록입니다.</p>
       </div>
     </div>
 
@@ -200,6 +230,8 @@
 
 <script src="js/data/species.js"></script>
 <script src="js/core.js"></script>
+<script src="js/twin-scene.js"></script>
+<script src="js/twin-creatures.js"></script>
 <script src="js/twin.js"></script>
 <script src="js/app.js"></script>
 </body>

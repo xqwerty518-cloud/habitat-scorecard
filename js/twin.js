@@ -1,15 +1,11 @@
 // ---- 디지털 트윈 (three.js) ----
-let twin = null; // { renderer, scene, camera, trees:[], props:[], markers:[], groundMesh, waterMesh, angle }
+let twin = null; // { renderer, scene, camera, scenery, creatures, groundMesh, waterMesh, waterWall, target, angle, clock }
 let twinRafId = null;
-const TWIN_TREE_POOL = 26;
-const TWIN_PROP_POOL = 4;
+const TWIN_TREE_POOL = 34;
 
 function twinLerpHex(hexA, hexB, t){
   const a = new THREE.Color(hexA), b = new THREE.Color(hexB);
   return a.lerp(b, Math.max(0, Math.min(1, t))).getHex();
-}
-function twinGroundHeight(x, z, amt){
-  return (Math.sin(x*0.45) * Math.cos(z*0.4) * 0.55 + Math.sin(x*0.9+z*0.3)*0.2) * amt;
 }
 // 결정론적 의사난수(위치가 매 프레임 흔들리지 않도록 고정 시드 사용)
 function twinSeeded(i){
@@ -17,199 +13,198 @@ function twinSeeded(i){
   return x - Math.floor(x);
 }
 
-// ---- 종별 저해상도 실루엣 생성 (구체 마커 대신 실제 개체 형태를 은유) ----
-function twinMat(color, opacity){
-  return new THREE.MeshStandardMaterial({ color, flatShading:false, transparent:true, opacity: opacity===undefined?1:opacity, roughness:0.65, depthWrite:false });
-}
-function twinMesh(geo, color, sx,sy,sz){
-  const m = new THREE.Mesh(geo, twinMat(color));
-  if(sx!==undefined) m.scale.set(sx, sy===undefined?sx:sy, sz===undefined?sx:sz);
-  return m;
-}
-function twinPlace(mesh, x,y,z, rx,ry,rz){
-  mesh.position.set(x,y,z);
-  if(rx!==undefined) mesh.rotation.set(rx, ry||0, rz||0);
-  return mesh;
-}
+// ---- 종별 동작 ----
+// type: walk(걷기) wade(물가를 걷다 부리로 먹이 찾기) hop(깡충깡충) crawl(기기) perch(앉아서 고개만 돌리기)
+//       fly(날기) swim(꼬리로 헤엄) paddle(앞지느러미로 헤엄)
+// speed: 이동 속도, gait: 걸음·날갯짓·꼬리짓 빠르기, range: 자기 자리에서 벗어나는 최대 거리
+// 속도와 활발함은 적합도 점수를 보여주는 연출이며 실제 행동 측정값이 아니다.
+const TWIN_MOTION = {
+  otter:      { type:'walk',   speed:0.34, gait:11,  range:0.65 },
+  goral:      { type:'walk',   speed:0.26, gait:7,   range:0.6 },
+  bear:       { type:'walk',   speed:0.20, gait:5,   range:0.55 },
+  cat:        { type:'walk',   speed:0.30, gait:8.5, range:0.6 },
+  marten:     { type:'walk',   speed:0.40, gait:12,  range:0.7 },
+  fox:        { type:'walk',   speed:0.36, gait:10,  range:0.7 },
+  crane:      { type:'wade',   speed:0.16, gait:4,   range:0.5 },
+  stork:      { type:'wade',   speed:0.16, gait:4,   range:0.5 },
+  spoonbill:  { type:'wade',   speed:0.18, gait:4.5, range:0.5, sweep:true },
+  squirrel:   { type:'hop',    speed:0.36, gait:8,   range:0.6 },
+  pondturtle: { type:'crawl',  speed:0.07, gait:4,   range:0.4 },
+  owl:        { type:'perch',  speed:0,    gait:0,   range:0 },
+  falcon:     { type:'fly',    speed:0.55, gait:13,  range:0.8, hover:1.75 },
+  muskdeer:   { type:'walk',   speed:0.30, gait:9,   range:0.65 },
+  ratsnake:   { type:'slither',speed:0.16, gait:5,   range:0.5 },
+  racerunner: { type:'crawl',  speed:0.34, gait:15,  range:0.65 },
+  woodpecker: { type:'peck',   speed:0,    gait:0,   range:0 },
+  pitta:      { type:'hop',    speed:0.24, gait:9,   range:0.55 },
+  flycatcher: { type:'fly',    speed:0.42, gait:18,  range:0.7, hover:1.15 },
+  narrowmouth:{ type:'hop',    speed:0.12, gait:5,   range:0.45 },
+  porpoise:   { type:'swim',   speed:0.55, gait:5.5, range:1.6 },
+  dolphin:    { type:'swim',   speed:0.75, gait:6.5, range:1.8 },
+  seal:       { type:'swim',   speed:0.45, gait:5,   range:1.4, lateral:true },
+  turtle:     { type:'paddle', speed:0.26, gait:2.6, range:1.3 }
+};
+const TWIN_MOTION_LAND = { type:'walk', speed:0.25, gait:7, range:0.55 };
+const TWIN_MOTION_MARINE = { type:'swim', speed:0.45, gait:5, range:1.3 };
+const TWIN_MOTION_FRESH = { type:'fish', speed:0.34, gait:7, range:0.75 };
+const twinReducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches:false };
 
-function buildCreature(id){
-  const g = new THREE.Group();
-  const bodies = [];
-  function put(mesh, x,y,z, rx,ry,rz){ twinPlace(mesh,x,y,z,rx,ry,rz); g.add(mesh); bodies.push(mesh); return mesh; }
-  // 원뿔/원기둥처럼 로컬 +Y축을 따라 긴 형태의 메쉬를, 실제로 보이길 원하는 방향(dx,dy,dz)으로
-  // 정확히 정렬한다. z축 회전각을 손으로 추정하다 보면 부호를 반대로 잡기 쉬워서(꼬리가 몸 쪽으로
-  // 가늘어지는 등) 방향벡터 기반으로 바꿨다.
-  function putDir(mesh, x,y,z, dx,dy,dz){
-    mesh.position.set(x,y,z);
-    const dir = new THREE.Vector3(dx,dy,dz).normalize();
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir);
-    g.add(mesh);
-    bodies.push(mesh);
-    return mesh;
+// 프레임 속도와 상관없이 같은 빠르기로 목표값에 다가가는 비율
+function twinEase(rate, dt){ return 1 - Math.exp(-rate*dt); }
+function twinAngleDiff(a, b){ return Math.atan2(Math.sin(a-b), Math.cos(a-b)); }
+
+// 자기 자리 주변에서 목표점을 골라 걷고, 도착하면 쉰다. 날거나 헤엄치는 종은 쉬지 않는다.
+function wanderCreature(c, dt){
+  const st = c.state, m = c.motion;
+  const energy = 0.35 + st.vigor*0.85;
+  const nonstop = m.type==='fish' || m.type==='fly' || m.type==='swim' || m.type==='paddle';
+  st.timer -= dt;
+  if(m.type === 'perch' || m.type === 'peck'){
+    if(st.timer <= 0){
+      st.look = (Math.random()-0.5) * 2.6;
+      st.timer = (1.2 + Math.random()*2.5) / energy;
+    }
+    return;
   }
-
-  switch(id){
-    case 'otter': {
-      put(twinMesh(new THREE.SphereGeometry(0.16,10,8), 0x7A5A3A, 2.1,0.85,0.85), 0,0.16,0);
-      put(twinMesh(new THREE.SphereGeometry(0.1,10,8), 0x7A5A3A), 0.28,0.17,0);
-      putDir(twinMesh(new THREE.ConeGeometry(0.07,0.36,8), 0x4A3423), -0.3,0.17,0, -1,0.25,0);
-      break;
-    }
-    case 'goral': {
-      put(twinMesh(new THREE.BoxGeometry(0.32,0.16,0.15), 0x746A5C), 0,0.24,0);
-      [[0.11,0.06],[0.11,-0.06],[-0.11,0.06],[-0.11,-0.06]].forEach(([x,z])=>{
-        put(twinMesh(new THREE.CylinderGeometry(0.02,0.02,0.22,5), 0x5C5346), x,0.11,z);
-      });
-      put(twinMesh(new THREE.SphereGeometry(0.08,6,6), 0x746A5C), 0.19,0.3,0);
-      putDir(twinMesh(new THREE.ConeGeometry(0.016,0.13,5), 0x2A2620), 0.21,0.36,0.035, -0.35,1,0.08);
-      putDir(twinMesh(new THREE.ConeGeometry(0.016,0.13,5), 0x2A2620), 0.21,0.36,-0.035, -0.35,1,-0.08);
-      break;
-    }
-    case 'bear': {
-      put(twinMesh(new THREE.SphereGeometry(0.2,10,8), 0x1E1B18, 1.4,1.05,1.0), 0,0.24,0);
-      const head = put(twinMesh(new THREE.SphereGeometry(0.11,10,8), 0x1E1B18), 0.28,0.29,0);
-      put(twinMesh(new THREE.SphereGeometry(0.035,6,6), 0x1E1B18), 0.3,0.38,0.08);
-      put(twinMesh(new THREE.SphereGeometry(0.035,6,6), 0x1E1B18), 0.3,0.38,-0.08);
-      const patch = put(twinMesh(new THREE.PlaneGeometry(0.16,0.11), 0xE8E4D8), 0.19,0.2,0, 0,Math.PI/2,0);
-      patch.material.side = THREE.DoubleSide;
-      break;
-    }
-    case 'crane': {
-      put(twinMesh(new THREE.SphereGeometry(0.13,10,8), 0xF2F0E6, 1.15,1.3,1), 0,0.42,0);
-      put(twinMesh(new THREE.CylinderGeometry(0.012,0.012,0.42,5), 0x2A2620), 0.07,0.21,0.07);
-      put(twinMesh(new THREE.CylinderGeometry(0.012,0.012,0.42,5), 0x2A2620), -0.07,0.21,-0.07);
-      putDir(twinMesh(new THREE.CylinderGeometry(0.02,0.022,0.38,8), 0xF2F0E6), 0.17,0.64,0, 0.55,1,0);
-      put(twinMesh(new THREE.SphereGeometry(0.045,6,6), 0xF2F0E6), 0.32,0.82,0);
-      put(twinMesh(new THREE.SphereGeometry(0.018,5,5), 0xB23B2E), 0.33,0.87,0);
-      putDir(twinMesh(new THREE.ConeGeometry(0.014,0.09,5), 0x2A2620), 0.4,0.81,0, 1,0,0);
-      break;
-    }
-    case 'cat': {
-      put(twinMesh(new THREE.SphereGeometry(0.13,10,8), 0xB68A4E, 1.7,0.8,0.8), 0,0.15,0);
-      put(twinMesh(new THREE.SphereGeometry(0.075,6,6), 0xB68A4E), 0.2,0.19,0);
-      put(twinMesh(new THREE.ConeGeometry(0.022,0.05,4), 0x4A3423), 0.24,0.26,0.04);
-      put(twinMesh(new THREE.ConeGeometry(0.022,0.05,4), 0x4A3423), 0.24,0.26,-0.04);
-      putDir(twinMesh(new THREE.ConeGeometry(0.03,0.32,8), 0xB68A4E), -0.24,0.21,0, -1,0.45,0);
-      break;
-    }
-    case 'squirrel': {
-      put(twinMesh(new THREE.SphereGeometry(0.09,10,8), 0x8C7A5E), 0,0.12,0);
-      put(twinMesh(new THREE.SphereGeometry(0.055,6,6), 0x8C7A5E), 0.11,0.14,0);
-      put(twinMesh(new THREE.SphereGeometry(0.012,5,5), 0x1C1C1A), 0.15,0.16,0.03);
-      put(twinMesh(new THREE.SphereGeometry(0.012,5,5), 0x1C1C1A), 0.15,0.16,-0.03);
-      const wingR = put(twinMesh(new THREE.BoxGeometry(0.22,0.01,0.11), 0x8C7A5E, 1,1,1), 0.02,0.1,0.13, 0,0,-0.15);
-      wingR.material.opacity = 0.85;
-      const wingL = put(twinMesh(new THREE.BoxGeometry(0.22,0.01,0.11), 0x8C7A5E, 1,1,1), 0.02,0.1,-0.13, 0,0,0.15);
-      wingL.material.opacity = 0.85;
-      putDir(twinMesh(new THREE.ConeGeometry(0.05,0.22,8), 0x8C7A5E), -0.17,0.15,0, -1,0.3,0);
-      break;
-    }
-    case 'spoonbill': {
-      put(twinMesh(new THREE.SphereGeometry(0.12,10,8), 0xF2F0E6, 1.15,1,1), 0,0.38,0);
-      put(twinMesh(new THREE.CylinderGeometry(0.012,0.012,0.38,5), 0xB23B2E), 0.06,0.19,0.06);
-      put(twinMesh(new THREE.CylinderGeometry(0.012,0.012,0.38,5), 0xB23B2E), -0.06,0.19,-0.06);
-      putDir(twinMesh(new THREE.CylinderGeometry(0.018,0.02,0.32,8), 0xF2F0E6), 0.15,0.6,0, 0.5,1,0);
-      put(twinMesh(new THREE.SphereGeometry(0.04,6,6), 0xF2F0E6), 0.28,0.76,0);
-      put(twinMesh(new THREE.BoxGeometry(0.16,0.018,0.06), 0x2A2620), 0.42,0.75,0);
-      break;
-    }
-    case 'marten': {
-      put(twinMesh(new THREE.SphereGeometry(0.12,10,8), 0x4A3626, 2.0,0.72,0.72), 0,0.14,0);
-      put(twinMesh(new THREE.SphereGeometry(0.065,6,6), 0x4A3626), 0.24,0.15,0);
-      const throat = put(twinMesh(new THREE.PlaneGeometry(0.1,0.08), 0xE8B23A), 0.16,0.09,0, Math.PI/2,0,0);
-      throat.material.side = THREE.DoubleSide;
-      putDir(twinMesh(new THREE.ConeGeometry(0.06,0.34,8), 0x4A3626), -0.3,0.15,0, -1,0.15,0);
-      break;
-    }
-    case 'fox': {
-      put(twinMesh(new THREE.SphereGeometry(0.13,10,8), 0xB5552E, 1.9,0.85,0.8), 0,0.19,0);
-      put(twinMesh(new THREE.SphereGeometry(0.08,10,8), 0xB5552E), 0.22,0.23,0);
-      putDir(twinMesh(new THREE.ConeGeometry(0.04,0.13,6), 0xB5552E), 0.32,0.2,0, 1,0,0);
-      putDir(twinMesh(new THREE.ConeGeometry(0.03,0.09,4), 0x2A2620), 0.26,0.32,0.05, 0.2,1,0.3);
-      putDir(twinMesh(new THREE.ConeGeometry(0.03,0.09,4), 0x2A2620), 0.26,0.32,-0.05, 0.2,1,-0.3);
-      putDir(twinMesh(new THREE.ConeGeometry(0.06,0.34,8), 0xB5552E), -0.28,0.22,0, -1,0.35,0);
-      put(twinMesh(new THREE.SphereGeometry(0.032,6,6), 0xF2F0E6), -0.46,0.28,0);
-      break;
-    }
-    case 'stork': {
-      put(twinMesh(new THREE.SphereGeometry(0.13,10,8), 0xF2F0E6, 1.2,1.25,1), 0,0.42,0);
-      put(twinMesh(new THREE.CylinderGeometry(0.013,0.013,0.4,8), 0xB23B2E), 0.07,0.21,0.07);
-      put(twinMesh(new THREE.CylinderGeometry(0.013,0.013,0.4,8), 0xB23B2E), -0.07,0.21,-0.07);
-      putDir(twinMesh(new THREE.CylinderGeometry(0.02,0.022,0.34,8), 0xF2F0E6), 0.16,0.62,0, 0.45,1,0);
-      put(twinMesh(new THREE.SphereGeometry(0.042,8,6), 0xF2F0E6), 0.3,0.78,0);
-      putDir(twinMesh(new THREE.ConeGeometry(0.02,0.14,5), 0x1C1C1A), 0.3,0.78,0, 1,0,0);
-      put(twinMesh(new THREE.SphereGeometry(0.05,8,6), 0x2A2620, 1,0.3,0.9), 0,0.4,0.13);
-      put(twinMesh(new THREE.SphereGeometry(0.05,8,6), 0x2A2620, 1,0.3,0.9), 0,0.4,-0.13);
-      break;
-    }
-    case 'owl': {
-      put(twinMesh(new THREE.SphereGeometry(0.16,10,8), 0x8C6A3E, 1.1,1.3,1.05), 0,0.24,0);
-      put(twinMesh(new THREE.SphereGeometry(0.115,10,8), 0x8C6A3E), 0,0.46,0);
-      put(twinMesh(new THREE.SphereGeometry(0.022,6,6), 0xE8B23A), 0.075,0.48,0.07);
-      put(twinMesh(new THREE.SphereGeometry(0.022,6,6), 0xE8B23A), 0.075,0.48,-0.07);
-      put(twinMesh(new THREE.SphereGeometry(0.008,5,5), 0x1C1C1A), 0.09,0.48,0.07);
-      put(twinMesh(new THREE.SphereGeometry(0.008,5,5), 0x1C1C1A), 0.09,0.48,-0.07);
-      putDir(twinMesh(new THREE.ConeGeometry(0.035,0.09,5), 0x8C6A3E), 0.01,0.58,0.045, 0.1,1,0.4);
-      putDir(twinMesh(new THREE.ConeGeometry(0.035,0.09,5), 0x8C6A3E), 0.01,0.58,-0.045, 0.1,1,-0.4);
-      putDir(twinMesh(new THREE.ConeGeometry(0.02,0.05,5), 0x2A2620), 0.11,0.43,0, 1,-0.4,0);
-      break;
-    }
-    case 'falcon': {
-      put(twinMesh(new THREE.SphereGeometry(0.1,10,8), 0xE8E4D8, 1.3,1.5,0.95), 0,0.28,0);
-      put(twinMesh(new THREE.SphereGeometry(0.075,10,8), 0x2A3038), 0,0.46,0);
-      putDir(twinMesh(new THREE.ConeGeometry(0.022,0.06,5), 0x1C1C1A), 0.07,0.45,0, 1,-0.25,0);
-      putDir(twinMesh(new THREE.ConeGeometry(0.045,0.32,5), 0x3A4048), -0.02,0.24,0.08, -0.4,-0.1,1);
-      putDir(twinMesh(new THREE.ConeGeometry(0.045,0.32,5), 0x3A4048), -0.02,0.24,-0.08, -0.4,-0.1,-1);
-      break;
-    }
-    case 'pondturtle': {
-      put(twinMesh(new THREE.SphereGeometry(0.13,10,8), 0x3E4A2E, 1.2,0.65,1.05), 0,0.1,0);
-      put(twinMesh(new THREE.SphereGeometry(0.045,8,6), 0x5C6B3E), 0.17,0.04,0);
-      put(twinMesh(new THREE.SphereGeometry(0.01,5,5), 0xE8D06A), 0.2,0.05,0.025);
-      [[0.1,0.09],[0.1,-0.09],[-0.1,0.09],[-0.1,-0.09]].forEach(([x,z])=>{
-        put(twinMesh(new THREE.CylinderGeometry(0.02,0.02,0.06,6), 0x5C6B3E), x,-0.02,z);
-      });
-      break;
-    }
-    case 'porpoise': {
-      put(twinMesh(new THREE.SphereGeometry(0.14,10,8), 0x6E7472, 2.1,0.85,0.9), 0,0,0);
-      put(twinMesh(new THREE.SphereGeometry(0.1,10,8), 0x6E7472, 0.9,0.85,0.85), 0.26,0,0);
-      break;
-    }
-    case 'turtle': {
-      put(twinMesh(new THREE.SphereGeometry(0.16,10,8), 0x8B4A2E, 1.25,0.55,1.05), 0,0.06,0);
-      put(twinMesh(new THREE.SphereGeometry(0.055,6,6), 0x6E5A3E), 0.2,0,0);
-      [[0.13,0.13],[0.13,-0.13],[-0.13,0.13],[-0.13,-0.13]].forEach(([x,z])=>{
-        put(twinMesh(new THREE.BoxGeometry(0.13,0.02,0.07), 0x6E5A3E), x,-0.03,z, 0,Math.atan2(z,x),0);
-      });
-      break;
-    }
-    case 'dolphin': {
-      put(twinMesh(new THREE.SphereGeometry(0.15,10,8), 0x757E82, 2.3,0.9,0.9), 0,0,0);
-      put(twinMesh(new THREE.ConeGeometry(0.05,0.17,8), 0x757E82), 0.36,-0.02,0, 0,0,-Math.PI/2);
-      put(twinMesh(new THREE.ConeGeometry(0.07,0.16,6), 0x5C6266), 0,0.14,0, 0,0,0, );
-      break;
-    }
-    case 'seal': {
-      const body = put(twinMesh(new THREE.SphereGeometry(0.15,10,8), 0x9C9686, 2.0,0.82,0.85), 0,0,0);
-      put(twinMesh(new THREE.SphereGeometry(0.09,10,8), 0x9C9686, 0.9,0.85,0.85), 0.27,0,0);
-      [[0.08,0.05,0.09],[-0.05,0.06,-0.09],[0.15,-0.02,0.1],[-0.15,0.02,-0.08],[0.0,0.07,0.0]].forEach(([x,y,z])=>{
-        put(twinMesh(new THREE.SphereGeometry(0.022,5,5), 0x4A4438), x,y,z);
-      });
-      break;
-    }
-    default: {
-      put(twinMesh(new THREE.IcosahedronGeometry(0.22,0), 0x5F7A5A), 0,0.2,0);
-    }
+  const dx = st.tx - st.ox, dz = st.tz - st.oz;
+  if(st.moving && (Math.hypot(dx,dz) < 0.12 || st.timer <= 0)){
+    st.moving = false;
+    st.timer = m.type==='fish' ? Math.random()*1.5*(2 - st.vigor) : nonstop ? 0 : (1.2 + Math.random()*2.2) * (2 - st.vigor);
+  } else if(!st.moving && st.timer <= 0){
+    const a = Math.random()*Math.PI*2, d = m.range*(0.45 + Math.random()*0.55);
+    st.tx = Math.cos(a)*d; st.tz = Math.sin(a)*d;
+    st.moving = true;
+    st.timer = 9;
   }
+  st.stride += ((st.moving || nonstop ? 1 : 0) - st.stride) * twinEase(6, dt);
+  if(st.moving){
+    // 머리는 +X 방향이므로 y축 회전 θ의 진행 방향은 (cosθ, -sinθ)
+    const diff = twinAngleDiff(Math.atan2(-dz, dx), st.yaw);
+    st.yaw += diff * twinEase(2.6, dt);
+    const v = m.speed * energy * Math.max(0.15, Math.cos(diff)) * st.stride;
+    st.ox += Math.cos(st.yaw)*v*dt;
+    st.oz -= Math.sin(st.yaw)*v*dt;
+  }
+  st.gait += m.gait * energy * dt;
+}
 
-  const halo = new THREE.Mesh(
-    new THREE.CircleGeometry(0.4, 24),
-    new THREE.MeshBasicMaterial({ color:0x5F7A5A, transparent:true, opacity:0.5, side: THREE.DoubleSide, depthWrite:false })
-  );
-  halo.rotateX(-Math.PI/2);
+// 현재 상태를 관절 각도로 옮긴다. z축 회전 +는 머리를 들고 꼬리를 내리는 방향.
+function poseCreature(c, t, dt){
+  const st = c.state, j = c.joints, m = c.motion, root = c.root;
+  const slump = 1 - st.vigor;               // 적합도가 낮을수록 웅크린다
+  const amp = 0.55 + st.vigor*0.45;         // 동작 크기
+  const w = st.stride, g = st.gait;
+  const idle = Math.sin(t*1.6 + c.phase);
+  let feed = (!st.moving && st.vigor > 0.15) ? 1 : 0;
+  st.feed += (feed - st.feed) * twinEase(3, dt);
+  feed = st.feed;
 
-  return { group:g, bodies, halo, phase: Math.random()*Math.PI*2 };
+  root.position.y = 0;
+  root.rotation.set(0,0,0);
+  root.scale.y = 1 - slump*0.1 + idle*0.012;
+
+  const swing = (size)=> j.legs.forEach((leg,i)=>{
+    const phase = (i===0 || i===3) ? 0 : Math.PI;
+    leg.rotation.z = Math.sin(g + phase) * size * amp * w;
+  });
+
+  switch(m.type){
+    case 'walk':
+      swing(0.6);
+      root.position.y = Math.abs(Math.sin(g))*0.014*w;
+      if(j.head){
+        j.head.rotation.z = -slump*0.55 - feed*(0.35 + 0.12*Math.sin(t*5 + c.phase)) + Math.sin(g*2)*0.05*w;
+        j.head.rotation.y = idle*0.2*(1-w);
+      }
+      if(j.tail){
+        j.tail.rotation.y = Math.sin(t*2.4 + c.phase)*0.35*amp;
+        j.tail.rotation.z = slump*0.6;
+      }
+      break;
+    case 'wade': {
+      swing(0.42);
+      const peck = m.sweep ? 0 : Math.max(0, Math.sin(t*3 + c.phase))*0.18;
+      if(j.neck){
+        j.neck.rotation.z = -slump*0.45*(1-feed) - feed*(1.85 + peck) + Math.sin(g*2)*0.05*w;
+        j.neck.rotation.y = m.sweep ? Math.sin(t*3.2 + c.phase)*0.55*feed : 0; // 저어새: 부리를 좌우로 저음
+      }
+      if(j.head) j.head.rotation.z = slump*0.25*(1-feed) + feed*0.75;
+      break;
+    }
+    case 'hop': {
+      const air = Math.max(0, Math.sin(g))*w;
+      root.position.y = air*0.16*amp;
+      root.rotation.z = Math.cos(g)*0.25*w*(air > 0 ? 1 : 0.2);
+      if(j.wingR) j.wingR.rotation.x = 0.7 - air*0.75;
+      if(j.wingL) j.wingL.rotation.x = -0.7 + air*0.75;
+      if(j.tail) j.tail.rotation.z = slump*0.4 - (1-w)*0.5*st.vigor + Math.sin(t*4 + c.phase)*0.12;
+      if(j.head) j.head.rotation.y = Math.sin(t*2.2 + c.phase)*0.45*(1-w);
+      break;
+    }
+    case 'crawl':
+      swing(0.5);
+      root.rotation.x = Math.sin(g)*0.05*w;
+      if(j.head){
+        j.head.position.x = j.head.userData.pivot.x - slump*0.07; // 적합도가 낮으면 머리를 등딱지로 움츠림
+        j.head.rotation.y = idle*0.35*(1-w);
+      }
+      if(j.tail) j.tail.rotation.y = Math.sin(g*0.5)*0.3*w;
+      break;
+    case 'perch':
+      if(j.head){
+        j.head.rotation.y += (st.look - j.head.rotation.y) * twinEase(7, dt);
+        j.head.position.y = j.head.userData.pivot.y - slump*0.05;
+      }
+      break;
+    case 'fly': {
+      // 몇 번 날갯짓한 뒤 잠깐 활공. 점수가 낮으면 활공이 길어진다.
+      const flapT = THREE.MathUtils.smoothstep(Math.sin(t*0.9 + c.phase) + st.vigor*0.6, -0.3, 0.3);
+      const flap = Math.sin(g)*0.75*amp*flapT + 0.12;
+      root.rotation.z = Math.sin(g*0.5)*0.05;
+      if(j.wingR) j.wingR.rotation.x = -flap;
+      if(j.wingL) j.wingL.rotation.x = flap;
+      if(j.tail) j.tail.rotation.y = Math.sin(t*3 + c.phase)*0.18;
+      root.position.y = 0.15 - Math.sin(g)*0.02*flapT;
+      break;
+    }
+    case 'swim': {
+      const beat = Math.sin(g)*0.45*amp;
+      if(j.tail) j.tail.rotation[m.lateral ? 'y' : 'z'] = beat;
+      if(m.lateral) root.rotation.y = Math.sin(g + 1.2)*0.07*amp;
+      else root.rotation.z = Math.sin(g + 1.2)*0.09*amp;
+      root.position.y = Math.sin(g*0.35)*0.06*amp;
+      if(j.head) j.head.rotation.y = m.lateral ? -root.rotation.y*1.5 : 0;
+      break;
+    }
+    case 'fish': {
+      const beat = amp*(0.4 + w*0.6);
+      waveBody(j.wave, g, beat);
+      root.rotation.y = Math.sin(g + 1.4)*0.05*amp;
+      if(j.wingR) j.wingR.rotation.x = Math.sin(t*4 + c.phase)*0.3;
+      if(j.wingL) j.wingL.rotation.x = -Math.sin(t*4 + c.phase)*0.3;
+      break;
+    }
+    case 'slither':
+      waveBody(j.wave, g, 0.45 + w*0.55);
+      root.rotation.y = idle*0.03;
+      break;
+    case 'peck': {
+      // 빠르게 몇 번 쪼고 쉰다. 적합도가 높을수록 자주 쫀다.
+      const burst = THREE.MathUtils.smoothstep(Math.sin(t*1.1 + c.phase) + st.vigor*0.5, 0.2, 0.5);
+      j.head.rotation.z = 0.28 - burst*Math.max(0, Math.sin(t*22))*0.3 - slump*0.2;
+      j.head.rotation.y = (1-burst)*idle*0.35;
+      break;
+    }
+    case 'paddle':
+      j.legs.forEach((leg,i)=>{
+        const side = i%2===0 ? 1 : -1;
+        leg.rotation.x = side * Math.sin(g + (i<2 ? 0 : 1))*(i<2 ? 0.7 : 0.25)*amp;
+      });
+      root.position.y = Math.sin(g - 1)*0.03*amp;
+      root.rotation.z = Math.cos(g - 1)*0.06*amp;
+      if(j.head) j.head.rotation.z = -slump*0.3;
+      break;
+  }
 }
 
 function initTwin(){
@@ -220,82 +215,73 @@ function initTwin(){
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   if(THREE.PCFSoftShadowMap) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  if(THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
-  if(THREE.ACESFilmicToneMapping !== undefined) renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  // 색을 화면에 적힌 hex 그대로 낸다. sRGB 출력+톤매핑을 켜면 hex가 선형값으로 해석되어 색이 바랜다.
+  renderer.outputEncoding = THREE.LinearEncoding;
+  renderer.toneMapping = THREE.NoToneMapping;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
   camera.position.set(0, 5.5, 10);
 
-  const ambient = new THREE.AmbientLight(0xffffff, 0.28);
-  const hemi = new THREE.HemisphereLight(0xBFD9E8, 0x5F7A5A, 0.55);
-  const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+  const ambient = new THREE.AmbientLight(0xffffff, 0.3);
+  const hemi = new THREE.HemisphereLight(0xBFD9E8, 0x7A7A62, 0.35);
+  const sun = new THREE.DirectionalLight(0xFFF4E0, 0.62);
   sun.position.set(6, 10, 4);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024,1024);
-  sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
-  sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12;
+  sun.shadow.mapSize.set(2048,2048);
+  sun.shadow.camera.left = -13; sun.shadow.camera.right = 13;
+  sun.shadow.camera.top = 13; sun.shadow.camera.bottom = -13;
   sun.shadow.camera.near = 1; sun.shadow.camera.far = 30;
   sun.shadow.bias = -0.0015;
   scene.add(ambient, hemi, sun);
 
-  const groundGeo = new THREE.PlaneGeometry(20, 20, 24, 24);
+  // 지형은 원판 격자. 반지름·각도 방향으로 나뉘어 있어 연못과 가장자리가 매끈하다.
+  const groundGeo = new THREE.RingGeometry(0.001, TWIN_RADIUS, 120, 48);
   groundGeo.rotateX(-Math.PI/2);
-  const groundMat = new THREE.MeshStandardMaterial({ color:0x5F7A5A, roughness:0.95, flatShading:true });
+  // 풀밭·모래의 얼룩을 꼭짓점 색으로 넣는다 (바탕색에 곱해진다)
+  const gp = groundGeo.attributes.position, tint = [];
+  for(let i=0;i<gp.count;i++){
+    const x = gp.getX(i), z = gp.getZ(i);
+    const k = 0.93 + (Math.sin(x*1.7 + Math.sin(z*1.3)*1.4) + Math.sin(z*2.3 + x*0.6))*0.035 + Math.sin(x*4.1 + Math.sin(z*3.3)*1.7)*Math.sin(z*4.7 + Math.sin(x*2.9)*1.5)*0.045;
+    tint.push(k, k, k*0.97);
+  }
+  groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
+  const groundMat = new THREE.MeshStandardMaterial({ color:0x5F7A5A, roughness:0.95, vertexColors:true });
   const groundMesh = new THREE.Mesh(groundGeo, groundMat);
   groundMesh.receiveShadow = true;
   scene.add(groundMesh);
+  // 지형 단면(가장자리 흙). 윗변은 updateTwinTerrain에서 땅 높이에 맞춘다.
+  const skirtGeo = new THREE.CylinderGeometry(TWIN_RADIUS, TWIN_RADIUS, 1, 120, 1, true);
+  const skirt = new THREE.Mesh(skirtGeo, new THREE.MeshStandardMaterial({ color:0x8A7454, roughness:1, side:THREE.DoubleSide }));
+  scene.add(skirt);
 
-  const waterGeo = new THREE.CircleGeometry(1, 40);
-  waterGeo.rotateX(-Math.PI/2);
   const waterMat = new THREE.MeshStandardMaterial({ color:0x5C88A0, roughness:0.12, metalness:0.15, transparent:true, opacity:0.85, depthWrite:false });
-  const waterMesh = new THREE.Mesh(waterGeo, waterMat);
-  waterMesh.position.y = 0.03;
+  const waterMesh = new THREE.Mesh(new THREE.CircleGeometry(1, 72), waterMat);
+  waterMesh.geometry.rotateX(-Math.PI/2);
   scene.add(waterMesh);
+  const waterWall = new THREE.Mesh(new THREE.CylinderGeometry(TWIN_RADIUS-0.02, TWIN_RADIUS-0.02, 1, 84, 1, true), waterMat);
+  scene.add(waterWall);
 
-  const trees = [];
-  for(let i=0;i<TWIN_TREE_POOL;i++){
-    const g = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.07,0.4,6), new THREE.MeshStandardMaterial({ color:0x6B5A3E, flatShading:true }));
-    trunk.castShadow = true;
-    trunk.position.y = 0.2;
-    const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.32,0.7,7), new THREE.MeshStandardMaterial({ color:0x3E5A3E, flatShading:true }));
-    canopy.castShadow = true;
-    canopy.position.y = 0.65;
-    g.add(trunk, canopy);
-    const rx = (twinSeeded(i*3+1)-0.5) * 16;
-    const rz = (twinSeeded(i*3+2)-0.5) * 16;
-    g.userData = { rx, rz, canopy, hueJitter: (twinSeeded(i*7+3)-0.5) };
-    scene.add(g);
-    trees.push(g);
-  }
-
-  const props = [];
-  for(let i=0;i<TWIN_PROP_POOL;i++){
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.4,0.5), new THREE.MeshStandardMaterial({ color:0x8B8672, flatShading:true }));
-    box.castShadow = true;
-    const angle = (i/TWIN_PROP_POOL) * Math.PI*2 + 0.4;
-    const rx = Math.cos(angle) * 8.5, rz = Math.sin(angle) * 8.5;
-    box.position.set(rx, 0.2, rz);
-    box.userData = { rx, rz };
-    box.visible = false;
-    scene.add(box);
-    props.push(box);
-  }
+  const scenery = buildTwinScenery(scene);
 
   const creatures = {};
-  [...LAND_SPECIES, ...MARINE_SPECIES].forEach(sp=>{
+  ALL_SPECIES.forEach(sp=>{
     const c = buildCreature(sp.id);
+    c.motion = TWIN_MOTION[sp.id] || { land:TWIN_MOTION_LAND, fresh:TWIN_MOTION_FRESH, marine:TWIN_MOTION_MARINE }[sp.habitat];
+    c.group.rotation.order = 'YZX'; // 방향(y)을 먼저, 경사(z)를 나중에
+    // ox,oz: 자기 자리에서 벗어난 거리 / vigor: 활발함 0~1 (적합도에서 계산)
+    c.state = { ox:0, oz:0, tx:0, tz:0, yaw:c.phase, moving:false, timer:Math.random()*1.5, stride:0, gait:c.phase, feed:0, look:0, vigor:0.5, targetVigor:0.5, placed:false };
     c.group.visible = false;
     c.halo.visible = false;
-    c.group.userData = { targetY:0, targetScale:1, baseX:0, baseZ:0 };
+    c.group.userData = { targetScale:1, baseX:0, baseZ:0 };
     c.bodies.forEach(m=>{ m.userData.speciesId = sp.id; m.castShadow = true; });
     scene.add(c.group, c.halo);
     creatures[sp.id] = c;
   });
 
-  twin = { renderer, scene, camera, groundMesh, waterMesh, trees, props, creatures, angle:0, clock:0 };
+  twin = { renderer, scene, camera, ambient, hemi, sun, groundMesh, skirt, waterMesh, waterWall, scenery, creatures, target:null, snap:true, angle:0, clock:0, last:0 };
+  scene.background = new THREE.Color(0x8FB6D9);
+  scene.fog = new THREE.FogExp2(0x8FB6D9, 0.01);
   resizeTwin();
   document.getElementById('twin-loading').style.display = 'none';
   canvas.addEventListener('click', onTwinCanvasClick);
@@ -336,7 +322,7 @@ function onTwinCanvasClick(e){
 }
 
 function showTwinInfo(id){
-  const sp = [...LAND_SPECIES, ...MARINE_SPECIES].find(s=>s.id===id);
+  const sp = ALL_SPECIES.find(s=>s.id===id);
   if(!sp) return;
   const r = scoreSpecies(sp, readInputs());
   const v = verdict(r.total);
@@ -355,92 +341,91 @@ function hideTwinInfo(){
 }
 window.addEventListener('resize', ()=>{ if(currentMode==='twin') resizeTwin(); });
 
+// 땅·물의 모양을 현재 twinEnv에 맞춘다
+function updateTwinTerrain(){
+  const pos = twin.groundMesh.geometry.attributes.position;
+  for(let i=0;i<pos.count;i++) pos.setY(i, twinGroundHeight(pos.getX(i), pos.getZ(i)));
+  pos.needsUpdate = true;
+  twin.groundMesh.geometry.computeVertexNormals();
+  const sk = twin.skirt.geometry.attributes.position;
+  for(let i=0;i<sk.count;i++) sk.setY(i, i < sk.count/2 ? twinGroundHeight(sk.getX(i), sk.getZ(i)) : -0.9);
+  sk.needsUpdate = true;
+
+  const e = twinEnv, land = e.habitat === 'land';
+  twin.waterMesh.visible = land ? e.pond > 0.15 : true;
+  twin.waterMesh.scale.setScalar(land ? Math.max(0.01, e.pond) : TWIN_RADIUS - 0.02);
+  twin.waterWall.visible = !land;
+  twin.waterWall.scale.y = Math.max(0.01, e.waterY + 0.3);
+  twin.waterWall.position.y = (e.waterY - 0.3)/2;
+}
+
+// 현재 환경을 목표로 조금씩 옮긴다. 지형이 바뀌었으면 true.
+function stepTwinEnv(dt){
+  const T = twin.target, snap = twin.snap || twinReducedMotion.matches;
+  const k = snap ? 1 : twinEase(4.5, dt);
+  let moved = twin.snap;
+  twinEnv.habitat = T.habitat;
+  TWIN_ENV_NUM.forEach(n=>{
+    const d = T.num[n] - twinEnv[n];
+    if(d === 0) return;
+    twinEnv[n] = Math.abs(d) < 0.002 ? T.num[n] : twinEnv[n] + d*k;
+    moved = true;
+  });
+  twin.scene.background.lerp(T.sky, k);
+  twin.scene.fog.color.lerp(T.fogColor, k);
+  twin.scene.fog.density = twinEnv.fog;
+  twin.groundMesh.material.color.lerp(T.ground, k);
+  twin.waterMesh.material.color.lerp(T.water, k);
+  twin.waterMesh.material.opacity = twinEnv.waterOpacity;
+  twin.scenery.trees.forEach(g=>g.userData.canopy.forEach(m=>m.material.color.lerp(g.userData.color || T.ground, k)));
+  if(moved) updateTwinTerrain();
+  return moved;
+}
+
 function updateTwin(inputs){
   if(!twin) return;
-  const isLand = currentHabitat === 'land';
-
-  // 하늘·안개
-  let skyColor, fogColor, fogDensity;
-  if(isLand){
-    const t = Math.max(0, Math.min(1, (inputs.temp+10)/45));
-    skyColor = twinLerpHex(0x8FB6D9, 0xE9C08A, t);
-    fogColor = skyColor;
-    fogDensity = 0.008 + (inputs.hum/100)*0.05;
+  if(twin.target && twin.target.habitat !== currentHabitat) twin.snap = true; // 서식지를 바꾸면 바로 전환
+  const col = hex=>new THREE.Color(hex);
+  const T = { habitat:currentHabitat, num:{ elev:0, pond:0, waterY:0, waterOpacity:0.8, fog:0.006, flow:0, bed:0, plant:0 } };
+  if(currentHabitat === 'land'){
+    const t = (inputs.temp+10)/45;
+    T.sky = col(twinLerpHex(0x8FB6D9, 0xE9C08A, t));
+    T.fogColor = T.sky;
+    T.num.fog = 0.004 + (inputs.hum/100)*0.02;
+    T.num.elev = (inputs.elev/10)*1.75;
+    T.num.pond = inputs.water > 0 ? 0.5 + (inputs.water/10)*(TWIN_POND_MAX-0.5) : 0;
+    T.num.waterY = -0.06;
+    let g = twinLerpHex(0xBFAF7C, 0x5E7F48, inputs.veg/10);
+    T.ground = col(twinLerpHex(g, 0x8B8672, (inputs.elev/10)*0.5));
+    T.water = col(0x4E86A4);
+    const base = twinLerpHex(0x7FA05C, 0x35563A, inputs.veg/10);
+    twin.scenery.trees.forEach(o=>{ o.userData.color = col(twinLerpHex(base, o.userData.hueJitter > 0 ? 0xA8B86A : 0x24402A, Math.abs(o.userData.hueJitter)*0.7)); o.userData.size = 0.8 + (inputs.veg/10)*0.45; });
+  } else if(currentHabitat === 'fresh'){
+    T.sky = col(twinLerpHex(0x9CC0D6, 0xDCCFA0, inputs.fwtemp/30));
+    T.fogColor = T.sky;
+    T.num.waterY = 0.85 + (inputs.fdepth/200)*1.35;
+    T.num.waterOpacity = 0.22 + (inputs.fdepth/200)*0.14;
+    T.num.flow = inputs.flow/150; T.num.bed = inputs.bed/10; T.num.plant = inputs.plant/10;
+    T.ground = col(inputs.bed < 2 ? twinLerpHex(0x6E5C44, 0xCDB98A, inputs.bed/2) : twinLerpHex(0xCDB98A, 0x8F8B7C, (inputs.bed-2)/8));
+    T.water = col(twinLerpHex(0x4C8FA8, 0x6FA58C, inputs.plant/10));
   } else {
-    const t = Math.max(0, Math.min(1, (inputs.wtemp+2)/32));
-    skyColor = twinLerpHex(0x1E3A4C, 0x4E93A6, t);
-    fogColor = twinLerpHex(0x2C4A55, 0x8FB2AE, inputs.turb/10);
-    fogDensity = 0.02 + (inputs.turb/10)*0.09;
+    const t = (inputs.wtemp+2)/32;
+    T.sky = col(twinLerpHex(0x6F9DB8, 0xA8D3DA, t));
+    T.fogColor = col(twinLerpHex(0x7FAFC0, 0x8B9C84, inputs.turb/10));
+    T.num.fog = 0.006 + (inputs.turb/10)*0.045;
+    T.num.waterY = 2.3 + (inputs.depth/10)*1.3;
+    T.num.waterOpacity = 0.24 + (inputs.turb/10)*0.3;
+    T.ground = col(twinLerpHex(0xCDBD8E, 0x7C7F66, inputs.turb/10));
+    T.water = col(twinLerpHex(0x3F88A8, 0x6B8A74, inputs.turb/10));
   }
-  twin.scene.background = new THREE.Color(skyColor);
-  twin.scene.fog = new THREE.FogExp2(fogColor, fogDensity);
-
-  // 지형
-  const elevAmt = isLand ? (inputs.elev/10)*2.2 : 0.15;
-  const posAttr = twin.groundMesh.geometry.attributes.position;
-  for(let i=0;i<posAttr.count;i++){
-    const x = posAttr.getX(i), z = posAttr.getZ(i);
-    posAttr.setY(i, twinGroundHeight(x, z, elevAmt));
-  }
-  posAttr.needsUpdate = true;
-  twin.groundMesh.geometry.computeVertexNormals();
-
-  if(isLand){
-    const vegT = inputs.veg/10;
-    let gCol = twinLerpHex(0xC9BE93, 0x3E5A3E, vegT);
-    gCol = twinLerpHex(gCol, 0x8B8672, (inputs.elev/10)*0.55);
-    twin.groundMesh.material.color.setHex(gCol);
-  } else {
-    const gCol = twinLerpHex(0xC9BE93, 0x5A6B5E, 1 - inputs.turb/10);
-    twin.groundMesh.material.color.setHex(gCol);
-  }
-
-  // 물
-  if(isLand){
-    const r = inputs.water/10;
-    twin.waterMesh.visible = r > 0.03;
-    twin.waterMesh.scale.setScalar(0.4 + r*3.4);
-    twin.waterMesh.material.color.setHex(0x5C88A0);
-    twin.waterMesh.material.opacity = 0.85;
-    twin.waterMesh.position.y = twin.waterMesh.userData.baseY = twinGroundHeight(0,0,elevAmt) + 0.04;
-  } else {
-    twin.waterMesh.visible = true;
-    twin.waterMesh.scale.setScalar(9.5);
-    twin.waterMesh.material.color.setHex(twinLerpHex(0x2E5A66, 0x6FA9BC, 1 - inputs.turb/10));
-    twin.waterMesh.material.opacity = 0.35 + (inputs.turb/10)*0.35;
-    twin.waterMesh.position.y = twin.waterMesh.userData.baseY = 0.5 + (1 - inputs.depth/10)*1.6;
-  }
-
-  // 나무 (육상 전용)
-  const vegCount = isLand ? Math.round((inputs.veg/10) * TWIN_TREE_POOL) : 0;
-  twin.trees.forEach((g,i)=>{
-    g.visible = i < vegCount;
-    if(!g.visible) return;
-    const { rx, rz, canopy } = g.userData;
-    const gy = twinGroundHeight(rx, rz, elevAmt);
-    g.position.set(rx, gy, rz);
-    const scale = 0.7 + (inputs.veg/10)*0.6;
-    g.scale.setScalar(scale);
-    const baseGreen = twinLerpHex(0x7FA378, 0x2B3A28, inputs.veg/10);
-    const jitterTarget = g.userData.hueJitter > 0 ? 0xA8C79A : 0x24301F;
-    canopy.material.color.setHex(twinLerpHex(baseGreen, jitterTarget, Math.abs(g.userData.hueJitter)*0.5));
-  });
-
-  // 인간 시설물 (교란 지수)
-  const distVal = isLand ? inputs.dist : inputs.mdist;
-  const propCount = Math.round((distVal/10) * TWIN_PROP_POOL);
-  twin.props.forEach((box,i)=>{
-    box.visible = i < propCount;
-    if(!box.visible) return;
-    const { rx, rz } = box.userData;
-    const gy = isLand ? twinGroundHeight(rx, rz, elevAmt) : 0.6;
-    box.position.y = gy + 0.2;
-  });
+  twin.target = T;
+  setSceneryTargets(twin.scenery, inputs);
 
   // 종 실루엣
   const results = activeSpecies().map(sp=>({ sp, ...scoreSpecies(sp, inputs) })).sort((a,b)=>b.total-a.total);
   const activeIds = new Set(results.map(r=>r.sp.id));
 
+  const slotIndex = new Map(activeSpecies().map((sp,i)=>[sp.id, i])); // 자리는 점수 순위가 아니라 종마다 고정
   const filterWrap = document.getElementById('twin-filters');
   if(filterWrap.dataset.habitat !== currentHabitat){
     const classes = [...new Set(activeSpecies().map(sp=>sp.cls))];
@@ -450,31 +435,26 @@ function updateTwin(inputs){
   }
 
   Object.keys(twin.creatures).forEach(id=>{
-    if(!activeIds.has(id)){ twin.creatures[id].group.visible = false; twin.creatures[id].halo.visible = false; }
+    if(!activeIds.has(id)){ twin.creatures[id].group.visible = false; twin.creatures[id].halo.visible = false; twin.creatures[id].state.placed = false; }
   });
   const legendEl = document.getElementById('twin-legend');
   let legendHtml = '';
-  results.forEach((r,i)=>{
+  results.forEach(r=>{
     const c = twin.creatures[r.sp.id];
     if(!c) return;
-    const show = r.total >= 30 && twinClassFilter.has(r.sp.cls);
+    const show = r.total >= 30 && twinClassFilter.has(r.sp.cls) && matchesTax(r.sp);
     c.group.visible = show;
     c.halo.visible = show;
-    if(!show) return;
-    const angle = (i/results.length) * Math.PI*2;
-    const radius = 3.6;
-    const rx = Math.cos(angle)*radius, rz = Math.sin(angle)*radius;
-    const gy = isLand ? twinGroundHeight(rx, rz, elevAmt) : 0;
-    c.group.userData.baseX = rx; c.group.userData.baseZ = rz;
-    c.group.userData.targetY = gy + (isLand ? (1.5 - (r.total/100)*1.15) : (0.25 + (1 - r.total/100)*2.1));
+    if(!show){ c.state.placed = false; return; }
+    const slot = twinSlot(currentHabitat, slotIndex.get(r.sp.id), results.length);
+    c.group.userData.baseX = slot.x; c.group.userData.baseZ = slot.z;
+    c.state.targetVigor = Math.max(0, Math.min(1, (r.total-30)/60)); // 30점(표시 기준)~90점
     c.group.userData.targetScale = 0.8 + (r.total/100)*0.9;
-    c.bodies.forEach(mesh=>{ mesh.material.opacity = 0.45 + (r.total/100)*0.55; });
-    c.halo.position.set(rx, gy + 0.02, rz);
     c.halo.material.color.setHex(barColorHex(r.total));
     c.halo.material.opacity = 0.25 + (r.total/100)*0.35;
     c.halo.scale.setScalar(0.7 + (r.total/100)*0.6);
   });
-  activeSpecies().forEach((sp,i)=>{
+  filteredSpecies().forEach(sp=>{
     const r = results.find(x=>x.sp.id===sp.id);
     const filteredOut = !twinClassFilter.has(sp.cls);
     const dim = filteredOut ? 'opacity:.35' : '';
@@ -485,29 +465,64 @@ function updateTwin(inputs){
   document.getElementById('twin-caption').textContent = interpret(inputs);
 }
 
-function animateTwinFrame(){
-  if(!twin || currentMode !== 'twin'){ twinRafId = null; return; }
-  twin.angle += 0.0022;
-  twin.clock += 0.016;
-  const r = 11;
-  twin.camera.position.set(Math.sin(twin.angle)*r, 5.2, Math.cos(twin.angle)*r);
-  twin.camera.lookAt(0, 0.6, 0);
+const twinUp = typeof THREE === 'undefined' ? null : new THREE.Vector3(0,1,0);
+const twinTmpN = typeof THREE === 'undefined' ? null : new THREE.Vector3();
+function animateTwinFrame(now){
+  if(!twin || currentMode !== 'twin'){ twinRafId = null; if(twin) twin.last = 0; return; }
+  const dt = (now && twin.last) ? Math.min(0.05, Math.max(0, (now - twin.last)/1000)) : 0.016;
+  twin.last = now || 0;
+  const still = twinReducedMotion.matches; // 동작 줄이기: 카메라·생물을 멈추고 위치·크기 변화만 반영
+  if(!still){
+    twin.angle += 0.132*dt;
+    twin.clock += dt;
+  }
+  const terrainMoved = stepTwinEnv(dt);
+  animateScenery(twin.scenery, twin.clock, still ? 0 : dt, terrainMoved, twin.snap || still);
+  twin.snap = false;
+  const r = 13.5;
+  twin.camera.position.set(Math.sin(twin.angle)*r, 7.4, Math.cos(twin.angle)*r);
+  twin.camera.lookAt(0, 0.7, 0);
 
   Object.values(twin.creatures).forEach(c=>{
     if(!c.group.visible) return;
-    const ud = c.group.userData;
-    c.group.position.x = ud.baseX;
-    c.group.position.z = ud.baseZ;
-    const bob = Math.sin(twin.clock*1.4 + c.phase) * 0.035;
-    c.group.position.y += (ud.targetY + bob - c.group.position.y) * 0.07;
-    const s = c.group.scale.x + (ud.targetScale - c.group.scale.x) * 0.07;
-    c.group.scale.setScalar(s);
-    c.group.rotation.y += 0.006;
+    const ud = c.group.userData, st = c.state, pos = c.group.position, m = c.motion;
+    const k = twinEase(4.4, dt);
+    if(!st.placed) st.vigor = st.targetVigor;
+    st.vigor += (st.targetVigor - st.vigor)*k;
+
+    if(!still) wanderCreature(c, dt);
+    else { st.moving = true; st.stride = 0; }
+    poseCreature(c, twin.clock, dt);
+
+    const x = ud.baseX + st.ox, z = ud.baseZ + st.oz;
+    const gy = twinGroundHeight(x, z);
+    // 땅에 사는 종은 발이 땅에 붙고, 나는 종은 일정 높이, 물속 종은 바닥과 수면 사이에 머문다
+    let y = gy, pitch = 0;
+    if(twinEnv.habitat === 'land'){
+      if(m.hover) y = gy + m.hover;
+      else if(m.speed){
+        const dx = Math.cos(st.yaw)*0.25, dz = -Math.sin(st.yaw)*0.25;
+        pitch = Math.atan2(twinGroundHeight(x+dx, z+dz) - twinGroundHeight(x-dx, z-dz), 0.5);
+      }
+    } else {
+      const top = twinEnv.waterY - (twinEnv.habitat === 'marine' ? 0.75 : 0.32);
+      const low = gy + (c.bottom ? 0.13 : 0.3) + (twinEnv.habitat === 'marine' ? 0.3 : 0);
+      y = c.bottom ? low : low + (Math.max(low, top) - low)*c.level;
+    }
+    pos.set(x, st.placed ? pos.y + (y - pos.y)*twinEase(9, dt) : y, z);
+    st.placed = true;
+    c.group.rotation.y = st.yaw;
+    c.group.rotation.z += (pitch - c.group.rotation.z)*k;
+    c.group.scale.setScalar(c.group.scale.x + (ud.targetScale - c.group.scale.x)*k);
+    // 적합도 원은 땅의 기울기를 따라 눕힌다
+    const e = 0.3;
+    twinTmpN.set(twinGroundHeight(x-e,z) - twinGroundHeight(x+e,z), 2*e, twinGroundHeight(x,z-e) - twinGroundHeight(x,z+e)).normalize();
+    c.halo.quaternion.setFromUnitVectors(twinUp, twinTmpN);
+    c.halo.position.set(x, gy, z).addScaledVector(twinTmpN, 0.05);
   });
 
-  if(twin.waterMesh.visible && twin.waterMesh.userData.baseY !== undefined){
-    twin.waterMesh.position.y = twin.waterMesh.userData.baseY + Math.sin(twin.clock*1.1)*0.02;
-  }
+  if(!still) twin.waterMesh.position.y = twinEnv.waterY + Math.sin(twin.clock*1.1)*0.012;
+  else twin.waterMesh.position.y = twinEnv.waterY;
 
   twin.renderer.render(twin.scene, twin.camera);
   twinRafId = requestAnimationFrame(animateTwinFrame);
@@ -520,9 +535,11 @@ function startTwin(){
   }
   initTwin();
   resizeTwin();
+  twin.snap = true;
   updateTwin(readInputs());
   if(!twinRafId) animateTwinFrame();
 }
 function stopTwin(){
   if(twinRafId){ cancelAnimationFrame(twinRafId); twinRafId = null; }
+  if(twin) twin.last = 0;
 }

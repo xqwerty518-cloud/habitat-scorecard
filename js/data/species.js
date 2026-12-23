@@ -1,14 +1,17 @@
 // 종 데이터, 환경 변수 정의, 전체 멸종위기종 목록
 const LAND_KEYS = ['temp','hum','water','veg','food','dist','elev'];
+const FRESH_KEYS = ['fwtemp','fdepth','flow','bed','plant','fdist'];
 const MARINE_KEYS = ['wtemp','sal','depth','oxy','turb','mfood','mdist'];
 
 const LABELS = {
   temp:'온도',hum:'습도',water:'수원',veg:'식생',food:'먹이',dist:'교란',elev:'고도',
+  fwtemp:'수온',fdepth:'수심',flow:'유속',bed:'하상',plant:'수초',fdist:'교란',
   wtemp:'수온',sal:'염도',depth:'수심',oxy:'산소',turb:'탁도',mfood:'먹이',mdist:'교란',
 };
-const SENS_STEP = {temp:2,hum:5,water:1,veg:1,food:1,dist:1,elev:1,wtemp:2,sal:3,depth:1,oxy:1,turb:1,mfood:1,mdist:1};
+const SENS_STEP = {temp:2,hum:5,water:1,veg:1,food:1,dist:1,elev:1,fwtemp:2,fdepth:10,flow:10,bed:1,plant:1,fdist:1,wtemp:2,sal:3,depth:1,oxy:1,turb:1,mfood:1,mdist:1};
 
 const LAND_DEFAULTS = {temp:12,hum:65,water:5,veg:5,food:5,dist:4,elev:4};
+const FRESH_DEFAULTS = {fwtemp:16,fdepth:50,flow:30,bed:6,plant:3,fdist:3};
 const MARINE_DEFAULTS = {wtemp:15,sal:30,depth:4,oxy:6.5,turb:5,mfood:5,mdist:4};
 
 const LAND_SPECIES = [
@@ -77,6 +80,97 @@ const LAND_SPECIES = [
     water:{type:'target',target:9,tol:4,weight:2.4}, veg:{type:'target',target:5,tol:5},
     food:{type:'target',target:6,tol:5}, dist:{type:'target',target:3,tol:5,weight:1.6},
     elev:{type:'target',target:1,tol:5,weight:1} } },
+  // 아래 종부터는 근거(src)를 찾은 변수만 factors에 넣는다. 빠진 변수는 점수에 반영되지 않는다.
+  // 고도 척도 환산: 100m 미만 0~1, 약 500m 5, 약 1,000m 8, 고산 암벽 10
+  { id:'muskdeer', name:'사향노루', latin:'Moschus moschiferus', code:'MA-08', status:'멸종위기 야생생물 I급', habitat:'land', cls:'포유류',
+    src:{ text:'해발 800~1,000m 이상 바위 많은 혼효림, 여름에도 30℃를 넘지 않는 그늘진 산림', url:'https://www.nie.re.kr/nie/bbs/BMSR00085/view.do?boardId=695965229&menuNo=200347' }, factors:{
+    temp:{type:'range',lo:-20,hi:30,softness:15}, veg:{type:'target',target:8,tol:4,weight:2}, dist:{type:'target',target:1,tol:4,weight:2.4}, elev:{type:'target',target:8,tol:5,weight:2.4} } },
+  { id:'ratsnake', name:'구렁이', latin:'Elaphe schrenckii', code:'RE-02', status:'멸종위기 야생생물 II급', habitat:'land', cls:'파충류',
+    src:{ text:'4~11월 활동, 산림·농경지·물가·인가 주변 서식. 밀렵과 서식지 파괴가 위협', url:'https://species.nibr.go.kr/species-detail/120000059485' }, factors:{
+    temp:{type:'range',lo:6,hi:27,softness:12}, water:{type:'target',target:5,tol:6}, veg:{type:'target',target:5,tol:6}, dist:{type:'target',target:3,tol:5,weight:1.8} } },
+  { id:'racerunner', name:'표범장지뱀', latin:'Eremias argus', code:'RE-03', status:'멸종위기 야생생물 II급', habitat:'land', cls:'파충류',
+    src:{ text:'해안사구와 하천변 초지의 전이지대, 확인 지점 대부분 고도 4~39m', url:'https://www.nie.re.kr/endangered_species/home/enspc/enspc06003v.do?species_sn=87' }, factors:{
+    veg:{type:'target',target:3,tol:4,weight:2}, dist:{type:'target',target:2,tol:4,weight:1.5}, elev:{type:'target',target:0,tol:4,weight:2.4} } },
+  { id:'woodpecker', name:'까막딱다구리', latin:'Dryocopus martius', code:'AV-06', status:'멸종위기 야생생물 II급', habitat:'land', cls:'조류',
+    src:{ text:'고목이 있는 울창한 숲, 평지부터 고산까지 분포. 고령림 벌채가 가장 큰 위협', url:'https://species.nibr.go.kr/endangeredspecies/rehome/redlist/redlist_new_view.jsp?link_gbn=ex_search&rlcls_sno=60' }, factors:{
+    veg:{type:'target',target:10,tol:4,weight:2.6}, dist:{type:'target',target:2,tol:5,weight:1.8}, elev:{type:'target',target:5,tol:12,weight:0.5} } },
+  { id:'pitta', name:'팔색조', latin:'Pitta nympha', code:'AV-07', status:'멸종위기 야생생물 II급', habitat:'land', cls:'조류',
+    src:{ text:'제주 번식지는 고도 400~600m 선호, 어둡고 습한 계곡 활엽수림, 수관이 빽빽한 곳', url:'https://koreascience.kr/article/JAKO201303537263478.page?lang=ko' }, factors:{
+    hum:{type:'range',lo:65,hi:100,softness:30}, water:{type:'target',target:7,tol:5,weight:1.6}, veg:{type:'target',target:9,tol:4,weight:2.4}, dist:{type:'target',target:1,tol:4,weight:2}, elev:{type:'target',target:5,tol:4,weight:1.8} } },
+  { id:'flycatcher', name:'긴꼬리딱새', latin:'Terpsiphone atrocaudata', code:'AV-08', status:'멸종위기 야생생물 II급', habitat:'land', cls:'조류',
+    src:{ text:'물이 있는 저지대나 계곡의 어두운 활엽수림, 평지~산기슭', url:'https://encykorea.aks.ac.kr/Article/E0075077' }, factors:{
+    water:{type:'target',target:7,tol:5,weight:1.8}, veg:{type:'target',target:8,tol:4,weight:2.2}, dist:{type:'target',target:2,tol:4,weight:1.6}, elev:{type:'target',target:2,tol:5,weight:1.3} } },
+  { id:'narrowmouth', name:'맹꽁이', latin:'Kaloula borealis', code:'AM-01', status:'멸종위기 야생생물 II급', habitat:'land', cls:'양서류',
+    src:{ text:'서식지 적합성 지수(HSI): 산란지 고도 400m 이하, 습지·초지·논에서 150m 이내', url:'https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=JAKO201514751393898&dbt=NART' }, factors:{
+    water:{type:'target',target:8,tol:5,weight:2.2}, veg:{type:'target',target:3,tol:5}, dist:{type:'target',target:3,tol:5,weight:1.4}, elev:{type:'target',target:1,tol:5,weight:1.8} } },
+];
+
+// 담수 하천 어류. 수심은 cm, 유속은 cm/s 실측값이고, 하상은 입자 크기 척도
+// (0 펄, 2 모래, 4 잔자갈, 6 자갈, 8 호박돌, 10 큰바위).
+// 출처가 수치 없이 "느리다/완만하다"고만 쓴 경우 0~20cm/s, "빠르다"는 40~120cm/s로 옮겼다
+// (같은 표현을 쓰면서 실측값도 준 버들가지 6~10, 꼬치동자개 0~12, 꾸구리 40~120 기준).
+// 교란(fdist)은 멸종위기종 공통 위협(하천공사·수질오염)을 같은 값으로 넣은 가정이다.
+const FRESH_SPECIES = [
+  { id:'macrocephala', name:'꾸구리', latin:'Gobiobotia macrocephala', code:'PI-01', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'섬강 조사: 수심 10~40cm, 유속 40~120cm/s, 하상 입자 8~20cm', url:'https://koreascience.kr/article/JAKO201113742749744.page?lang=ko' }, factors:{
+    fdepth:{type:'range',lo:10,hi:40,softness:60,weight:1.6}, flow:{type:'range',lo:40,hi:120,softness:40,weight:2}, bed:{type:'target',target:8,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'brevibarba', name:'돌상어', latin:'Gobiobotia brevibarba', code:'PI-02', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'홍천강 산란장: 수심 20~50cm, 유속 0.6~1.3m/s, 호박돌과 큰바위', url:'https://koreascience.kr/article/JAKO200127236820905.page?lang=ko' }, factors:{
+    fdepth:{type:'range',lo:20,hi:50,softness:60,weight:1.6}, flow:{type:'range',lo:60,hi:130,softness:40,weight:2}, bed:{type:'target',target:9,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'naktongensis', name:'흰수마자', latin:'Gobiobotia naktongensis', code:'PI-03', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
+    src:{ text:'모래 여울, 수심 20~50cm. 감천 조사 평균 수심 28cm·유속 0.32m/s, 내성천 적합 유속 0.3~0.6m/s', url:'https://koreascience.kr/article/JAKO201426247306537.page?lang=ko' }, factors:{
+    fdepth:{type:'range',lo:20,hi:50,softness:60,weight:1.6}, flow:{type:'range',lo:30,hi:60,softness:40,weight:2}, bed:{type:'target',target:2,tol:5,weight:2.2}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'nigra', name:'감돌고기', latin:'Pseudopungtungia nigra', code:'PI-04', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
+    src:{ text:'금강 조사: 수심 0.3~0.6m, 유속 0.3~0.7m/s, 호박돌~전석', url:'https://koreascience.kr/article/JAKO201911563200614.page?lang=ko' }, factors:{
+    fdepth:{type:'range',lo:30,hi:60,softness:60,weight:1.6}, flow:{type:'range',lo:30,hi:70,softness:40,weight:2}, bed:{type:'target',target:9,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'tenuicorpa', name:'가는돌고기', latin:'Pseudopungtungia tenuicorpa', code:'PI-05', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'1~2년생 수심 30~100cm, 3년생 이상 100~200cm, 유속 0~0.5m/s, 암반과 큰 돌', url:'https://www.nie.re.kr/endangered_species/home/enspc/enspc06003v.do?species_sn=103' }, factors:{
+    fdepth:{type:'range',lo:30,hi:200,softness:60,weight:1.6}, flow:{type:'range',lo:0,hi:50,softness:40,weight:2}, bed:{type:'target',target:9,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'koreensis', name:'모래주사', latin:'Microphysogobio koreensis', code:'PI-06', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
+    src:{ text:'섬진강 조사: 수심 0.3~1.0m, 유속 0.5±0.2m/s, 돌과 자갈', url:'https://koreascience.kr/article/JAKO201333959964274.page?lang=ko' }, factors:{
+    fdepth:{type:'range',lo:30,hi:100,softness:60,weight:1.6}, flow:{type:'range',lo:30,hi:70,softness:40,weight:2}, bed:{type:'target',target:7,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'mylodon', name:'어름치', latin:'Hemibarbus mylodon', code:'PI-07', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'맑고 자갈이 많은 곳, 산란 수심 30~70cm. 유속은 자료마다 달라 제외', url:'https://encykorea.aks.ac.kr/Article/E0036202' }, factors:{
+    fdepth:{type:'range',lo:30,hi:70,softness:60,weight:1.6}, bed:{type:'target',target:6,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'somjinensis', name:'임실납자루', latin:'Acheilognathus somjinensis', code:'PI-08', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
+    src:{ text:'수심 1m 이하의 얕은 곳, 진흙 바닥, 수초가 많은 정수역', url:'https://encykorea.aks.ac.kr/Article/E0047531' }, factors:{
+    fdepth:{type:'range',lo:0,hi:100,softness:60,weight:1.6}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2}, bed:{type:'target',target:1,tol:5,weight:1.8}, plant:{type:'target',target:8,tol:6,weight:2}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'pseudosericeus', name:'한강납줄개', latin:'Rhodeus pseudosericeus', code:'PI-09', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'금당천 조사: 수심 0.3~1.0m의 느리고 수생식물이 많은 소, 모래와 펄 선호', url:'https://koreascience.kr/article/JAKO201708160570236.page?lang=ko' }, factors:{
+    fdepth:{type:'range',lo:30,hi:100,softness:60,weight:1.6}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2}, bed:{type:'target',target:1,tol:8,weight:1}, plant:{type:'target',target:8,tol:6,weight:2}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'semotilus', name:'버들가지', latin:'Rhynchocypris semotilus', code:'PI-10', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'수심 0.3~1.3m, 유속 6.2~9.9cm/s, 송현천 수생식물 피도 42.2%, 찬물에 사는 냉수성', url:'https://koreascience.kr/article/JAKO202332559570966.page?lang=ko' }, factors:{
+    fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:1.5}, fdepth:{type:'range',lo:30,hi:130,softness:60,weight:1.6}, flow:{type:'range',lo:6,hi:10,softness:40,weight:2}, bed:{type:'target',target:8,tol:5,weight:1.8}, plant:{type:'target',target:4,tol:6,weight:1.6}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'choii', name:'미호종개', latin:'Cobitis choii', code:'PI-11', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
+    src:{ text:'최적 수심 20~60cm, 느린 흐름, 모래 약 80%. 수온 12℃ 아래에서는 모래 속 월동', url:'https://koreascience.kr/article/JAKO201811041673407.page?lang=ko' }, factors:{
+    fwtemp:{type:'range',lo:12,hi:30,softness:10,weight:1}, fdepth:{type:'range',lo:20,hi:60,softness:60,weight:1.6}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2}, bed:{type:'target',target:2,tol:5,weight:2.2}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'spottedloach', name:'얼룩새코미꾸리', latin:'Koreocobitis naktongensis', code:'PI-12', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
+    src:{ text:'자호천 조사: 수심 50~110cm, 유속 5~10cm/s, 돌과 자갈 바닥', url:'https://koreascience.kr/article/JAKO201106654862129.page?lang=ko' }, factors:{
+    fdepth:{type:'range',lo:50,hi:110,softness:60,weight:1.6}, flow:{type:'range',lo:5,hi:10,softness:40,weight:2}, bed:{type:'target',target:7,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'pumila', name:'부안종개', latin:'Iksookimia pumila', code:'PI-13', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'수심 20~50cm, 완만한 흐름, 차고 맑은 물, 모래·자갈·바위가 섞인 바닥', url:'https://encykorea.aks.ac.kr/Article/E0024355' }, factors:{
+    fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:1}, fdepth:{type:'range',lo:20,hi:50,softness:60,weight:1.6}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2}, bed:{type:'target',target:5,tol:6,weight:1.4}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'brevifasciata', name:'좀수수치', latin:'Kichulchoia brevifasciata', code:'PI-14', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
+    src:{ text:'수심 20~80cm, 얕고 흐름이 빠른 자갈 바닥의 작은 하천', url:'https://encykorea.aks.ac.kr/Article/E0052884' }, factors:{
+    fdepth:{type:'range',lo:20,hi:80,softness:60,weight:1.6}, flow:{type:'range',lo:40,hi:120,softness:40,weight:2}, bed:{type:'target',target:6,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'brevicorpus', name:'꼬치동자개', latin:'Pseudobagrus brevicorpus', code:'PI-15', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
+    src:{ text:'덕천강 성어: 수심 40~75cm, 유속 0~12cm/s, 자갈과 큰 돌 바닥', url:'https://www.nie.re.kr/endangered_species/home/enspc/enspc06003v.do?species_sn=93' }, factors:{
+    fdepth:{type:'range',lo:40,hi:75,softness:60,weight:1.6}, flow:{type:'range',lo:0,hi:12,softness:40,weight:2}, bed:{type:'target',target:8,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'obesus', name:'퉁사리', latin:'Liobagrus obesus', code:'PI-16', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
+    src:{ text:'고산천 산란장: 수심 50~85cm, 유속 저층 0.27~표층 0.58m/s, 큰 돌 밑', url:'https://koreascience.kr/article/JAKO201214350260374.page?lang=ko' }, factors:{
+    fdepth:{type:'range',lo:50,hi:85,softness:60,weight:1.6}, flow:{type:'range',lo:27,hi:58,softness:40,weight:2}, bed:{type:'target',target:7,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'lenok', name:'열목어', latin:'Brachymystax lenok tsinlingensis', code:'PI-17', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'수온 20℃ 이하, 계방천 최적 수심 0.45~0.55m와 1m 이상, 유속 0.55~0.65m/s, 큰바위', url:'https://koreascience.kr/article/JAKO202122558827266.page?lang=ko' }, factors:{
+    fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:2.6}, fdepth:{type:'range',lo:45,hi:200,softness:60,weight:1.6}, flow:{type:'range',lo:55,hi:65,softness:40,weight:2}, bed:{type:'target',target:10,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'kawamebari', name:'꺽저기', latin:'Coreoperca kawamebari', code:'PI-18', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'보성강 조사: 정체 수역에 서식. 느린 흐름, 자갈과 돌, 수초가 있는 곳', url:'https://koreascience.kr/article/JAKO201333958959631.page?lang=ko' }, factors:{
+    flow:{type:'range',lo:0,hi:20,softness:40,weight:2}, bed:{type:'target',target:7,tol:5,weight:1.4}, plant:{type:'target',target:7,tol:6,weight:2}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'cottus', name:'둑중개', latin:'Cottus koreanus', code:'PI-19', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'수심 1m 미만, 10~20cm 크기 돌 이용, 찬물에 사는 냉수성', url:'https://www.tandfonline.com/doi/full/10.1080/19768354.2016.1165286' }, factors:{
+    fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:2.2}, fdepth:{type:'range',lo:0,hi:100,softness:60,weight:1.6}, bed:{type:'target',target:8,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  { id:'lamprey', name:'다묵장어', latin:'Lethenteron reissneri', code:'PI-20', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'출현 지점 수심 8~100cm, 수생식물이 많은 하천, 유생은 펄·모래·잔자갈 70:20:10 선호', url:'https://koreascience.kr/article/JAKO201307659096760.page?lang=ko' }, factors:{
+    fdepth:{type:'range',lo:8,hi:100,softness:60,weight:1.6}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2}, bed:{type:'target',target:1.5,tol:5,weight:1.8}, plant:{type:'target',target:6,tol:6,weight:1.2}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
 ];
 
 const MARINE_SPECIES = [
@@ -388,7 +482,64 @@ const FULL_SPECIES_LIST = [
 {n:'화경솔밭버섯',c:'고등균류',g:'II'}
 ];
 
+// 과·속 분류. 과는 국내 문헌에서 쓰는 전통 분류를 따른다 (납자루·모래무지류는 잉어과).
+const TAXONOMY = {
+  otter:['족제비과','Mustelidae','수달속','Lutra'],
+  goral:['소과','Bovidae','산양속','Naemorhedus'],
+  bear:['곰과','Ursidae','곰속','Ursus'],
+  crane:['두루미과','Gruidae','두루미속','Grus'],
+  cat:['고양이과','Felidae','삵속','Prionailurus'],
+  squirrel:['다람쥐과','Sciuridae','하늘다람쥐속','Pteromys'],
+  spoonbill:['저어새과','Threskiornithidae','저어새속','Platalea'],
+  marten:['족제비과','Mustelidae','담비속','Martes'],
+  fox:['개과','Canidae','여우속','Vulpes'],
+  stork:['황새과','Ciconiidae','황새속','Ciconia'],
+  owl:['올빼미과','Strigidae','수리부엉이속','Bubo'],
+  falcon:['매과','Falconidae','매속','Falco'],
+  pondturtle:['남생이과','Geoemydidae','남생이속','Mauremys'],
+  muskdeer:['사향노루과','Moschidae','사향노루속','Moschus'],
+  ratsnake:['뱀과','Colubridae','구렁이속','Elaphe'],
+  racerunner:['장지뱀과','Lacertidae','표범장지뱀속','Eremias'],
+  woodpecker:['딱다구리과','Picidae','까막딱다구리속','Dryocopus'],
+  pitta:['팔색조과','Pittidae','팔색조속','Pitta'],
+  flycatcher:['긴꼬리딱새과','Monarchidae','긴꼬리딱새속','Terpsiphone'],
+  narrowmouth:['맹꽁이과','Microhylidae','맹꽁이속','Kaloula'],
+  macrocephala:['잉어과','Cyprinidae','꾸구리속','Gobiobotia'],
+  brevibarba:['잉어과','Cyprinidae','꾸구리속','Gobiobotia'],
+  naktongensis:['잉어과','Cyprinidae','꾸구리속','Gobiobotia'],
+  nigra:['잉어과','Cyprinidae','감돌고기속','Pseudopungtungia'],
+  tenuicorpa:['잉어과','Cyprinidae','감돌고기속','Pseudopungtungia'],
+  koreensis:['잉어과','Cyprinidae','모래주사속','Microphysogobio'],
+  mylodon:['잉어과','Cyprinidae','누치속','Hemibarbus'],
+  somjinensis:['잉어과','Cyprinidae','납자루속','Acheilognathus'],
+  pseudosericeus:['잉어과','Cyprinidae','납줄개속','Rhodeus'],
+  semotilus:['잉어과','Cyprinidae','버들치속','Rhynchocypris'],
+  choii:['미꾸리과','Cobitidae','기름종개속','Cobitis'],
+  spottedloach:['미꾸리과','Cobitidae','새코미꾸리속','Koreocobitis'],
+  pumila:['미꾸리과','Cobitidae','참종개속','Iksookimia'],
+  brevifasciata:['미꾸리과','Cobitidae','좀수수치속','Kichulchoia'],
+  brevicorpus:['동자개과','Bagridae','동자개속','Pseudobagrus'],
+  obesus:['퉁가리과','Amblycipitidae','퉁가리속','Liobagrus'],
+  lenok:['연어과','Salmonidae','열목어속','Brachymystax'],
+  kawamebari:['꺽지과','Sinipercidae','꺽지속','Coreoperca'],
+  cottus:['둑중개과','Cottidae','둑중개속','Cottus'],
+  lamprey:['칠성장어과','Petromyzontidae','칠성장어속','Lethenteron'],
+  porpoise:['쇠돌고래과','Phocoenidae','상괭이속','Neophocaena'],
+  turtle:['바다거북과','Cheloniidae','붉은바다거북속','Caretta'],
+  dolphin:['참돌고래과','Delphinidae','큰돌고래속','Tursiops'],
+  seal:['물범과','Phocidae','물범속','Phoca'],
+};
+
+// 서식지 탭 설정. 새 서식지를 추가하면 index.html의 탭·입력 칸도 함께 만든다.
+const HABITATS = {
+  land:   { label:'육상·습지', keys:LAND_KEYS,   defaults:LAND_DEFAULTS,   species:LAND_SPECIES },
+  fresh:  { label:'담수',      keys:FRESH_KEYS,  defaults:FRESH_DEFAULTS,  species:FRESH_SPECIES },
+  marine: { label:'해양',      keys:MARINE_KEYS, defaults:MARINE_DEFAULTS, species:MARINE_SPECIES },
+};
+const ALL_SPECIES = [...LAND_SPECIES, ...FRESH_SPECIES, ...MARINE_SPECIES];
+
 const SEASON_CURVES = {
   land: { temp:[-4,-1,6,13,18,23,26,27,21,14,6,-1], hum:[55,58,60,62,65,72,80,78,68,60,58,55] },
+  fresh: { fwtemp:[2,3,7,12,17,21,24,25,20,15,9,4] },
   marine: { wtemp:[3,4,8,13,18,22,25,26,22,16,10,5] }
 };

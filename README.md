@@ -3,7 +3,7 @@
 멸종위기 야생생물의 서식지 적합도를 계산하고 시각화하는 웹 앱입니다.
 https://habitat-scorecard.vercel.app
 
-- 적합도 계산기, 지점 비교, 공존 분석, 3D 디지털 트윈(Three.js), 멸종위기 야생생물 282종 전체 목록
+- 육상·습지, 담수, 해양 44종 적합도 계산기(과·속·종 분류), 지점 비교, 공존 분석, 3D 디지털 트윈(Three.js), 멸종위기 야생생물 282종 전체 목록
 - 빌드 과정 없는 정적 사이트 (HTML + CSS + 일반 JS)
 - 데이터 출처: 국립생태원, 기후에너지환경부, 해양수산부, IUCN, 관련 논문
 
@@ -14,7 +14,9 @@ index.html            마크업
 css/style.css         스타일 (라이트/다크 토큰)
 js/data/species.js    종 데이터, 282종 목록
 js/core.js            점수 계산, 카드·비교·공존·목록
-js/twin.js            3D 디지털 트윈
+js/twin-scene.js      디지털 트윈 배경 (지형·물·집·선박·먹이)
+js/twin-creatures.js  생물 모양
+js/twin.js            디지털 트윈 장면·동작
 js/app.js             렌더링, 테마, 공유, PDF, 초기화
 tests/check-syntax.mjs  JS 문법 검사
 tests/smoke.mjs       헤드리스 브라우저 스모크 테스트
