@@ -248,6 +248,7 @@ function animateTwinRipples(dt){
 function followTwin(id){
   const c = id && twin.creatures[id];
   twin.follow = c && c.group.visible ? id : null;
+  twin.settle = 0;
   if(twin.follow && !twinReducedMotion.matches){
     // 부르면 반응한다
     const acts = TWIN_ACTS[id] || [];

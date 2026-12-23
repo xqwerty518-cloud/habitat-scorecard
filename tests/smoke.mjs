@@ -175,8 +175,8 @@ async function testTwin(habitat) {
   check(idle.length === 0, `트윈(${habitat}) 40초 동안 거의 안 움직인 종: ${idle.join(', ')}`);
   await shotTwin(page, `${habitat}-twin-max.png`);
   // 부품을 합치지 않으면 휴대폰에서 버벅인다
-  const calls = await page.evaluate(() => { twin.renderer.shadowMap.needsUpdate = true; twin.renderer.render(twin.scene, twin.camera); return twin.renderer.info.render.calls; });
-  check(calls <= 500, `트윈(${habitat}) 그리기 호출이 너무 많음: ${calls}`);
+  const calls = await page.evaluate(() => { const lv = twin.level; setTwinQuality(0); twin.renderer.render(twin.scene, twin.camera); const n = twin.renderer.info.render.calls; setTwinQuality(lv); return n; });
+  check(calls > 0 && calls <= 500, `트윈(${habitat}) 그리기 호출이 너무 많음: ${calls}`);
   if (habitat === 'land') {
     // 고도·물을 최대로 올려도 물이 땅을 뚫거나 생물·집·나무가 물에 잠기지 않아야 함
     const clash = await page.evaluate(() => {
@@ -212,6 +212,17 @@ async function testTwin(habitat) {
   const s1 = await pose(page);
   await step(page, 1);
   check(changed(s1, await pose(page)).length === 0, `'동작 줄이기'인데 트윈(${habitat}) 생물이 움직임`);
+  // 기기가 '동작 줄이기'여도 화면의 버튼으로 켤 수 있어야 함
+  if (habitat === 'land') await page.screenshot({ path: path.join(SHOTS, 'twin-motion-off.png') });
+  await page.click('#twin-motion button');
+  await step(page, 3);
+  const on = await pose(page);
+  check(changed(s1, on).length === on.length, `트윈(${habitat}) '움직임 켜기'를 눌러도 움직이지 않음`);
+  await page.click('#twin-motion button');
+  await step(page, 6);
+  const off = await pose(page);
+  await step(page, 1);
+  check(changed(off, await pose(page)).length === 0, `트윈(${habitat}) '움직임 멈추기'를 눌러도 움직임`);
   await page.close();
 }
 

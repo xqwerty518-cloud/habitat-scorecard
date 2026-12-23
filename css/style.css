@@ -214,6 +214,9 @@
   .twin-note{font-size:11.5px;color:var(--ink-soft);padding:0 18px 14px;}
 
   .twin-filters{display:flex;flex-wrap:wrap;gap:8px;padding:16px 18px 14px;}
+  .twin-motion{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:0 18px 14px;font-size:12.5px;color:var(--ink-soft);}
+  .twin-motion #twin-motion-text:empty{display:none;}
+  .twin-motion.off .ghost-btn{background:var(--sage-deep);border-color:var(--sage-deep);color:var(--paper);}
   .twin-chip{font-family:'Noto Sans KR',sans-serif;font-size:11.5px;padding:6px 12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ink-soft);cursor:pointer;}
   .twin-chip.active{background:var(--sage-deep);border-color:var(--sage-deep);color:var(--paper);}
 

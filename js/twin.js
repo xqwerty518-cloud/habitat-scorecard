@@ -47,7 +47,17 @@ const TWIN_MOTION = {
 const TWIN_MOTION_LAND = { type:'walk', speed:0.25, gait:7, range:0.55 };
 const TWIN_MOTION_MARINE = { type:'swim', speed:0.45, gait:5, range:1.3 };
 const TWIN_MOTION_FRESH = { type:'fish', speed:0.34, gait:7, range:0.75 };
-const twinReducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches:false };
+// 움직임을 멈출지. 화면의 버튼으로 고른 값이 있으면 그것을, 없으면 기기의 '동작 줄이기' 설정을 따른다.
+const twinReducedMotion = {
+  query: window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches:false },
+  override: (()=>{ try { const v = localStorage.getItem('twin-motion'); return v === 'on' ? false : v === 'off' ? true : null; } catch(e){ return null; } })(),
+  get matches(){ return this.override === null ? this.query.matches : this.override; },
+  set(moving){
+    this.override = !moving;
+    try { localStorage.setItem('twin-motion', moving ? 'on' : 'off'); } catch(e){ /* 저장이 막혀도 이번 화면에서는 동작한다 */ }
+  }
+};
+if(twinReducedMotion.query.addEventListener) twinReducedMotion.query.addEventListener('change', ()=>renderTwinMotionBar());
 
 // 프레임 속도와 상관없이 같은 빠르기로 목표값에 다가가는 비율
 function twinEase(rate, dt){ return 1 - Math.exp(-rate*dt); }
@@ -198,7 +208,6 @@ function initTwin(){
   const canvas = document.getElementById('twin-canvas');
   const holder = document.getElementById('twin-canvas-holder') || canvas.parentElement;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false; // animateTwinFrame에서 갱신
   renderer.shadowMap.needsUpdate = true;
@@ -257,6 +266,7 @@ function initTwin(){
   twin = { renderer, scene, camera, ambient, hemi, sun, groundMesh, skirt, waterMesh, waterWall, scenery, creatures, target:null, snap:true, angle:0, clock:0, last:0 };
   scene.background = new THREE.Color(0x8FB6D9);
   scene.fog = new THREE.FogExp2(0x8FB6D9, 0.01);
+  setTwinQuality(initialTwinQuality(renderer));
   resizeTwin();
   document.getElementById('twin-loading').style.display = 'none';
   canvas.addEventListener('click', onTwinCanvasClick);
@@ -265,6 +275,7 @@ function initTwin(){
 function resizeTwin(){
   if(!twin) return;
   const holder = document.getElementById('twin-canvas').parentElement;
+  twin.settle = 0;
   const w = holder.clientWidth, h = holder.clientHeight;
   if(w===0||h===0) return;
   twin.renderer.setSize(w, h, false);
@@ -326,7 +337,7 @@ function showTwinInfo(id){
 function hideTwinInfo(){
   const el = document.getElementById('twin-info');
   if(el) el.style.display = 'none';
-  if(twin) twin.follow = null;
+  if(twin){ twin.follow = null; twin.settle = 0; }
 }
 window.addEventListener('resize', ()=>{ if(currentMode==='twin') resizeTwin(); });
 
@@ -373,6 +384,7 @@ function stepTwinEnv(dt){
 
 function updateTwin(inputs){
   if(!twin) return;
+  twin.settle = 0;
   ensureCreatures(currentHabitat);
   if(twin.target && twin.target.habitat !== currentHabitat) twin.snap = true; // 서식지를 바꾸면 바로 전환
   const col = hex=>new THREE.Color(hex);
@@ -460,8 +472,11 @@ const twinUp = typeof THREE === 'undefined' ? null : new THREE.Vector3(0,1,0);
 const twinTmpN = typeof THREE === 'undefined' ? null : new THREE.Vector3();
 function animateTwinFrame(now){
   if(!twin || currentMode !== 'twin'){ twinRafId = null; if(twin) twin.last = 0; return; }
-  const dt = (now && twin.last) ? Math.min(0.05, Math.max(0, (now - twin.last)/1000)) : 0.016;
+  const dt = (now && twin.last) ? Math.min(0.12, Math.max(0, (now - twin.last)/1000)) : 0.016;
   twin.last = now || 0;
+    // 멈춘 상태에서는 화면이 자리 잡은 뒤 다시 그리지 않는다
+  twin.settle = twinReducedMotion.matches ? (twin.settle || 0) + dt : 0;
+  if(twin.settle > 4){ twinRafId = requestAnimationFrame(animateTwinFrame); return; }
   const still = twinReducedMotion.matches; // 동작 줄이기: 카메라·생물을 멈추고 위치·크기 변화만 반영
   if(!still){
     twin.angle += 0.132*dt;
@@ -533,16 +548,59 @@ function animateTwinFrame(now){
   twinRafId = requestAnimationFrame(animateTwinFrame);
 }
 
-// 프레임이 계속 느리면(평균 24ms 초과) 해상도를 한 단계씩 낮춘다. 다시 올리지는 않는다.
+// ---- 화질 단계 ----
+// 느린 기기에서는 단계를 올려 가볍게 그린다. 그림자가 가장 무겁고 그다음이 해상도다.
+const TWIN_QUALITY = [
+  { ratio:2,    shadow:2048 },
+  { ratio:1.25, shadow:1024 },
+  { ratio:1,    shadow:0 },
+  { ratio:0.7,  shadow:0 },
+];
+function setTwinQuality(level){
+  const q = TWIN_QUALITY[level], sun = twin.sun;
+  twin.level = level;
+  twin.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.ratio));
+  sun.castShadow = q.shadow > 0;
+  if(q.shadow && sun.shadow.mapSize.x !== q.shadow){
+    sun.shadow.mapSize.set(q.shadow, q.shadow);
+    if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; }
+  }
+  twin.renderer.shadowMap.needsUpdate = true;
+}
+// 그래픽 가속이 없으면 가장 가벼운 단계, 휴대폰·태블릿은 한 단계 낮춰 시작한다
+function initialTwinQuality(renderer){
+  const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+  const gpu = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+  if(/swiftshader|llvmpipe|software|basic render/i.test(gpu)) return 3;
+  return window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 1 : 0;
+}
+// 약 1초마다 평균 프레임 시간을 보고 느리면 한 단계 낮춘다.
+// 낮춰도 빨라지지 않으면(절전 모드의 30fps 제한 등) 되돌리고 멈춘다.
 function tuneTwinQuality(now){
-  const q = twin.quality || (twin.quality = { from:0, n:0 });
-  if(!now) return;
-  if(!q.from || now - q.last > 250){ q.from = now; q.n = 0; } // 탭 전환 등으로 끊긴 구간은 제외
-  q.last = now;
-  if(++q.n < 60) return;
-  const avg = (now - q.from)/(q.n - 1), ratio = twin.renderer.getPixelRatio();
+  const q = twin.tune || (twin.tune = { from:0, n:0, prev:0, done:false });
+  if(!now || q.done) return;
+  if(!q.from || now - q.last > 1500){ q.from = q.last = now; q.n = 0; return; } // 탭 전환 등으로 끊긴 구간은 제외
+  q.last = now; q.n++;
+  if(now - q.from < 1000 || q.n < 4) return;
+  const avg = (now - q.from)/q.n;
   q.from = 0;
-  if(avg > 24 && ratio > 1) twin.renderer.setPixelRatio(Math.max(1, ratio - 0.25));
+  if(q.skip){ q.skip = false; return; }   // 단계를 바꾼 직후에는 셰이더 준비 시간이 섞인다
+  if(q.prev && avg > q.prev*0.9){ setTwinQuality(twin.level - 1); q.done = true; return; }
+  q.prev = 0;
+  if(avg > 24 && twin.level < TWIN_QUALITY.length - 1){ q.prev = avg; q.skip = true; setTwinQuality(twin.level + 1); }
+}
+
+// ---- 움직임 켜기/끄기 ----
+function renderTwinMotionBar(){
+  const off = twinReducedMotion.matches, bar = document.getElementById('twin-motion');
+  bar.classList.toggle('off', off);
+  document.getElementById('twin-motion-text').textContent = !off ? '' : twinReducedMotion.override === null ? '기기 설정(동작 줄이기) 때문에 멈춰 있어요.' : '움직임을 멈춘 상태예요.';
+  document.getElementById('twin-motion-label').textContent = off ? '움직임 켜기' : '움직임 멈추기';
+  document.getElementById('twin-motion-icon').setAttribute('d', off ? 'M4.5 2.8v10.4l8.5-5.2z' : 'M5 3v10M11 3v10');
+}
+function toggleTwinMotion(){
+  twinReducedMotion.set(twinReducedMotion.matches);
+  renderTwinMotionBar();
 }
 
 function startTwin(){
@@ -553,6 +611,7 @@ function startTwin(){
   initTwin();
   resizeTwin();
   twin.snap = true;
+  renderTwinMotionBar();
   updateTwin(readInputs());
   if(!twinRafId) animateTwinFrame();
 }

@@ -163,6 +163,10 @@
       <div id="view-twin" style="display:none">
         <div class="twin-wrap">
           <div class="twin-filters" id="twin-filters"></div>
+          <div class="twin-motion" id="twin-motion">
+            <span id="twin-motion-text" role="status"></span>
+            <button type="button" class="ghost-btn" onclick="toggleTwinMotion()"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="twin-motion-icon" d="M5 3v10M11 3v10"/></svg><span id="twin-motion-label">움직임 멈추기</span></button>
+          </div>
           <div class="twin-canvas-holder">
             <canvas id="twin-canvas"></canvas>
             <div class="twin-loading" id="twin-loading">3D 장면을 준비하는 중…</div>
