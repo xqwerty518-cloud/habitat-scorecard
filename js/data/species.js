@@ -160,7 +160,7 @@ const FRESH_SPECIES = [
     fdepth:{type:'range',lo:20,hi:80,softness:60,weight:1.6}, flow:{type:'range',lo:40,hi:120,softness:40,weight:2}, bed:{type:'target',target:6,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
   { id:'brevicorpus', name:'꼬치동자개', latin:'Pseudobagrus brevicorpus', code:'PI-15', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
     src:{ text:'서식지 조사: 수심 30~60cm, 상층부 유속 약 10cm/s', url:'https://koreascience.kr/article/JAKO200714364665537.page?lang=ko' }, factors:{
-    fdepth:{type:'range',lo:40,hi:75,softness:60,weight:1.6}, flow:{type:'range',lo:0,hi:12,softness:40,weight:2}, bed:{type:'target',target:8,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+    fdepth:{type:'range',lo:30,hi:60,softness:60,weight:1.6}, flow:{type:'range',lo:0,hi:12,softness:40,weight:2}, bed:{type:'target',target:8,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
   { id:'obesus', name:'퉁사리', latin:'Liobagrus obesus', code:'PI-16', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
     src:{ text:'고산천 산란장: 수심 50~85cm, 유속 저층 0.27~표층 0.58m/s, 큰 돌 밑', url:'https://koreascience.kr/article/JAKO201214350260374.page?lang=ko' }, factors:{
     fdepth:{type:'range',lo:50,hi:85,softness:60,weight:1.6}, flow:{type:'range',lo:27,hi:58,softness:40,weight:2}, bed:{type:'target',target:7,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
