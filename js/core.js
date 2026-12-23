@@ -248,6 +248,11 @@ const cardsEl = document.getElementById('cards');
 const cardRefs = {};
 let lastScores = {};
 
+// 근거 한 줄 + 링크. also가 있으면 뒷받침하는 두 번째 근거를 이어 붙인다
+function srcHtml(src){
+  const one = s=>`${escapeHtml(s.text)} <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">출처</a>`;
+  return one(src) + (src.also ? '<br>' + one(src.also) : '');
+}
 function buildCard(sp){
   const card = document.createElement('div');
   card.className = 'card';
@@ -274,7 +279,7 @@ function buildCard(sp){
     <div class="breakdown">${breakdown}</div>
     <div class="recommend"></div>
     <details class="sensitivity"><summary>민감도 분석 보기</summary><div class="sens-list"></div></details>
-    ${sp.src ? `<details class="sensitivity"><summary>수치 근거 보기</summary><p class="src-text">${escapeHtml(sp.src.text)} <a href="${escapeHtml(sp.src.url)}" target="_blank" rel="noopener noreferrer">출처</a></p></details>` : ''}
+    ${sp.src ? `<details class="sensitivity"><summary>수치 근거 보기</summary><p class="src-text">${srcHtml(sp.src)}</p></details>` : ''}
   `;
   cardsEl.appendChild(card);
 

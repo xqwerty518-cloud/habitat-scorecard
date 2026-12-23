@@ -136,7 +136,8 @@ const FRESH_SPECIES = [
     src:{ text:'수심 1m 이하의 얕은 곳, 진흙 바닥, 수초가 많은 정수역', url:'https://encykorea.aks.ac.kr/Article/E0047531' }, factors:{
     fdepth:{type:'range',lo:0,hi:100,softness:60,weight:1.6}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2}, bed:{type:'target',target:1,tol:5,weight:1.8}, plant:{type:'target',target:8,tol:6,weight:2}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
   { id:'pseudosericeus', name:'한강납줄개', latin:'Rhodeus pseudosericeus', code:'PI-09', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
-    src:{ text:'금당천 조사: 수심 0.3~1.0m의 느리고 수생식물이 많은 소, 모래와 펄 선호', url:'https://koreascience.kr/article/JAKO201708160570236.page?lang=ko' }, factors:{
+    src:{ text:'금당천 조사: 수심 0.3~1.0m의 느리고 수생식물이 많은 소, 모래와 펄 선호', url:'https://koreascience.kr/article/JAKO201708160570236.page?lang=ko',
+      also:{ text:'섬강 조사(2021, 124개체): 평균 수심 0.71m, 평균 유속 0.02m/s', url:'https://doi.org/10.22698/jales.20220038' } }, factors:{
     fdepth:{type:'range',lo:30,hi:100,softness:60,weight:1.6}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2}, bed:{type:'target',target:1,tol:8,weight:1}, plant:{type:'target',target:8,tol:6,weight:2}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
   { id:'semotilus', name:'버들가지', latin:'Rhynchocypris semotilus', code:'PI-10', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
     src:{ text:'수심 0.3~1.3m, 유속 6.2~9.9cm/s, 송현천 수생식물 피도 42.2%, 찬물에 사는 냉수성', url:'https://koreascience.kr/article/JAKO202332559570966.page?lang=ko' }, factors:{
@@ -542,4 +543,23 @@ const SEASON_CURVES = {
   land: { temp:[-4,-1,6,13,18,23,26,27,21,14,6,-1], hum:[55,58,60,62,65,72,80,78,68,60,58,55] },
   fresh: { fwtemp:[2,3,7,12,17,21,24,25,20,15,9,4] },
   marine: { wtemp:[3,4,8,13,18,22,25,26,22,16,10,5] }
+};
+
+// 황상희 외(2022), 「횡성댐 건설 후 섬강 어류상 변화에 따른 서식지적합도지수 산정」, doi:10.22698/jales.20220038
+// 최적 = 논문의 HSI 1.0 구간, 관찰 = 논문 본문의 서식 범위(m, m/s). mean은 어류 출현 평균 수심 0.49m·유속 0.15m/s를 슬라이더 눈금에 맞춘 값.
+const SEOM_STUDY = {
+  speciesCount: 35,
+  mean: { fdepth:50, flow:15 },
+  abundance: [ { name:'돌고기', pct:28.00 }, { name:'참갈겨니', pct:19.26 }, { name:'피라미', pct:13.72 }, { name:'한강납줄개', pct:7.63 }, { name:'모래무지', pct:3.75 } ],
+  hsi: [
+    { id:'herzi', name:'돌고기', latin:'Pungtungia herzi', depthBest:[0.5,0.6], flowBest:[0,0.1], depthSeen:[0.15,2.4], flowSeen:[0,0.724] },
+    { id:'zkoreanus', name:'참갈겨니', latin:'Zacco koreanus', depthBest:[0.4,0.5], flowBest:[0,0.1], depthSeen:[0.14,2.4], flowSeen:[0,1.116] },
+    { id:'platypus', name:'피라미', latin:'Zacco platypus', depthBest:[0.3,0.5], flowBest:[0,0.1], depthSeen:[0.13,1.18], flowSeen:[0.001,3.031] },
+  ],
+  zacco: [
+    { site:'섬강', year:2021, depth:'0.30~0.50', flow:'0.00~0.10' },
+    { site:'미호천', year:2020, depth:'0.10~0.50 / 0.20~0.50', flow:'0.20~0.40 / 0.20~0.50' },
+    { site:'낙동강', year:2005, depth:'0.25~0.40', flow:'0.25~0.55' },
+    { site:'달천', year:1999, depth:'0.10~0.50', flow:'0.22~0.57' },
+  ]
 };

@@ -3,6 +3,7 @@ function render(){
   const inputs = readInputs();
   updateLabels(inputs);
   document.getElementById('interpret-line').textContent = interpret(inputs);
+  updateSeomLive();
   if(currentMode==='calc') renderCalc(inputs);
   else if(currentMode==='compare') renderCompare();
   else if(currentMode==='coexist') renderCoexist(inputs);
@@ -46,13 +47,12 @@ const ICON_SUN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" str
 function updateThemeIcon(){
   const icon = effectiveTheme() === 'dark' ? ICON_SUN : ICON_MOON;
   const a = document.getElementById('theme-toggle-header');
-  const b = document.getElementById('theme-toggle-sticky');
   if(a) a.innerHTML = icon;
-  if(b) b.innerHTML = icon;
 }
 function toggleTheme(){
   const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
+  try{ localStorage.setItem('theme', next); }catch(e){ /* 저장이 막혀도 이번 화면에서는 동작한다 */ }
   updateThemeIcon();
 }
 
@@ -428,12 +428,6 @@ function stopSeason(){
   if(wasPlaying) render();
 }
 
-// ---- 스크롤 시 상단 고정 바 ----
-window.addEventListener('scroll', ()=>{
-  const bar = document.getElementById('sticky-bar');
-  if(window.scrollY > 220) bar.classList.add('visible'); else bar.classList.remove('visible');
-}, { passive:true });
-
 ['family','genus','species'].forEach(level=>{
   document.getElementById('tax-'+level).addEventListener('change', e=>onTaxChange(level, e.target.value));
 });
@@ -477,5 +471,6 @@ document.getElementById('results-title').textContent =
 
 initCards(activeSpecies());
 initDirectory();
+initSite();
 render();
 initBackend();

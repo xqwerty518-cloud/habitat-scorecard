@@ -275,6 +275,46 @@ async function testLinkAndSeason() {
   await page.close();
 }
 
+async function testSite() {
+  const page = await openPage();
+  // 섬강 조건 불러오기와 실시간 판정
+  await page.click('text=섬강 평균 조건으로 계산하기');
+  const v = await page.evaluate(() => [currentHabitat, currentMode, fdepth.value, flow.value]);
+  check(v.join() === 'fresh,calc,50,15', `섬강 조건이 계산기에 들어가지 않음: ${v}`);
+  const verdicts = () => page.$$eval('.seom-verdict', e => e.map(x => x.dataset.state).join());
+  check(await verdicts() === 'seen,seen,seen', `섬강 판정이 틀림: ${await verdicts()}`);
+  await setSliders(page, { fdepth: 50, flow: 5 });
+  check(await verdicts() === 'best,best,best', `섬강 최적 판정이 틀림: ${await verdicts()}`);
+  await setSliders(page, { fdepth: 150, flow: 100 });
+  check(await verdicts() === 'out,seen,out', `섬강 범위 밖 판정이 틀림: ${await verdicts()}`);
+  // 상단 메뉴와 서식지 카드
+  await page.click('#site-nav a[data-go-mode=directory]');
+  check(await page.isVisible('#view-directory'), '메뉴에서 종 목록이 열리지 않음');
+  await page.click('.habitat-card[data-go-habitat=marine]');
+  check(await page.evaluate(() => currentHabitat === 'marine' && currentMode === 'calc'), '서식지 카드로 이동하지 않음');
+  check(await page.$$eval('main img', e => e.every(i => i.complete && i.naturalWidth > 0 || i.loading === 'lazy')), '이미지가 열리지 않음');
+  const dead = await page.$$eval('a[href^="#"]', e => e.map(a => a.getAttribute('href')).filter(h => !document.querySelector(h)));
+  check(dead.length === 0, `없는 곳을 가리키는 링크: ${dead}`);
+  check(await page.$$eval('[data-count]', e => e.every(x => Number(x.textContent) > 0)), '종 수가 채워지지 않음');
+  // 고른 테마는 새로고침해도 유지
+  await page.click('#theme-toggle-header');
+  await page.reload();
+  check(await page.evaluate(() => document.documentElement.dataset.theme === 'dark'), '테마가 저장되지 않음');
+  await page.evaluate(() => document.querySelectorAll('img').forEach(i => { i.loading = 'eager'; }));
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(SHOTS, 'site-dark.png'), fullPage: true });
+  await page.click('#theme-toggle-header');
+  await page.screenshot({ path: path.join(SHOTS, 'site-light.png'), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click('#menu-btn');
+  check(await page.isVisible('#site-nav'), '모바일 메뉴가 열리지 않음');
+  await page.screenshot({ path: path.join(SHOTS, 'mobile-menu.png') });
+  await page.click('#site-nav a[href="#method"]');
+  check(!(await page.isVisible('#site-nav')), '모바일 메뉴가 닫히지 않음');
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), '모바일 폭에서 가로 스크롤이 생김');
+  await page.close();
+}
+
 async function testDarkMobile() {
   const page = await openPage();
   // 다크 모드
@@ -302,7 +342,7 @@ async function testDarkMobile() {
 const jobs = [
   () => testTwin('land'), () => testTwin('fresh'), () => testTwin('marine'),
   () => testModes('land'), () => testModes('fresh'), () => testModes('marine'),
-  testTaxonomy, testLinkAndSeason, testDarkMobile,
+  testTaxonomy, testLinkAndSeason, testSite, testDarkMobile,
 ];
 await Promise.all([0, 1, 2].map(async () => {
   for (let job; (job = jobs.shift());) await job().catch(e => fail.push(`${e.message.split('\n')[0]}`));
