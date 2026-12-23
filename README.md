@@ -16,6 +16,7 @@ js/data/species.js    종 데이터, 282종 목록
 js/core.js            점수 계산, 카드·비교·공존·목록
 js/twin-scene.js      디지털 트윈 배경 (지형·물·집·선박·먹이)
 js/twin-creatures.js  생물 모양
+js/twin-life.js       생물 행동·따라가는 카메라
 js/twin.js            디지털 트윈 장면·동작
 js/app.js             렌더링, 테마, 공유, PDF, 초기화
 tests/check-syntax.mjs  JS 문법 검사

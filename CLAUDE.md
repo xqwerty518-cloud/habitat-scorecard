@@ -20,8 +20,9 @@
   2. `js/core.js` — 상태 변수, 점수 계산(`factorScore`, `scoreSpecies`), 카드·비교·공존·전체 목록 렌더링
   3. `js/twin-scene.js` — 트윈 배경: 지형·물·집·선박·쓰레기·먹이 (`twinGroundHeight`, `buildTwinScenery`)
   4. `js/twin-creatures.js` — 생물 모양 (`buildCreature`, `TWIN_FISH`)
-  5. `js/twin.js` — 장면·동작 (`TWIN_MOTION`, `initTwin`, `updateTwin`)
-  6. `js/app.js` — `render()` 디스패처, 테마, 공유 링크, PDF, 지점 저장, **맨 아래 초기화 코드**
+  5. `js/twin-life.js` — 행동: 이동·충돌 피하기·숨쉬기·종별 몸짓(`TWIN_ACTS`)·따라가는 카메라
+  6. `js/twin.js` — 장면·동작 (`TWIN_MOTION`, `initTwin`, `updateTwin`)
+  7. `js/app.js` — `render()` 디스패처, 테마, 공유 링크, PDF, 지점 저장, **맨 아래 초기화 코드**
 - `css/style.css` — 모든 스타일. 색은 `:root` CSS 변수 토큰으로만.
 - 외부 라이브러리: three.js r128, jsPDF 2.5.1 (cdnjs). 버전 올리지 말 것 (r128 API 기준으로 작성됨).
 

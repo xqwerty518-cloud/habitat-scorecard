@@ -142,6 +142,37 @@ async function testTwin(habitat) {
 
   await setSliders(page, MAX[habitat]);
   await step(page, 4);
+  // 40초 동안 돌아다녀도 서로 겹치거나 집·나무·연못에 들어가지 않고, 충분히 움직여야 함
+  const { walked, bad } = await page.evaluate(() => {
+    const walked = {}, bad = new Set(), raf = window.requestAnimationFrame, rd = twin.renderer, draw = rd.render;
+    stopTwin();
+    window.requestAnimationFrame = () => 0;
+    rd.render = () => {}; // 그리지 않고 움직임만 계산
+    let now = performance.now();
+    for (let i = 0; i < 40 * 20; i++) {
+      animateTwinFrame(now += 50);
+      if (i % 10) continue;
+      const list = Object.values(twin.creatures).filter(c => c.group.visible);
+      list.forEach((c, i) => {
+        const p = c.group.position, rad = twinSize(c) * 0.6;
+        if (!Number.isFinite(p.x + p.y + p.z)) bad.add(c.id + ' 위치 비정상');
+        list.slice(i + 1).forEach(q => { if (twinLayer(q) === twinLayer(c) && Math.hypot(q.group.position.x - p.x, q.group.position.z - p.z) < rad + twinSize(q) * 0.6) bad.add(c.id + '-' + q.id); });
+        if (c.motion.speed && twinHitsObstacles(c)) {
+          if (twin.obstacles.some(o => Math.hypot(o.x - p.x, o.z - p.z) < o.r)) bad.add(c.id + ' 시설물과 겹침');
+          if (twinEnv.habitat === 'land' && Math.hypot(p.x, p.z) < twinEnv.pond) bad.add(c.id + ' 연못에 들어감');
+        }
+        const w = walked[c.id] || (walked[c.id] = { d: 0, sp: c.motion.speed, x: p.x, z: p.z });
+        w.d += Math.hypot(p.x - w.x, p.z - w.z); w.x = p.x; w.z = p.z;
+      });
+    }
+    rd.render = draw;
+    animateTwinFrame(now += 1);
+    window.requestAnimationFrame = raf;
+    return { walked, bad: [...bad] };
+  });
+  check(bad.length === 0, `트윈(${habitat}) 돌아다니다 겹침: ${bad.join(', ')}`);
+  const idle = Object.entries(walked).filter(([, w]) => w.sp && w.d < 0.4).map(([id, w]) => `${id} ${w.d.toFixed(2)}`);
+  check(idle.length === 0, `트윈(${habitat}) 40초 동안 거의 안 움직인 종: ${idle.join(', ')}`);
   await shotTwin(page, `${habitat}-twin-max.png`);
   // 부품을 합치지 않으면 휴대폰에서 버벅인다
   const calls = await page.evaluate(() => { twin.renderer.shadowMap.needsUpdate = true; twin.renderer.render(twin.scene, twin.camera); return twin.renderer.info.render.calls; });
@@ -163,6 +194,18 @@ async function testTwin(habitat) {
     });
     check(clash.length === 0, '트윈 겹침: ' + clash.join(', '));
   }
+
+  // 목록에서 이름을 누르면 카메라가 따라가고, 카드를 닫으면 전체 보기로 돌아옴
+  const id = { land: 'bear', fresh: 'lenok', marine: 'dolphin' }[habitat];
+  await page.click(`.twin-legend-item[data-id="${id}"]`);
+  await step(page, 1);
+  await shotTwin(page, `${habitat}-twin-act.png`);
+  await step(page, 3);
+  await shotTwin(page, `${habitat}-twin-follow.png`);
+  check(await page.evaluate(id => twin.follow === id && twin.camera.position.distanceTo(twin.creatures[id].group.position) < 7, id), `트윈(${habitat}) 카메라가 따라가지 않음`);
+  await page.click('.twin-info-close');
+  await step(page, 3);
+  check(await page.evaluate(() => !twin.follow && twin.camera.position.length() > 10), `트윈(${habitat}) 전체 보기로 돌아오지 않음`);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await step(page, 6); // 쉬는 자세로 가는 보간이 끝날 때까지

@@ -22,7 +22,7 @@ description: 디지털 트윈(Three.js)의 3D 생물 모양을 새로 만들거�
 ## 동작
 
 - 종별 움직임은 `TWIN_MOTION`의 `type`(walk/wade/hop/crawl/perch/peck/slither/fly/swim/paddle/fish)과 속도로 정한다. 새 종을 추가하면 한 줄 넣는다 (없으면 육상 walk, 해양 swim 기본값).
-- 관절 각도는 `poseCreature()`, 이동은 `wanderCreature()`. 활발함(`vigor`)은 적합도 점수에서 나온다.
+- 관절 각도는 `poseCreature()`, 이동은 `wanderCreature()`, 숨쉬기와 쉴 때 몸짓은 `poseTwinLife()` (둘 다 `js/twin-life.js`). 종별 몸짓은 `TWIN_ACTS`에 넣는다. 활발함(`vigor`)은 적합도 점수에서 나온다.
 - `prefers-reduced-motion`이면 카메라와 생물이 멈춘다. 새 애니메이션도 이 조건을 지킨다.
 
 ## 좌표 규칙

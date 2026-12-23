@@ -204,7 +204,10 @@
   .twin-info-close:hover{color:var(--rust);}
   .twin-caption{padding:14px 18px;font-size:12.5px;font-style:italic;color:var(--sage-deep);border-top:1px solid var(--line);}
   .twin-legend{display:flex;flex-wrap:wrap;gap:10px 18px;padding:14px 18px;border-top:1px solid var(--line);}
-  .twin-legend-item{display:flex;align-items:center;gap:7px;font-size:12.5px;}
+  .twin-legend-item{display:flex;align-items:center;gap:7px;font:inherit;font-size:12.5px;color:var(--ink);background:none;border:none;padding:2px 0;cursor:pointer;}
+  .twin-legend-item:hover .twin-legend-name{text-decoration:underline;text-underline-offset:3px;}
+  .twin-legend-item:disabled{cursor:default;}
+  @media (max-width:600px){ .twin-canvas-holder{aspect-ratio:1/1;} }
   .twin-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
   .twin-legend-name{font-family:'Noto Serif KR',serif;font-weight:600;}
   .twin-legend-score{color:var(--ink-soft);font-variant-numeric:tabular-nums;}

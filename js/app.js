@@ -452,6 +452,10 @@ document.getElementById('compare-table-wrap').addEventListener('click', e=>{
   const btn = e.target.closest('.site-x');
   if(btn) removeSite(btn.dataset.id);
 });
+document.getElementById('twin-legend').addEventListener('click', e=>{
+  const btn = e.target.closest('.twin-legend-item');
+  if(btn) focusTwinSpecies(btn.dataset.id);
+});
 document.getElementById('twin-filters').addEventListener('click', e=>{
   const btn = e.target.closest('.twin-chip');
   if(btn) toggleTwinClass(btn.dataset.cls);

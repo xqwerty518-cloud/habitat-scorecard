@@ -53,41 +53,6 @@ const twinReducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduce
 function twinEase(rate, dt){ return 1 - Math.exp(-rate*dt); }
 function twinAngleDiff(a, b){ return Math.atan2(Math.sin(a-b), Math.cos(a-b)); }
 
-// 자기 자리 주변에서 목표점을 골라 걷고, 도착하면 쉰다. 날거나 헤엄치는 종은 쉬지 않는다.
-function wanderCreature(c, dt){
-  const st = c.state, m = c.motion;
-  const energy = 0.35 + st.vigor*0.85;
-  const nonstop = m.type==='fish' || m.type==='fly' || m.type==='swim' || m.type==='paddle';
-  st.timer -= dt;
-  if(m.type === 'perch' || m.type === 'peck'){
-    if(st.timer <= 0){
-      st.look = (Math.random()-0.5) * 2.6;
-      st.timer = (1.2 + Math.random()*2.5) / energy;
-    }
-    return;
-  }
-  const dx = st.tx - st.ox, dz = st.tz - st.oz;
-  if(st.moving && (Math.hypot(dx,dz) < 0.12 || st.timer <= 0)){
-    st.moving = false;
-    st.timer = m.type==='fish' ? Math.random()*1.5*(2 - st.vigor) : nonstop ? 0 : (1.2 + Math.random()*2.2) * (2 - st.vigor);
-  } else if(!st.moving && st.timer <= 0){
-    const a = Math.random()*Math.PI*2, d = m.range*(0.45 + Math.random()*0.55);
-    st.tx = Math.cos(a)*d; st.tz = Math.sin(a)*d;
-    st.moving = true;
-    st.timer = 9;
-  }
-  st.stride += ((st.moving || nonstop ? 1 : 0) - st.stride) * twinEase(6, dt);
-  if(st.moving){
-    // 머리는 +X 방향이므로 y축 회전 θ의 진행 방향은 (cosθ, -sinθ)
-    const diff = twinAngleDiff(Math.atan2(-dz, dx), st.yaw);
-    st.yaw += diff * twinEase(2.6, dt);
-    const v = m.speed * energy * Math.max(0.15, Math.cos(diff)) * st.stride;
-    st.ox += Math.cos(st.yaw)*v*dt;
-    st.oz -= Math.sin(st.yaw)*v*dt;
-  }
-  st.gait += m.gait * energy * dt;
-}
-
 // 현재 상태를 관절 각도로 옮긴다. z축 회전 +는 머리를 들고 꼬리를 내리는 방향.
 function poseCreature(c, t, dt){
   const st = c.state, j = c.joints, m = c.motion, root = c.root;
@@ -99,8 +64,9 @@ function poseCreature(c, t, dt){
   st.feed += (feed - st.feed) * twinEase(3, dt);
   feed = st.feed;
 
-  root.position.y = 0;
+  root.position.set(0,0,0);
   root.rotation.set(0,0,0);
+  if(j.head) j.head.rotation.x = 0;
   root.scale.y = 1 - slump*0.1 + idle*0.012;
 
   const swing = (size)=> j.legs.forEach((leg,i)=>{
@@ -212,6 +178,8 @@ function ensureCreatures(habitat){
   HABITATS[habitat].species.forEach(sp=>{
     if(twin.creatures[sp.id]) return;
     const c = buildCreature(sp.id);
+    c.id = sp.id;
+    c.breathRate = Math.random()*1.4;
     c.motion = TWIN_MOTION[sp.id] || { land:TWIN_MOTION_LAND, fresh:TWIN_MOTION_FRESH, marine:TWIN_MOTION_MARINE }[sp.habitat];
     c.group.rotation.order = 'YZX'; // 방향(y)을 먼저, 경사(z)를 나중에
     // ox,oz: 자기 자리에서 벗어난 거리 / vigor: 활발함 0~1 (적합도에서 계산)
@@ -321,13 +289,26 @@ function onTwinCanvasClick(e){
     if(c.group.visible) meshes.push(...c.bodies);
   });
   const hits = raycaster.intersectObjects(meshes, false);
-  if(hits.length){
-    showTwinInfo(hits[0].object.userData.speciesId);
-  } else {
-    hideTwinInfo();
+  let id = hits.length ? hits[0].object.userData.speciesId : null;
+  if(!id){
+    // 손가락으로는 작은 생물을 정확히 누르기 어려워서 가까운 생물을 잡아 준다
+    let best = 26;
+    Object.values(twin.creatures).forEach(c=>{
+      if(!c.group.visible) return;
+      const v = c.group.position.clone().project(twin.camera);
+      const d = Math.hypot((v.x-mouse.x)*rect.width/2, (v.y-mouse.y)*rect.height/2);
+      if(v.z < 1 && d < best){ best = d; id = c.id; }
+    });
   }
+  if(id) focusTwinSpecies(id); else hideTwinInfo();
 }
 
+// 카드를 열고 카메라가 그 생물을 따라간다
+function focusTwinSpecies(id){
+  if(!twin || !twin.creatures[id]) return;
+  showTwinInfo(id);
+  followTwin(id);
+}
 function showTwinInfo(id){
   const sp = ALL_SPECIES.find(s=>s.id===id);
   if(!sp) return;
@@ -345,6 +326,7 @@ function showTwinInfo(id){
 function hideTwinInfo(){
   const el = document.getElementById('twin-info');
   if(el) el.style.display = 'none';
+  if(twin) twin.follow = null;
 }
 window.addEventListener('resize', ()=>{ if(currentMode==='twin') resizeTwin(); });
 
@@ -428,6 +410,7 @@ function updateTwin(inputs){
   }
   twin.target = T;
   setSceneryTargets(twin.scenery, inputs);
+  refreshTwinObstacles();
 
   // 종 실루엣
   const results = activeSpecies().map(sp=>({ sp, ...scoreSpecies(sp, inputs) })).sort((a,b)=>b.total-a.total);
@@ -457,7 +440,7 @@ function updateTwin(inputs){
     const slot = twinSlot(currentHabitat, slotIndex.get(r.sp.id), results.length);
     c.group.userData.baseX = slot.x; c.group.userData.baseZ = slot.z;
     c.state.targetVigor = Math.max(0, Math.min(1, (r.total-30)/60)); // 30점(표시 기준)~90점
-    c.group.userData.targetScale = 0.8 + (r.total/100)*0.9;
+    c.group.userData.targetScale = 0.95 + (r.total/100)*0.85;
     c.halo.material.color.setHex(barColorHex(r.total));
     c.halo.material.opacity = 0.25 + (r.total/100)*0.35;
     c.halo.scale.setScalar(0.7 + (r.total/100)*0.6);
@@ -466,7 +449,7 @@ function updateTwin(inputs){
     const r = results.find(x=>x.sp.id===sp.id);
     const filteredOut = !twinClassFilter.has(sp.cls);
     const dim = filteredOut ? 'opacity:.35' : '';
-    legendHtml += `<div class="twin-legend-item" style="${dim}"><span class="twin-dot" style="background:${barColor(r.total)}"></span><span class="twin-legend-name">${escapeHtml(sp.name)}</span><span class="twin-legend-score">${r.total}점${filteredOut ? ' · 숨김':''}</span></div>`;
+    legendHtml += `<button type="button" class="twin-legend-item" data-id="${escapeHtml(sp.id)}"${filteredOut ? ' disabled' : ''} style="${dim}"><span class="twin-dot" style="background:${barColor(r.total)}"></span><span class="twin-legend-name">${escapeHtml(sp.name)}</span><span class="twin-legend-score">${r.total}점${filteredOut ? ' · 숨김':''}</span></button>`;
   });
   legendEl.innerHTML = legendHtml;
 
@@ -486,10 +469,8 @@ function animateTwinFrame(now){
   }
   const terrainMoved = stepTwinEnv(dt);
   animateScenery(twin.scenery, twin.clock, still ? 0 : dt, terrainMoved, twin.snap || still);
+  const snapCamera = twin.snap;
   twin.snap = false;
-  const r = 13.5;
-  twin.camera.position.set(Math.sin(twin.angle)*r, 7.4, Math.cos(twin.angle)*r);
-  twin.camera.lookAt(0, 0.7, 0);
 
   Object.values(twin.creatures).forEach(c=>{
     if(!c.group.visible) return;
@@ -499,8 +480,11 @@ function animateTwinFrame(now){
     st.vigor += (st.targetVigor - st.vigor)*k;
 
     if(!still) wanderCreature(c, dt);
-    else { st.moving = true; st.stride = 0; }
+    else { st.moving = true; st.stride = 0; st.ox = st.oz = 0; st.act = null; }
     poseCreature(c, twin.clock, dt);
+    c.dt = still ? 0 : dt;
+    if(!still) poseTwinLife(c, twin.clock);
+    else { c.root.scale.z = 1; st.lift = 0; }
 
     const x = ud.baseX + st.ox, z = ud.baseZ + st.oz;
     const gy = twinGroundHeight(x, z);
@@ -515,9 +499,15 @@ function animateTwinFrame(now){
     } else {
       const top = twinEnv.waterY - (twinEnv.habitat === 'marine' ? 0.75 : 0.32);
       const low = gy + (c.bottom ? 0.13 : 0.3) + (twinEnv.habitat === 'marine' ? 0.3 : 0);
-      y = c.bottom ? low : low + (Math.max(low, top) - low)*c.level;
+      y = c.bottom ? low + (st.over ? 0.45 : 0) : low + (Math.max(low, top) - low)*c.level;
     }
-    pos.set(x, st.placed ? pos.y + (y - pos.y)*twinEase(9, dt) : y, z);
+    if(st.lift){
+      // 돌고래는 수면 위로 뛰어오르고, 상괭이는 등만 내민다
+      const wasIn = pos.y < twinEnv.waterY;
+      y += (twinEnv.waterY + (st.act.type === 'leap' ? 1.15 : 0.02) - y)*st.lift;
+      if(wasIn !== (y < twinEnv.waterY)) spawnTwinRipple(x, z, 1.1);
+    }
+    pos.set(x, st.lift ? pos.y + (y - pos.y)*twinEase(14, dt) : st.placed ? pos.y + (y - pos.y)*twinEase(9, dt) : y, z);
     st.placed = true;
     c.group.rotation.y = st.yaw;
     c.group.rotation.z += (pitch - c.group.rotation.z)*k;
@@ -531,6 +521,9 @@ function animateTwinFrame(now){
 
   if(!still) twin.waterMesh.position.y = twinEnv.waterY + Math.sin(twin.clock*1.1)*0.012;
   else twin.waterMesh.position.y = twinEnv.waterY;
+
+  updateTwinCamera(dt, snapCamera);
+  if(!still) animateTwinRipples(dt);
 
   // 그림자는 두 프레임에 한 번만 다시 그린다
   twin.frame = (twin.frame || 0) + 1;
