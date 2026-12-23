@@ -143,6 +143,9 @@ async function testTwin(habitat) {
   await setSliders(page, MAX[habitat]);
   await step(page, 4);
   await shotTwin(page, `${habitat}-twin-max.png`);
+  // 부품을 합치지 않으면 휴대폰에서 버벅인다
+  const calls = await page.evaluate(() => { twin.renderer.shadowMap.needsUpdate = true; twin.renderer.render(twin.scene, twin.camera); return twin.renderer.info.render.calls; });
+  check(calls <= 500, `트윈(${habitat}) 그리기 호출이 너무 많음: ${calls}`);
   if (habitat === 'land') {
     // 고도·물을 최대로 올려도 물이 땅을 뚫거나 생물·집·나무가 물에 잠기지 않아야 함
     const clash = await page.evaluate(() => {

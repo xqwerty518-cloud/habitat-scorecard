@@ -51,6 +51,61 @@ function twinScatter(count, seed, ok, gap){
 }
 function twinFar(p, list, d){ return list.every(q=>Math.hypot(p.x-q.x, p.z-q.z) >= d); }
 
+// ---- 메쉬 합치기 (그리기 호출 줄이기) ----
+// 색과 거칠기를 꼭짓점에 담아 모든 부품이 재질 하나를 함께 쓴다.
+function twinSharedMat(opts){
+  const m = new THREE.MeshStandardMaterial(Object.assign({ vertexColors:true, roughness:1 }, opts));
+  m.onBeforeCompile = sh=>{
+    sh.vertexShader = 'attribute float aRough;\nvarying float vRough;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRough = aRough;');
+    sh.fragmentShader = 'varying float vRough;\n' + sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * vRough;');
+  };
+  return m;
+}
+const twinMats = {};
+function twinMatOf(kind){ // skin: 얇은 막도 보이게 양면, solid: 앞면만
+  return twinMats[kind] || (twinMats[kind] = twinSharedMat(kind === 'skin' ? { side:THREE.DoubleSide } : {}));
+}
+// 메쉬들을 parent 좌표의 메쉬 하나로 합친다. 원래 메쉬는 떼어 낸다.
+function mergeMeshes(meshes, parent, material){
+  const pos = [], nor = [], col = [], rough = [], idx = [], c = new THREE.Color(), M = new THREE.Matrix4();
+  meshes.forEach(m=>{
+    M.identity();
+    for(let o=m; o !== parent; o=o.parent){ o.updateMatrix(); M.premultiply(o.matrix); }
+    let g = m.material.flatShading && m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    if(m.material.flatShading) g.computeVertexNormals();
+    g.applyMatrix4(M);
+    const p = g.attributes.position, n = g.attributes.normal, vc = m.material.vertexColors && g.attributes.color, base = pos.length/3;
+    for(let i=0;i<p.count;i++){
+      pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      nor.push(n.getX(i), n.getY(i), n.getZ(i));
+      c.copy(m.material.color);
+      col.push(c.r*(vc ? vc.getX(i) : 1), c.g*(vc ? vc.getY(i) : 1), c.b*(vc ? vc.getZ(i) : 1));
+      rough.push(m.material.roughness);
+    }
+    if(g.index) for(let i=0;i<g.index.count;i++) idx.push(base + g.index.getX(i));
+    else for(let i=0;i<p.count;i++) idx.push(base + i);
+    g.dispose(); m.geometry.dispose(); m.material.dispose();
+    m.parent.remove(m);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('aRough', new THREE.Float32BufferAttribute(rough, 1));
+  g.setIndex(idx);
+  const out = new THREE.Mesh(g, material);
+  out.castShadow = true;
+  parent.add(out);
+  return out;
+}
+// 물건 하나에서 따로 움직이지 않는 불투명 부품을 합친다. 따로 움직이면 userData.keep을 켠다.
+function compactItem(o){
+  const list = [];
+  o.traverse(m=>{ if(m.isMesh && !m.material.transparent && !m.userData.keep) list.push(m); });
+  if(o.isMesh || list.length < 2) return;
+  mergeMeshes(list, o, twinMatOf('solid')).receiveShadow = true;
+}
+
 // ---- 모형 부품 ----
 function sceneMesh(geo, color, x, y, z, opts){
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(Object.assign({ color, flatShading:true, roughness:0.85 }, opts||{})));
@@ -209,6 +264,7 @@ function buildSmallFish(color, s){
   const g = new THREE.Group();
   const body = sceneMesh(new THREE.SphereGeometry(0.1*s,8,6), color); body.scale.set(1.7,0.7,0.45);
   const tail = sceneMesh(new THREE.ConeGeometry(0.065*s,0.11*s,4), color); tail.rotation.z = -Math.PI/2; tail.scale.z = 0.3; tail.position.x = -0.19*s;
+  tail.userData.keep = true;
   g.add(body, tail);
   g.userData.tail = tail;
   return g;
@@ -231,7 +287,7 @@ function buildTwinScenery(scene){
   const pools = [];
   // items를 슬라이더 값에 따라 몇 개 보일지 정하는 묶음. 나타나고 사라질 때 크기가 부드럽게 변한다.
   const pool = (habitat, key, items, count, place)=>{
-    items.forEach(o=>{ o.visible = false; o.userData.grow = 0; env[habitat].add(o); });
+    items.forEach(o=>{ compactItem(o); o.visible = false; o.userData.grow = 0; env[habitat].add(o); });
     pools.push({ habitat, key, items, count, place });
     return items;
   };
@@ -253,8 +309,11 @@ function buildTwinScenery(scene){
     const canopy = round
       ? [[0,0.72,0,0.31],[0.2,0.66,0.08,0.21],[-0.18,0.68,-0.1,0.22],[0.05,0.95,-0.04,0.23],[-0.04,0.7,0.2,0.2]].map(([x,y,z,r],i)=>sceneMesh(leafBlob(r, k*9+i), 0x3E5A3E, x,y,z, { flatShading:false, vertexColors:true }))
       : [0,1,2,3,4].map(i=>sceneMesh(needleTier(0.42 - i*0.07, 0.42 - i*0.025, k*9+i), 0x3E5A3E, 0,0.45 + i*0.2,0, { flatShading:false, vertexColors:true, side:THREE.DoubleSide }));
-    canopy.forEach(m=>g.add(m));
-    g.userData.canopy = canopy; g.userData.hueJitter = twinSeeded(k*7+3) - 0.5; g.userData.sway = k;
+    canopy.forEach(m=>{ m.material.color.set(0xffffff); g.add(m); });
+    // 잎은 나무마다 색이 달라져야 해서 재질을 따로 쓴다
+    const leaves = mergeMeshes(canopy, g, twinSharedMat({ color:0x3E5A3E, side:round ? THREE.FrontSide : THREE.DoubleSide }));
+    leaves.receiveShadow = true; leaves.userData.keep = true;
+    g.userData.canopy = [leaves]; g.userData.hueJitter = twinSeeded(k*7+3) - 0.5; g.userData.sway = k;
     return g;
   }), v=>Math.round(v/10*treePos.length), onGround);
   const reeds = pool('land', 'water', Array.from({length:14}, (_,k)=>{ const g = buildReed(0.55, 0x6F8A4E); g.userData.a = k/14*Math.PI*2 + twinSeeded(k)*0.3; g.userData.sway = k; return g; }),

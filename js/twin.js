@@ -207,6 +207,24 @@ function poseCreature(c, t, dt){
   }
 }
 
+// 보고 있는 서식지의 생물만 만든다. 전부 한꺼번에 만들면 트윈을 열 때 화면이 멈춘다.
+function ensureCreatures(habitat){
+  HABITATS[habitat].species.forEach(sp=>{
+    if(twin.creatures[sp.id]) return;
+    const c = buildCreature(sp.id);
+    c.motion = TWIN_MOTION[sp.id] || { land:TWIN_MOTION_LAND, fresh:TWIN_MOTION_FRESH, marine:TWIN_MOTION_MARINE }[sp.habitat];
+    c.group.rotation.order = 'YZX'; // 방향(y)을 먼저, 경사(z)를 나중에
+    // ox,oz: 자기 자리에서 벗어난 거리 / vigor: 활발함 0~1 (적합도에서 계산)
+    c.state = { ox:0, oz:0, tx:0, tz:0, yaw:c.phase, moving:false, timer:Math.random()*1.5, stride:0, gait:c.phase, feed:0, look:0, vigor:0.5, targetVigor:0.5, placed:false };
+    c.group.visible = false;
+    c.halo.visible = false;
+    c.group.userData = { targetScale:1, baseX:0, baseZ:0 };
+    c.bodies.forEach(m=>{ m.userData.speciesId = sp.id; m.castShadow = true; });
+    twin.scene.add(c.group, c.halo);
+    twin.creatures[sp.id] = c;
+  });
+}
+
 function initTwin(){
   if(twin || typeof THREE === 'undefined') return;
   const canvas = document.getElementById('twin-canvas');
@@ -214,6 +232,8 @@ function initTwin(){
   const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false; // animateTwinFrame에서 갱신
+  renderer.shadowMap.needsUpdate = true;
   if(THREE.PCFSoftShadowMap) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // 색을 화면에 적힌 hex 그대로 낸다. sRGB 출력+톤매핑을 켜면 hex가 선형값으로 해석되어 색이 바랜다.
   renderer.outputEncoding = THREE.LinearEncoding;
@@ -264,20 +284,7 @@ function initTwin(){
 
   const scenery = buildTwinScenery(scene);
 
-  const creatures = {};
-  ALL_SPECIES.forEach(sp=>{
-    const c = buildCreature(sp.id);
-    c.motion = TWIN_MOTION[sp.id] || { land:TWIN_MOTION_LAND, fresh:TWIN_MOTION_FRESH, marine:TWIN_MOTION_MARINE }[sp.habitat];
-    c.group.rotation.order = 'YZX'; // 방향(y)을 먼저, 경사(z)를 나중에
-    // ox,oz: 자기 자리에서 벗어난 거리 / vigor: 활발함 0~1 (적합도에서 계산)
-    c.state = { ox:0, oz:0, tx:0, tz:0, yaw:c.phase, moving:false, timer:Math.random()*1.5, stride:0, gait:c.phase, feed:0, look:0, vigor:0.5, targetVigor:0.5, placed:false };
-    c.group.visible = false;
-    c.halo.visible = false;
-    c.group.userData = { targetScale:1, baseX:0, baseZ:0 };
-    c.bodies.forEach(m=>{ m.userData.speciesId = sp.id; m.castShadow = true; });
-    scene.add(c.group, c.halo);
-    creatures[sp.id] = c;
-  });
+  const creatures = {}; // ensureCreatures가 서식지를 처음 열 때 채운다
 
   twin = { renderer, scene, camera, ambient, hemi, sun, groundMesh, skirt, waterMesh, waterWall, scenery, creatures, target:null, snap:true, angle:0, clock:0, last:0 };
   scene.background = new THREE.Color(0x8FB6D9);
@@ -384,6 +391,7 @@ function stepTwinEnv(dt){
 
 function updateTwin(inputs){
   if(!twin) return;
+  ensureCreatures(currentHabitat);
   if(twin.target && twin.target.habitat !== currentHabitat) twin.snap = true; // 서식지를 바꾸면 바로 전환
   const col = hex=>new THREE.Color(hex);
   const T = { habitat:currentHabitat, num:{ elev:0, pond:0, waterY:0, waterOpacity:0.8, fog:0.006, flow:0, bed:0, plant:0 } };
@@ -524,8 +532,24 @@ function animateTwinFrame(now){
   if(!still) twin.waterMesh.position.y = twinEnv.waterY + Math.sin(twin.clock*1.1)*0.012;
   else twin.waterMesh.position.y = twinEnv.waterY;
 
+  // 그림자는 두 프레임에 한 번만 다시 그린다
+  twin.frame = (twin.frame || 0) + 1;
+  if(twin.frame % 2 || terrainMoved) twin.renderer.shadowMap.needsUpdate = true;
   twin.renderer.render(twin.scene, twin.camera);
+  tuneTwinQuality(now);
   twinRafId = requestAnimationFrame(animateTwinFrame);
+}
+
+// 프레임이 계속 느리면(평균 24ms 초과) 해상도를 한 단계씩 낮춘다. 다시 올리지는 않는다.
+function tuneTwinQuality(now){
+  const q = twin.quality || (twin.quality = { from:0, n:0 });
+  if(!now) return;
+  if(!q.from || now - q.last > 250){ q.from = now; q.n = 0; } // 탭 전환 등으로 끊긴 구간은 제외
+  q.last = now;
+  if(++q.n < 60) return;
+  const avg = (now - q.from)/(q.n - 1), ratio = twin.renderer.getPixelRatio();
+  q.from = 0;
+  if(avg > 24 && ratio > 1) twin.renderer.setPixelRatio(Math.max(1, ratio - 0.25));
 }
 
 function startTwin(){

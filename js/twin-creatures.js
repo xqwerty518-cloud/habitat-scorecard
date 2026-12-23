@@ -139,8 +139,8 @@ function buildCreature(id){
     return j;
   }
   // 물결치는 몸(물고기·뱀): 꼭짓점을 직접 옮긴다. head는 코의 x, len은 몸길이.
-  function wave(meshes, head, len, amp, k, even){
-    joints.wave = { head, len, amp, k, even, parts:meshes.map(m=>({ attr:m.geometry.attributes.position, base:Float32Array.from(m.geometry.attributes.position.array), ox:m.position.x })) };
+  function wave(head, len, amp, k, even){
+    joints.wave = { head, len, amp, k, even };
   }
 
   // 네발짐승. torso/head/tail은 loft 조절점, legs: {f:앞다리x, b:뒷다리x, z, hip, r, color, hoof, foot}
@@ -247,7 +247,7 @@ function buildCreature(id){
       parts.push(blade(-0.12,-0.3,0.028,1,0.05), web([[-0.34*L,0.02,0],[-0.44*L,0.045,0],[-0.545*L,0,0],[-0.44*L,-0.04,0],[-0.34*L,-0.02,0]], fin, 0x4A524E, true));
       both(sd=>{ dot(0.38*L,0.012,sd*W*0.96,0.009,0x15171A); for(let k=0;k<7;k++) parts.push(dot((0.345-k*0.022)*L,0.006,sd*W*0.97,0.0055,0x15181A)); });
       parts.push(dot(0.5*L,-0.004,0,H*0.5,0x3A2622,0.4,1,1));
-      wave(parts, L/2, L, 0.075, 7);
+      wave(L/2, L, 0.075, 7);
       return;
     }
     const F = 0.42*L, th = H*0.36, loach = f.form === 'loach', big = f.form === 'big';
@@ -275,7 +275,7 @@ function buildCreature(id){
         for(let k=0;k<n;k++) loft([[(0.465-k*0.02)*L,-H*(0.1+k*0.14),0.005,0.005,sd*W*(0.42+k*0.06)],[(0.47-k*0.03)*L+b*0.25,-H*(0.3+k*0.2),0.0035,0.0035,sd*(W*0.5+b*0.4)],[(0.45-k*0.05)*L-b*0.1,-H*(0.45+k*0.2),0.0015,0.0015,sd*(W*0.6+b*(0.85-k*0.2))]], fin, { rings:8, sides:5 });
       }
     });
-    wave(parts, L/2, L, 0.06, 5);
+    wave(L/2, L, 0.06, 5);
   }
 
   const patch = (x,y,z,w,h)=>twinNoise(Math.floor(x/w + (Math.floor(y/h)%2)*0.5), Math.floor(y/h), z);
@@ -451,10 +451,10 @@ function buildCreature(id){
     case 'ratsnake': {
       rough = 0.42;
       const band = q=>{ const s = q.u*22; return s - Math.floor(s) < 0.3; };
-      const body = loft([[0.5,0.036,0.01,0.014],[0.475,0.038,0.02,0.03],[0.435,0.038,0.023,0.032],[0.395,0.034,0.019,0.022],[0.25,0.036,0.032,0.033],[0,0.04,0.037,0.039],[-0.22,0.034,0.03,0.031],[-0.4,0.02,0.016,0.016],[-0.54,0.006,0.002,0.002]],
+      loft([[0.5,0.036,0.01,0.014],[0.475,0.038,0.02,0.03],[0.435,0.038,0.023,0.032],[0.395,0.034,0.019,0.022],[0.25,0.036,0.032,0.033],[0,0.04,0.037,0.039],[-0.22,0.034,0.03,0.031],[-0.4,0.02,0.016,0.016],[-0.54,0.006,0.002,0.002]],
         q=>q.up < -0.5 ? 0xC9B878 : q.u > 0.16 && band(q) ? 0xB99C50 : q.x > 0.4 && Math.abs(q.up-0.1) < 0.14 ? 0x2A2214 : 0x57481F, { rings:120, sides:16, grain:0.12 });
-      const e = both(sd=>dot(0.462,0.048,sd*0.025,0.0065,0x14110E));
-      wave([body, ...e], 0.5, 1.04, 0.06, 9, true);
+      both(sd=>dot(0.462,0.048,sd*0.025,0.0065,0x14110E));
+      wave(0.5, 1.04, 0.06, 9, true);
       break;
     }
     case 'racerunner': {
@@ -542,6 +542,18 @@ function buildCreature(id){
       else loft([[-0.22,0.18,0.02,0.02],[-0.1,0.2,0.12,0.12],[0.08,0.2,0.12,0.12],[0.22,0.2,0.02,0.02]], 0x5F7A5A);
   }
 
+  // 같은 관절에 속한 부품을 하나로 합친다. 한 마리당 그리기 횟수가 관절 수만큼으로 줄어든다.
+  const merged = [root, ...Object.values(joints).flat().filter(j=>j.isObject3D)].map(p=>{
+    const own = p.children.filter(m=>m.isMesh);
+    return own.length ? mergeMeshes(own, p, twinMatOf('skin')) : null;
+  }).filter(Boolean);
+  if(joints.wave){
+    const attr = merged[0].geometry.attributes.position; // 물결치는 부품은 모두 root에 있다
+    attr.usage = THREE.DynamicDrawUsage;
+    joints.wave.attr = attr;
+    joints.wave.base = Float32Array.from(attr.array);
+  }
+
   const halo = new THREE.Mesh(
     new THREE.CircleGeometry(0.4, 24),
     new THREE.MeshBasicMaterial({ color:0x5F7A5A, transparent:true, opacity:0.5, side: THREE.DoubleSide, depthWrite:false })
@@ -549,18 +561,16 @@ function buildCreature(id){
   halo.geometry.rotateX(-Math.PI/2);
 
   const fish = TWIN_FISH[id];
-  return { bottom:!!(fish && fish.bottom), level:0.25 + Math.random()*0.7, group:g, root, joints, bodies, halo, phase: Math.random()*Math.PI*2 };
+  return { bottom:!!(fish && fish.bottom), level:0.25 + Math.random()*0.7, group:g, root, joints, bodies:merged, halo, phase: Math.random()*Math.PI*2 };
 }
 
 // 몸 전체를 물결치게 한다. 머리는 거의 그대로, 꼬리로 갈수록 크게(even이면 고르게) 흔든다.
 function waveBody(w, phase, size){
-  w.parts.forEach(p=>{
-    const a = p.attr.array, b = p.base;
-    for(let i=0;i<b.length;i+=3){
-      const d = (w.head - b[i] - p.ox)/w.len;
-      const k = w.even ? 0.25 + Math.min(1, d*3)*0.75 : 0.06 + d*d;
-      a[i+2] = b[i+2] + Math.sin(phase - d*w.k)*w.amp*k*size;
-    }
-    p.attr.needsUpdate = true;
-  });
+  const a = w.attr.array, b = w.base;
+  for(let i=0;i<b.length;i+=3){
+    const d = (w.head - b[i])/w.len;
+    const k = w.even ? 0.25 + Math.min(1, d*3)*0.75 : 0.06 + d*d;
+    a[i+2] = b[i+2] + Math.sin(phase - d*w.k)*w.amp*k*size;
+  }
+  w.attr.needsUpdate = true;
 }
