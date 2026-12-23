@@ -16,8 +16,10 @@
 <meta property="og:image" content="https://habitat-scorecard.vercel.app/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1A1F18">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <link rel="stylesheet" href="css/style.css">
@@ -50,7 +52,7 @@
   <div class="wrap hero-grid">
     <div class="hero-text">
       <p class="eyebrow">멸종위기 야생생물 44종 · 3개 생태계</p>
-      <h1>이 서식지, 어떤 종에게 맞을까요</h1>
+      <h1>이 서식지, <span class="keep">어떤 종에게 맞을까요</span></h1>
       <p class="desc">기온, 수심, 유속 같은 환경 조건을 넣으면 육상·습지 20종, 담수 20종, 해양 4종의 서식 적합도를 바로 계산합니다. 결과는 점수와 3D 디지털 트윈으로 볼 수 있어요.</p>
       <div class="hero-actions">
         <a class="btn-primary" href="#tool" data-go-mode="calc">적합도 계산하기</a>
@@ -174,16 +176,16 @@
             <span class="season-label" id="season-label"></span>
           </div>
           <div class="results-actions">
-            <button class="ghost-btn" onclick="shareLink()"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3"/><path d="M9 4.5h2A2.5 2.5 0 0 1 13.5 7v0A2.5 2.5 0 0 1 11 9.5H9"/><path d="M7 11.5H5A2.5 2.5 0 0 1 2.5 9v0A2.5 2.5 0 0 1 5 6.5h2"/></svg>공유 링크 복사</button>
-            <button class="ghost-btn" onclick="exportReport()"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2h5l3 3v9h-8V2z"/><path d="M8 7v4.3M6.2 9.5L8 11.3l1.8-1.8"/></svg>PDF로 내보내기</button>
+            <button class="ghost-btn" onclick="shareLink()"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3"/><path d="M9 4.5h2A2.5 2.5 0 0 1 13.5 7v0A2.5 2.5 0 0 1 11 9.5H9"/><path d="M7 11.5H5A2.5 2.5 0 0 1 2.5 9v0A2.5 2.5 0 0 1 5 6.5h2"/></svg>링크 공유</button>
+            <button class="ghost-btn" onclick="exportReport()"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2h5l3 3v9h-8V2z"/><path d="M8 7v4.3M6.2 9.5L8 11.3l1.8-1.8"/></svg>PDF 저장</button>
           </div>
         </div>
       </div>
 
       <div class="tax-bar" id="tax-bar">
-        <label class="tax-item"><span>과</span><select id="tax-family"></select></label>
-        <label class="tax-item"><span>속</span><select id="tax-genus"></select></label>
-        <label class="tax-item"><span>종</span><select id="tax-species"></select></label>
+        <select id="tax-family" aria-label="과 선택"></select>
+        <select id="tax-genus" aria-label="속 선택"></select>
+        <select id="tax-species" aria-label="종 선택"></select>
         <div class="tax-actions">
           <button class="ghost-btn" id="tax-group" aria-pressed="false" onclick="toggleTaxGroup()">과별로 묶기</button>
           <button class="ghost-btn" id="tax-reset" onclick="onTaxChange('family','')" disabled>분류 해제</button>

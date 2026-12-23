@@ -158,6 +158,10 @@ function barColorHex(score){
   return 0x9C4B3D;
 }
 
+// 받침이 있으면 '을', 없으면 '를'
+function withObjectParticle(word){
+  return word + ((word.charCodeAt(word.length-1) - 0xAC00) % 28 ? '을' : '를');
+}
 function recommend(sp, inputs, perFactor, total){
   const keys = Object.keys(sp.factors);
   let worst = keys[0];
@@ -171,7 +175,7 @@ function recommend(sp, inputs, perFactor, total){
   const inputs2 = Object.assign({}, inputs, {[worst]: idealValue});
   const newTotal = scoreSpecies(sp, inputs2).total;
   if(newTotal - total < 2) return null;
-  return `${LABELS[worst]}을(를) ${dir} 적합도가 ${total}→${newTotal}로 오를 수 있어요`;
+  return `${withObjectParticle(LABELS[worst])} ${dir} ${total}점에서 ${newTotal}점까지 오를 수 있어요`;
 }
 
 function sensitivity(sp, inputs){
@@ -266,20 +270,22 @@ function buildCard(sp){
 
   card.innerHTML = `
     <div class="card-top">
-      <div class="tag">
-        <div class="tag-badge">${escapeHtml(sp.name.slice(0,1))}</div>
-        <div><div class="tag-name">${escapeHtml(sp.name)}</div><div class="tag-latin">${escapeHtml(sp.latin)}</div><div class="tag-tax">${escapeHtml(tax.family)} · ${escapeHtml(tax.genus)}</div><div class="tag-status">${escapeHtml(sp.status||'')}</div></div>
-      </div>
-      <div class="rank">No.· ${escapeHtml(sp.code)}</div>
-    </div>
-    <div class="score-row">
-      <span class="score-num">0</span><span class="score-max">/ 100</span><span class="verdict">–</span>
+      <div class="card-name"><div class="tag-name">${escapeHtml(sp.name)}</div><div class="tag-latin">${escapeHtml(sp.latin)}</div></div>
+      <div class="card-score"><span class="score-num">0</span><span class="score-max">점</span><div class="verdict">–</div></div>
     </div>
     <div class="score-bar"><div class="score-bar-fill" style="width:0%"></div></div>
     <div class="breakdown">${breakdown}</div>
     <div class="recommend"></div>
-    <details class="sensitivity"><summary>민감도 분석 보기</summary><div class="sens-list"></div></details>
-    ${sp.src ? `<details class="sensitivity"><summary>수치 근거 보기</summary><p class="src-text">${srcHtml(sp.src)}</p></details>` : ''}
+    <details class="card-more"><summary>자세히 보기</summary>
+      <dl class="card-facts">
+        <div><dt>순위</dt><dd class="rank"></dd></div>
+        <div><dt>분류</dt><dd>${escapeHtml(tax.family)} · ${escapeHtml(tax.genus)}</dd></div>
+        ${sp.status ? `<div><dt>등급</dt><dd>${escapeHtml(sp.status)}</dd></div>` : ''}
+        ${sp.src ? `<div><dt>근거</dt><dd class="src-text">${srcHtml(sp.src)}</dd></div>` : ''}
+      </dl>
+      <div class="sens-title">점수에 영향이 큰 변수</div>
+      <div class="sens-list"></div>
+    </details>
   `;
   cardsEl.appendChild(card);
 
@@ -369,8 +375,7 @@ function renderCalc(inputs){
 
     ref.el.style.order = order[r.sp.id];
     ref.el.style.borderColor = i===0 ? 'var(--sage)' : 'var(--line)';
-    ref.el.style.boxShadow = i===0 ? '0 2px 14px var(--shadow)' : 'none';
-    ref.rank.textContent = `No.${i+1} · ${r.sp.code}`;
+    ref.rank.textContent = `${i+1}위 · ${r.sp.code}`;
 
     animateNumber(ref.scoreNum, lastScores[r.sp.id], r.total, 500);
     lastScores[r.sp.id] = r.total;
@@ -387,7 +392,7 @@ function renderCalc(inputs){
     });
 
     const rec = recommend(r.sp, inputs, r.perFactor, r.total);
-    ref.recommend.textContent = rec || '현재 조건에서 추가로 얻을 수 있는 개선 여지가 크지 않아요.';
+    ref.recommend.textContent = rec || '지금 조건에서는 더 오를 여지가 크지 않아요';
 
     const sens = sensitivity(r.sp, inputs);
     ref.sensList.innerHTML = sens.map(s=>
