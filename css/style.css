@@ -135,6 +135,8 @@
   .footer-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:28px;}
   .site-footer p{margin:0;max-width:44ch;}
   .site-footer .brand{margin-bottom:10px;}
+  .site-footer .footer-owner{margin-top:12px;}
+  .footer-owner strong{color:var(--ink);font-weight:600;}
   .site-footer nav{display:flex;flex-direction:column;align-items:flex-start;gap:8px;}
   .site-footer nav a{color:var(--ink-soft);text-decoration:none;}
   .site-footer nav a:hover{color:var(--sage-deep);text-decoration:underline;}
