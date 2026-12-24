@@ -22,7 +22,7 @@
   4. `js/twin-creatures.js` — 생물 모양 (`buildCreature`, `TWIN_FISH`)
   5. `js/twin-life.js` — 행동: 이동·충돌 피하기·숨쉬기·종별 몸짓(`TWIN_ACTS`)·따라가는 카메라
   6. `js/twin.js` — 장면·동작 (`TWIN_MOTION`, `initTwin`, `updateTwin`)
-  7. `js/site.js` — 사이트 틀: 상단 메뉴, 섬강 사례(`SEOM_STUDY`), 자료 출처 목록 (`initSite`, `updateSeomLive`)
+  7. `js/site.js` — 사이트 틀: 상단 메뉴, 첫 화면 영상(`initHero`), 연구 사례(`SEOM_STUDY`, `CASE_STUDIES`), 자료 출처 목록 (`initSite`, `updateSeomLive`)
   8. `js/app.js` — `render()` 디스패처, 테마, 공유 링크, PDF, 지점 저장, **맨 아래 초기화 코드**
 - `css/style.css` — 모든 스타일. 색은 `:root` CSS 변수 토큰으로만.
 - `img/` — 대표 이미지(디지털 트윈 화면을 찍은 것), 첫 화면 영상 `hero-*`(트윈 녹화, 영상마다 webm·mp4·첫 장면 webp. 생물 모양을 바꿔도 자동으로 바뀌지 않음), 파비콘, 공유용 `og.jpg`. `404.html`, `robots.txt`, `sitemap.xml`은 루트.

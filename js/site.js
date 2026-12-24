@@ -62,6 +62,58 @@ function applySeomConditions(){
   toast('섬강 조사의 평균 수심·유속을 넣었습니다');
 }
 
+// ---- 연구 사례 고르기 (데이터: CASE_STUDIES, 섬강은 SEOM_STUDY) ----
+let currentCase = null;
+function renderCaseTabs(){
+  const tabs = CASE_STUDIES.map(c=>({ id:c.id, tab:c.tab }));
+  tabs.splice(2, 0, { id:'seom', tab:'담수 · 섬강' });
+  document.getElementById('case-tabs').innerHTML = tabs.map(c=>`<button type="button" class="case-tab" data-case="${escapeHtml(c.id)}">${escapeHtml(c.tab)}</button>`).join('');
+  const first = CASE_STUDIES.find(c=>c.habitat === currentHabitat);
+  showCase(first ? first.id : 'seom');
+}
+function caseChart(ch, source){
+  const max = Math.max(...ch.rows.map(r=>r[1])), digits = ch.rows.some(r=>r[1]%1) ? 1 : 0;
+  const unit = ch.unit.length <= 2 ? ch.unit : ''; // 긴 단위는 제목 아래에만 쓴다
+  return `<div class="block"><h3>${escapeHtml(ch.title)}</h3>
+    <p class="block-sub">단위 ${escapeHtml(ch.unit)} · 출처 ${escapeHtml(source)}</p>
+    <ul class="bars">${ch.rows.map(([name, v])=>`
+      <li><span class="bar-name">${escapeHtml(name)}</span>
+        <span class="bar-track"><span class="bar-fill" style="width:${v/max*100}%"></span></span>
+        <span class="bar-val">${v.toLocaleString('ko-KR', { minimumFractionDigits:digits, maximumFractionDigits:digits })}${escapeHtml(unit)}</span></li>`).join('')}</ul>
+    <p class="block-note">${escapeHtml(ch.caption)}</p></div>`;
+}
+function showCase(id){
+  currentCase = id;
+  document.querySelectorAll('.case-tab').forEach(b=>b.setAttribute('aria-pressed', b.dataset.case === id));
+  document.getElementById('case-seom').hidden = id !== 'seom';
+  const view = document.getElementById('case-view'), c = CASE_STUDIES.find(x=>x.id === id);
+  view.hidden = !c;
+  if(!c){ view.innerHTML = ''; return; }
+  const source = `${c.cite.split(',')[0]} 등 (${c.cite.match(/\((\d{4})\)/)[1]})`;
+  const list = a=>`<ul class="case-list">${a.map(t=>`<li>${escapeHtml(t)}</li>`).join('')}</ul>`;
+  view.innerHTML = `<h2 class="section-title">${escapeHtml(c.title)}</h2>
+    <p class="section-desc">${escapeHtml(c.intro)}</p>
+    <div class="case-charts">${c.charts.map(ch=>caseChart(ch, source)).join('')}
+      <div class="block case-facts"><h3>함께 나온 결과</h3>${list(c.facts)}</div></div>
+    <div class="seom-grid">
+      <div class="block"><h3>계산기와 연결</h3><p>${escapeHtml(c.link)}</p>
+        <div class="case-presets">${c.presets.map((p,i)=>`<button type="button" class="btn-primary" data-preset="${i}">${escapeHtml(p.label)}</button>`).join('')}</div>
+        <p class="block-note">${escapeHtml(c.presetNote)}</p></div>
+      <div class="block"><h3>읽을 때 주의할 점</h3>${list(c.cautions)}</div>
+    </div>
+    <p class="cite">${escapeHtml(c.cite)} <a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">논문 보기</a></p>`;
+}
+// 서식지 탭을 바꾸고 논문에 나온 값만 넣는다. 나머지는 기본값이다.
+function applyCasePreset(c, preset){
+  if(currentHabitat !== c.habitat) switchHabitat(c.habitat);
+  resetAll();
+  Object.entries(preset.set).forEach(([k,v])=>{ document.getElementById(k).value = v; });
+  switchMode('calc');
+  render();
+  document.getElementById('tool').scrollIntoView();
+  toast('논문 조건을 넣었습니다. 나머지는 기본값입니다');
+}
+
 // ---- 자료 출처 ----
 function renderSources(){
   const cited = ALL_SPECIES.filter(sp=>sp.src);
@@ -140,6 +192,17 @@ function initSite(){
     el.textContent = k === 'all' ? ALL_SPECIES.length : k === 'list' ? FULL_SPECIES_LIST.length : k === 'modeled' ? MODELED_COUNT : HABITATS[k].species.length;
   });
   renderSeom();
+  renderCaseTabs();
+  document.getElementById('case-tabs').addEventListener('click', e=>{
+    const b = e.target.closest('.case-tab');
+    if(b) showCase(b.dataset.case);
+  });
+  document.getElementById('case-view').addEventListener('click', e=>{
+    const b = e.target.closest('[data-preset]');
+    if(!b) return;
+    const c = CASE_STUDIES.find(x=>x.id === currentCase);
+    applyCasePreset(c, c.presets[b.dataset.preset]);
+  });
   renderSources();
   renderScales();
   document.getElementById('menu-btn').addEventListener('click', e=>{

@@ -288,6 +288,24 @@ async function testLinkAndSeason() {
 
 async function testSite() {
   const page = await openPage();
+  // 연구 사례: 버튼 4개, 한 번에 한 편, 프리셋은 적힌 값만 바꾸고 나머지는 기본값
+  check(await page.$$eval('.case-tab', e => e.map(x => x.dataset.case).join()) === 'goral-seorak,crane-cheorwon,seom,porpoise-south', '연구 사례 버튼이 다름');
+  check(await page.isVisible('#case-view') && !(await page.isVisible('#case-seom')), '육상에서 산양 사례가 먼저 열리지 않음');
+  let presets = 0;
+  for (const c of await page.evaluate(() => CASE_STUDIES)) {
+    for (let i = 0; i < c.presets.length; i++, presets++) {
+      await page.focus(`.case-tab[data-case="${c.id}"]`);
+      await page.keyboard.press('Enter');
+      check(await page.$$eval('#case-view .bars', e => e.length) === c.charts.length && await page.isVisible('#case-view .block-note'), `${c.id} 사례가 제대로 그려지지 않음`);
+      await page.focus(`#case-view [data-preset="${i}"]`);
+      await page.keyboard.press('Enter');
+      const wrong = await page.evaluate(([h, set]) => currentHabitat !== h || currentMode !== 'calc' ? ['화면'] : HABITATS[h].keys.filter(k => Number(document.getElementById(k).value) !== (k in set ? set[k] : HABITATS[h].defaults[k])), [c.habitat, c.presets[i].set]);
+      check(wrong.length === 0, `${c.id} 프리셋 ${i + 1} 값이 다름: ${wrong}`);
+    }
+  }
+  check(presets === 5, `프리셋 수가 5개가 아님: ${presets}`);
+  await page.click('.case-tab[data-case="seom"]');
+  check(await page.isVisible('#case-seom') && !(await page.isVisible('#case-view')), '섬강 사례가 열리지 않음');
   // 섬강 조건 불러오기와 실시간 판정
   await page.click('text=섬강 평균 조건으로 계산하기');
   const v = await page.evaluate(() => [currentHabitat, currentMode, fdepth.value, flow.value]);
