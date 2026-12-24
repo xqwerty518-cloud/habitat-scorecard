@@ -345,13 +345,13 @@ async function testSite() {
   check(sources.rows === sources.all, `자료 출처에 빠진 종이 있음: ${sources.rows}/${sources.all}`);
   // 근거 수준과 환경변수 기준점
   const scale = await page.evaluate(() => ({
-    noLevel: ALL_SPECIES.filter(sp => [sp.src, sp.src.also].some(s => s && !['수치', '방향', '약함'].includes(s.level))).map(sp => sp.name),
+    noLevel: ALL_SPECIES.filter(sp => [sp.src, sp.src.also, sp.src.also?.also].some(s => s && !['수치', '방향', '약함'].includes(s.level))).map(sp => sp.name),
     missing: Object.values(HABITATS).flatMap(h => h.keys).filter(k => !SCALE_ANCHORS[k]),
     rows: document.querySelectorAll('#scale-list li').length,
     text: [anchorText('water', 4), anchorText('water', 5), anchorText('elev', 7), anchorText('bed', 5)].map(a => a.text).join('|'),
   }));
   check(scale.noLevel.length === 0, `근거 수준이 없는 종: ${scale.noLevel}`);
-  check(scale.missing.length === 0 && scale.rows === 20, `환경변수 기준점이 빠짐: ${scale.missing} (${scale.rows}개)`);
+  check(scale.missing.length === 0 && scale.rows === 21, `환경변수 기준점이 빠짐: ${scale.missing} (${scale.rows}개)`);
   check(scale.text === '물까지 300m|약 물까지 300m|약 해발 1,000m|16~64mm', `기준점 설명이 다름: ${scale.text}`);
   // 고른 테마는 새로고침해도 유지
   await page.click('#theme-toggle-header');
@@ -443,6 +443,11 @@ jobs.push(async () => { // 신뢰도 표시와 필터, 예전 링크
     check(await shown() === want, `${h}: 신뢰도 필터 결과가 ${want}종이 아님`);
     await page.click('#trust-filter');
   }
+  // 경사가 없는 예전 육상 링크는 기본 경사로 열린다
+  await page.goto('about:blank');
+  await page.goto('http://local/index.html#s=' + encodeURIComponent(JSON.stringify({ h: 'land', m: 'calc', v: { temp: 5, elev: 7 } })));
+  await page.waitForSelector('#cards > .card');
+  check(await page.evaluate(() => readInputs().slope === 20 && readInputs().elev === 7 && document.getElementById('v-slope').textContent === '20°'), '예전 육상 링크의 경사가 기본값이 아님');
   // 걸러진 종을 다른 곳에서 바로 열면 필터가 풀린다
   await page.click('#trust-filter');
   await page.evaluate(() => { setTaxFilter({ species: 'porpoise' in cardRefs ? 'porpoise' : activeSpecies().find(s => confidence(s).level === '낮음').id }); render(); });

@@ -1,16 +1,16 @@
 // 종 데이터, 환경 변수 정의, 전체 멸종위기종 목록
-const LAND_KEYS = ['temp','hum','water','veg','food','dist','elev'];
+const LAND_KEYS = ['temp','hum','water','veg','food','dist','elev','slope'];
 const FRESH_KEYS = ['fwtemp','fdepth','flow','bed','plant','fdist'];
 const MARINE_KEYS = ['wtemp','sal','depth','oxy','turb','mfood','mdist'];
 
 const LABELS = {
-  temp:'온도',hum:'습도',water:'수원',veg:'식생',food:'먹이',dist:'교란',elev:'고도',
+  temp:'온도',hum:'습도',water:'수원',veg:'식생',food:'먹이',dist:'교란',elev:'고도',slope:'경사',
   fwtemp:'수온',fdepth:'수심',flow:'유속',bed:'하상',plant:'수초',fdist:'교란',
   wtemp:'수온',sal:'염도',depth:'수심',oxy:'산소',turb:'탁도',mfood:'먹이',mdist:'교란',
 };
-const SENS_STEP = {temp:2,hum:5,water:1,veg:1,food:1,dist:1,elev:1,fwtemp:2,fdepth:10,flow:10,bed:1,plant:1,fdist:1,wtemp:2,sal:3,depth:1,oxy:1,turb:1,mfood:1,mdist:1};
+const SENS_STEP = {temp:2,hum:5,water:1,veg:1,food:1,dist:1,elev:1,slope:5,fwtemp:2,fdepth:10,flow:10,bed:1,plant:1,fdist:1,wtemp:2,sal:3,depth:1,oxy:1,turb:1,mfood:1,mdist:1};
 
-const LAND_DEFAULTS = {temp:12,hum:65,water:5,veg:5,food:5,dist:4,elev:4};
+const LAND_DEFAULTS = {temp:12,hum:65,water:5,veg:5,food:5,dist:4,elev:4,slope:20};
 const FRESH_DEFAULTS = {fwtemp:16,fdepth:50,flow:30,bed:6,plant:3,fdist:3};
 const MARINE_DEFAULTS = {wtemp:15,sal:30,depth:4,oxy:6.5,turb:5,mfood:5,mdist:4};
 
@@ -22,6 +22,8 @@ const MARINE_DEFAULTS = {wtemp:15,sal:30,depth:4,oxy:6.5,turb:5,mfood:5,mdist:4}
 // basis: 'full' = 감점 시작값만 논문, 'zero' = 0점 값만 논문, '제안' = 둘 다 이 사이트가 정한 값.
 // 수온의 논문 값은 SCALE_ANCHORS.fwtemp의 내성 상한 연구에서 옮겼고, 0점은 그보다 3℃ 위로 둔 제안값이다.
 // softLo: 범위 아래쪽에서만 쓰는 감점 폭. 담수 수심이 0cm면 이 변수가 0점이 되게 한다.
+// slope(경사, 도): 논문에 각도가 있는 5종에만 넣었다. 범위는 논문 값이고, 가중치 1.5와 softness는 제안값.
+// 산양·사향노루는 논문에 위쪽 끝이 없어 슬라이더 끝(60)까지로 두었다.
 const LAND_SPECIES = [
   { id:'otter', name:'수달', latin:'Lutra lutra', code:'MA-01', status:'멸종위기 야생생물 I급 · IUCN 준위협(NT)', habitat:'land', cls:'포유류',
     src:{ text:'HSI 모델: 물가 100m 이내 1점, 1,000m 이상 0점. 도로·시가지에서 1,000m 이상 떨어지면 1점', url:'https://doi.org/10.13087/kosert.2020.23.1.63', level:'수치' }, factors:{
@@ -32,18 +34,21 @@ const LAND_SPECIES = [
     limits:[{ key:'water', full:3, zero:0, basis:'zero' }] },
   { id:'goral', name:'산양', latin:'Naemorhedus caudatus', code:'MA-02', status:'멸종위기 야생생물 I급 · IUCN 취약(VU)', habitat:'land', cls:'포유류',
     src:{ text:'설악산 조사: 고도 700~800m의 바위 절벽 가까운 곳 선호', url:'https://koreascience.kr/article/JAKO200416641391749.page?lang=ko', level:'수치',
-      also:{ text:'울진 한 쌍 추적: 평균 고도 수컷 420m, 암컷 693m로 지역과 개체에 따라 차이가 큼', url:'https://koreascience.kr/article/JAKO201511742735209.pdf', level:'수치' } }, factors:{
+      also:{ text:'울진 한 쌍 추적: 평균 고도 수컷 420m, 암컷 693m로 지역과 개체에 따라 차이가 큼', url:'https://koreascience.kr/article/JAKO201511742735209.pdf', level:'수치',
+      also:{ text:'설악산 흔적 1,035개: 경사 30~40°가 37.1%, 60° 이상이 19.8%', url:'https://koreascience.kr/article/JAKO201534165332939.pdf', level:'수치' } } }, factors:{
     temp:{type:'range',lo:-8,hi:16,softness:15,basis:'없음'}, hum:{type:'range',lo:35,hi:70,softness:30,basis:'없음'},
     water:{type:'target',target:3,tol:6,weight:0.7,basis:'없음'}, veg:{type:'target',target:5,tol:5,basis:'없음'},
     food:{type:'target',target:5,tol:5,basis:'없음'}, dist:{type:'target',target:1,tol:4,weight:2.6,basis:'없음'},
-    elev:{type:'target',target:6.5,tol:4,weight:2.6,basis:'수치'} } }, // 고도 700~800m → 6.5. 척도 환산은 가정
+    elev:{type:'target',target:6.5,tol:4,weight:2.6,basis:'수치'},
+    slope:{type:'range',lo:30,hi:60,softness:20,weight:1.5,basis:'수치'} } }, // 고도 700~800m → 6.5. 척도 환산은 가정
   { id:'bear', name:'반달가슴곰', latin:'Ursus thibetanus', code:'MA-03', status:'멸종위기 야생생물 I급 · IUCN 취약(VU)', habitat:'land', cls:'포유류',
     src:{ text:'지리산 방사 7개체: 계절별 평균 고도 682~975m', url:'https://db.koreascholar.com/Article/Detail/262526', level:'수치',
-      also:{ text:'지리산 동면지 분석: 경사(41.4%)와 고도(20.4%)의 영향이 가장 크고, 도로에서 먼 곳을 선택', url:'https://koreascience.kr/article/JAKO201630765904579.page', level:'방향' } }, factors:{
+      also:{ text:'지리산 분석: 적합한 곳의 경사 23~42°. 동면지는 경사(41.4%)와 고도(20.4%)의 영향이 가장 크고, 도로에서 먼 곳을 선택', url:'https://koreascience.kr/article/JAKO201630765904579.page', level:'수치' } }, factors:{
     temp:{type:'range',lo:-2,hi:22,softness:15,basis:'없음'}, hum:{type:'range',lo:45,hi:82,softness:30,basis:'없음'},
     water:{type:'target',target:5,tol:6,basis:'없음'}, veg:{type:'target',target:9,tol:4,weight:2.4,basis:'없음'},
     food:{type:'target',target:8,tol:5,weight:1.8,basis:'없음'}, dist:{type:'target',target:1,tol:4,weight:2.6,basis:'경향'},
-    elev:{type:'target',target:7,tol:5,weight:1.1,basis:'수치'} } }, // 고도 682~975m → 7. 척도 환산은 가정
+    elev:{type:'target',target:7,tol:5,weight:1.1,basis:'수치'},
+    slope:{type:'range',lo:23,hi:42,softness:15,weight:1.5,basis:'수치'} } }, // 고도 682~975m → 7. 척도 환산은 가정
   { id:'crane', name:'두루미', latin:'Grus japonensis', code:'AV-01', status:'멸종위기 야생생물 I급 · IUCN 위기(EN)', habitat:'land', cls:'조류',
     src:{ text:'철원 월동지 조사: 거주지에서 2.5km까지는 멀수록 밀도 증가', url:'https://db.koreascholar.com/Article/Detail/284192', level:'수치',
       also:{ text:'철원 월동지 조사: 이용할 수 있는 농경지가 넓고 거주지와 큰 도로에서 멀수록 밀도 증가', url:'https://koreascience.kr/article/JAKO201404164659761.page?lang=ko', level:'방향' } }, factors:{
@@ -57,7 +62,8 @@ const LAND_SPECIES = [
     temp:{type:'range',lo:-6,hi:26,softness:15,basis:'없음'}, hum:{type:'range',lo:35,hi:82,softness:30,basis:'없음'},
     water:{type:'target',target:5,tol:6,weight:0.8,basis:'없음'}, veg:{type:'target',target:7,tol:5,weight:1.4,basis:'경향'},
     food:{type:'target',target:6,tol:5,weight:1.4,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.4,basis:'없음'},
-    elev:{type:'target',target:4,tol:6,weight:0.8,basis:'수치'} } },
+    elev:{type:'target',target:4,tol:6,weight:0.8,basis:'수치'},
+    slope:{type:'range',lo:15,hi:24,softness:15,weight:1.5,basis:'수치'} } },
   { id:'squirrel', name:'하늘다람쥐', latin:'Pteromys volans', code:'MA-05', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류',
     src:{ text:'배설 흔적 411건: 평균 고도 483m, 하천까지 평균 236m', url:'https://link.springer.com/article/10.1186/s41610-021-00190-1', level:'수치',
       also:{ text:'원주 조사: 둥지는 주로 조림지 침엽수, 배설 흔적은 주로 활엽수에서 확인', url:'https://koreascience.kr/article/JAKO201336049119162.page', level:'방향' } }, factors:{
@@ -82,12 +88,13 @@ const LAND_SPECIES = [
     food:{type:'target',target:7,tol:5,weight:1.5,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.3,basis:'없음'},
     elev:{type:'target',target:5,tol:6,weight:0.8,basis:'경향'} } },
   { id:'fox', name:'여우', latin:'Vulpes vulpes peculiosa', code:'MA-07', status:'멸종위기 야생생물 I급 · 소백산 복원사업(2012~) 진행 중', habitat:'land', cls:'포유류',
-    src:{ text:'HSI 모델: 임상(가중치 2배), 경사, 향, 수계와 도로로부터의 거리로 평가', url:'https://koreascience.kr/article/JAKO202225851589266.pub?lang=ko', level:'방향' }, factors:{
+    src:{ text:'HSI 모델: 경사 0~15°는 1점, 45°를 넘으면 0점. 임상(가중치 2배), 향, 수계와 도로로부터의 거리도 평가', url:'https://koreascience.kr/article/JAKO202225851589266.pub?lang=ko', level:'수치' }, factors:{
     temp:{type:'range',lo:-10,hi:25,softness:15,basis:'없음'}, hum:{type:'range',lo:35,hi:75,softness:30,basis:'없음'},
     water:{type:'target',target:4,tol:6,basis:'경향'}, veg:{type:'target',target:7,tol:5,weight:2.4,basis:'경향'},
     // 가중치: 임상에만 2배를 준 논문을 참고. 가중치 값은 가정
     food:{type:'target',target:7,tol:5,weight:1.5,basis:'없음'}, dist:{type:'target',target:1,tol:4,weight:1.6,basis:'경향'},
-    elev:{type:'target',target:6,tol:5,weight:1.3,basis:'없음'} } },
+    elev:{type:'target',target:6,tol:5,weight:1.3,basis:'없음'},
+    slope:{type:'range',lo:0,hi:15,softness:30,weight:1.5,basis:'수치'} } }, // 논문은 15~30° 약 0.67, 30~45° 약 0.33, 45° 초과 0의 계단. 45°에서 0이 되는 직선으로 옮김
   { id:'stork', name:'황새', latin:'Ciconia boyciana', code:'AV-03', status:'멸종위기 야생생물 I급 · IUCN 위기(EN) · 예산 복원사업', habitat:'land', cls:'조류',
     src:{ text:'방사장 2마리 실험: 수컷은 수심 15cm, 암컷은 5cm에서 먹이를 가장 많이 잡음', url:'https://koreascience.kr/article/JAKO200919061725453.pdf', level:'수치',
       also:{ text:'재도입 17개체 추적: 핵심 이용 지역일수록 논 비율이 늘고 산림 비율은 감소', url:'https://koreascience.kr/article/JAKO202132151307419.page', level:'방향' } }, factors:{
@@ -120,8 +127,9 @@ const LAND_SPECIES = [
   // 아래 종부터는 근거(src)를 찾은 변수만 factors에 넣는다. 빠진 변수는 점수에 반영되지 않는다.
   // 고도 척도 환산: 100m 미만 0~1, 약 500m 5, 약 1,000m 8, 고산 암벽 10
   { id:'muskdeer', name:'사향노루', latin:'Moschus moschiferus', code:'MA-08', status:'멸종위기 야생생물 I급', habitat:'land', cls:'포유류',
-    src:{ text:'해발 1,000m 이상의 바위가 많은 산림을 선호. 밀렵과 남획으로 소수만 생존', url:'https://www.nie.re.kr/nie/bbs/BMSR00085/view.do?boardId=695965229&menuNo=200347', level:'약함' }, factors:{
-    temp:{type:'range',lo:-20,hi:30,softness:15,basis:'없음'}, veg:{type:'target',target:8,tol:4,weight:2,basis:'경향'}, dist:{type:'target',target:1,tol:4,weight:2.4,basis:'없음'}, elev:{type:'target',target:8,tol:5,weight:2.4,basis:'경향'} } },
+    src:{ text:'해발 1,000m 이상의 바위가 많은 산림을 선호. 밀렵과 남획으로 소수만 생존', url:'https://www.nie.re.kr/nie/bbs/BMSR00085/view.do?boardId=695965229&menuNo=200347', level:'약함',
+      also:{ text:'오대산 복원 연구: 경사 40° 초과, 고도 800m 이상, 물에서 300m 이내가 적합', url:'https://koreascience.kr/article/JAKO200835037103784.page', level:'수치' } }, factors:{
+    temp:{type:'range',lo:-20,hi:30,softness:15,basis:'없음'}, veg:{type:'target',target:8,tol:4,weight:2,basis:'경향'}, dist:{type:'target',target:1,tol:4,weight:2.4,basis:'없음'}, elev:{type:'target',target:8,tol:5,weight:2.4,basis:'경향'}, slope:{type:'range',lo:40,hi:60,softness:20,weight:1.5,basis:'수치'} } },
   { id:'ratsnake', name:'구렁이', latin:'Elaphe schrenckii', code:'RE-02', status:'멸종위기 야생생물 II급', habitat:'land', cls:'파충류',
     src:{ text:'인가의 돌담, 방축과 밭둑의 돌틈에 서식', url:'https://encykorea.aks.ac.kr/Article/E0005713', level:'약함',
       also:{ text:'제주도를 제외한 전국에 서식, 남획으로 멸종위기', url:'https://species.nibr.go.kr/species-detail/120000059485', level:'약함' } }, factors:{
@@ -737,6 +745,12 @@ const SCALE_ANCHORS = {
       { v: 10, label: '고산 암벽', own: true },
     ] },
 
+  slope: { level: 'paper', note: '실측 단위(도)라 환산하지 않음. 논문에 각도가 있는 5종에만 쓰고, 60은 60° 이상을 뜻함',
+    refs: [
+      { t: '설악산 산양 서식지 이용 (2015)', url: 'https://koreascience.kr/article/JAKO201534165332939.pdf' },
+      { t: '오대산 사향노루 서식지 분석 (2008)', url: 'https://koreascience.kr/article/JAKO200835037103784.page' },
+    ] },
+
   // ── 담수 ──
   fwtemp: { level: 'paper', note: '국내 하천 어류 51종의 내성 상한 25~31℃. 둑중개 25℃, 어름치·가는돌고기 28℃, 꾸구리·돌상어 29℃',
     refs: [{ t: '국내 어류 내성 온도 (2011)', url: 'https://koreascience.kr/article/JAKO201107665107094.pdf' }] },
@@ -816,8 +830,8 @@ const CASE_STUDIES = [
       '활동 시간: 낮(07~18시) 56.5%, 밤 43.5%',
     ],
     link: '이 사이트의 산양 고도 목표값은 6.5입니다. 논문에서 기록이 가장 많았던 600~800m를 눈금으로 옮긴 값입니다. 수원 근접도 목표값은 3이라 물가를 자주 이용한 결과와 다릅니다. 다시 검토할 값입니다.',
-    presets: [{ label: '설악산 조건으로 계산하기', set: { elev: 6, water: 8 } }],
-    presetNote: '고도 600~700m와 물에서 약 50m를 눈금으로 옮긴 값입니다. 기온, 습도, 식생, 먹이, 교란은 논문 값이 아니라 기본값입니다.',
+    presets: [{ label: '설악산 조건으로 계산하기', set: { elev: 6, water: 8, slope: 35 } }],
+    presetNote: '고도 600~700m와 물에서 약 50m를 눈금으로 옮기고, 기록이 많은 경사 30~40°의 가운데인 35°를 넣었습니다. 기온, 습도, 식생, 먹이, 교란은 논문 값이 아니라 기본값입니다.',
     cautions: [
       '비율은 배설물이 발견된 자리의 분포입니다. 조사 지역에 그 환경이 얼마나 넓은지는 반영하지 않아, 선호도와 똑같지는 않습니다.',
       '카메라 조사 개체 수는 논문 본문 기준입니다. 영문 초록에는 160마리로 적혀 있습니다.',

@@ -34,6 +34,16 @@ const total = (sp, change) => scoreSpecies(sp, best(sp, change)).total;
 ALL_SPECIES.forEach(sp => same(`${sp.name} 최적 조건`, total(sp, {}), 100));
 FRESH_SPECIES.forEach(sp => same(`${sp.name} 수심 0cm`, total(sp, { fdepth: 0 }), 0));
 
+// 경사: 논문에 각도가 있는 5종에만 있고, 적정 범위 안에서는 1점
+const slope = (name, v) => scoreSpecies(by(name), best(by(name), { slope: v })).perFactor.slope;
+same('경사를 쓰는 종', ALL_SPECIES.filter(s => s.factors.slope).map(s => s.name), ['산양', '반달가슴곰', '삵', '여우', '사향노루']);
+[['산양', 30, 60], ['반달가슴곰', 23, 42], ['삵', 15, 24], ['여우', 0, 15], ['사향노루', 40, 60]].forEach(([n, lo, hi]) => same(`${n} 경사 ${lo}~${hi}`, [slope(n, lo), slope(n, hi)], [1, 1]));
+same('여우 경사 45도는 0점', slope('여우', 45), 0);
+same('사향노루 평지는 0점', slope('사향노루', 0), 0);
+// 경사가 생기기 전에 저장한 지점은 기본 경사로 계산한다
+const { slope: _, ...oldSite } = HABITATS.land.defaults;
+HABITATS.land.species.forEach(sp => same(`${sp.name} 예전 지점`, scoreSpecies(sp, oldSite).total, scoreSpecies(sp, HABITATS.land.defaults).total));
+
 // 추천 문구: 한계에 걸린 변수를 먼저 안내하고, 적힌 점수는 실제로 계산한 값
 const advice = (name, change) => { const sp = by(name), v = best(sp, change), r = scoreSpecies(sp, v); return recommend(sp, v, r.perFactor, r.total, r.limitedBy); };
 same('추천 수심', advice('꾸구리', { fdepth: 0 }), '수심이 생존 한계를 벗어났어요. 수심을 높이면 0점에서 100점까지 오를 수 있어요');
@@ -48,7 +58,7 @@ ALL_SPECIES.forEach(sp => {
   Object.entries(sp.factors).forEach(([k, d]) => { if (!['수치', '경향', '없음'].includes(d.basis)) fail.push(`${sp.name} ${k}: basis가 없음`); });
   (sp.limits || []).forEach(l => { if (!['full', 'zero', '제안'].includes(l.basis)) fail.push(`${sp.name} ${l.key}: 한계의 basis가 없음`); });
 });
-same('신뢰도 높음/보통/낮음', [levels['높음'], levels['보통'], levels['낮음']], [16, 18, 18]);
+same('신뢰도 높음/보통/낮음', [levels['높음'], levels['보통'], levels['낮음']], [16, 23, 13]);
 same('금개구리는 근거 변수가 2개라 보통', confidence(by('금개구리')).level, '보통');
 
 if (fail.length) { console.error('점수 시험 실패:\n- ' + fail.join('\n- ')); process.exit(1); }

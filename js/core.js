@@ -173,6 +173,8 @@ function factorScore(value, def){
 }
 
 // 생존 한계(limits)를 얼마나 벗어났는지. 1이면 감점 없음, 0이면 살 수 없는 조건
+// 변수가 늘기 전에 저장한 지점에는 새 변수의 값이 없다. 그때는 기본값으로 계산한다
+function inputOf(sp, inputs, key){ return Number.isFinite(inputs[key]) ? inputs[key] : HABITATS[sp.habitat].defaults[key]; }
 function limitValue(l, inputs){ return clamp01((inputs[l.key] - l.zero) / (l.full - l.zero)); }
 function limitGate(sp, inputs){
   let gate = 1, by = null;
@@ -189,7 +191,7 @@ function scoreSpecies(sp, inputs){
   Object.keys(sp.factors).forEach(f=>{
     const def = sp.factors[f];
     const w = def.weight || 1;
-    const s = factorScore(inputs[f], def);
+    const s = factorScore(inputOf(sp, inputs, f), def);
     perFactor[f] = s;
     sum += s * w;
     wsum += w;
@@ -318,6 +320,7 @@ function updateLabels(inputs){
     document.getElementById('v-food').textContent = inputs.food;
     document.getElementById('v-dist').textContent = inputs.dist;
     document.getElementById('v-elev').textContent = inputs.elev;
+    document.getElementById('v-slope').textContent = inputs.slope + '°';
   } else {
     document.getElementById('v-wtemp').textContent = Math.round(inputs.wtemp) + '°C';
     document.getElementById('v-sal').textContent = inputs.sal + '‰';
@@ -343,9 +346,10 @@ function interpret(inputs){
     const t = inputs.temp<0?'한랭':inputs.temp<15?'냉량':inputs.temp<25?'온화':'고온';
     const h = inputs.hum<40?'건조':inputs.hum<70?'적습':'다습';
     const v = inputs.veg<3?'개활지':inputs.veg<7?'혼효림':'울창한 숲';
+    const s = inputs.slope<15?'완만한':inputs.slope<30?'비탈진':'가파른';
     const e = inputs.elev<3?'저지대':inputs.elev<7?'구릉지':'고산지대';
     const d = inputs.dist<3?'인적 드문':inputs.dist<7?'인간 활동이 있는':'인간 활동이 활발한';
-    return `${t}하고 ${h}한, ${d} ${e}의 ${v} 환경입니다.`;
+    return `${t}하고 ${h}한, ${d} ${s} ${e}의 ${v} 환경입니다.`;
   } else {
     const t = inputs.wtemp<8?'한랭한':inputs.wtemp<18?'냉온대':inputs.wtemp<24?'온대':'아열대성';
     const s = inputs.sal<15?'저염':inputs.sal<30?'기수':'외해성 고염';
@@ -360,7 +364,7 @@ const cardsEl = document.getElementById('cards');
 const cardRefs = {};
 let lastScores = {};
 
-// 근거 한 줄 + 링크. also가 있으면 뒷받침하는 두 번째 근거를 이어 붙인다
+// 근거 한 줄 + 링크. also가 있으면 뒷받침하는 다음 근거를 이어 붙인다
 // 출처 자체의 성격. 점수의 신뢰도와는 다른 표시라 이름을 달리한다
 const SRC_LEVELS = { '수치':'수치 자료', '방향':'경향 자료', '약함':'서술 자료' };
 const LIMIT_BASIS = { 'full':'감점 시작값만 논문', 'zero':'0점 값만 논문', '제안':'제안값' };
@@ -379,7 +383,7 @@ function basisHtml(sp){
 }
 function srcHtml(src){
   const one = s=>`${escapeHtml(s.text)} <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">출처</a>${s.level ? ` <span class="src-level">${escapeHtml(SRC_LEVELS[s.level])}</span>` : ''}`;
-  return one(src) + (src.also ? '<br>' + one(src.also) : '');
+  return one(src) + (src.also ? '<br>' + srcHtml(src.also) : '');
 }
 // ---- 먹이원 (데이터: PREY_BY_NAME, PREY_GUILDS) ----
 const PREY_LEVELS = ['일반 지식','국내 논문','해외 논문 · 국내 먹이와 다를 수 있음','간접 자료 · 근연종이거나 먹이 종류가 없는 논문','추정 · 먹이 논문을 찾지 못함'];
