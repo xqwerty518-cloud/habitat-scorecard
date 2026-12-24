@@ -35,12 +35,12 @@ const LAND_SPECIES = [
   { id:'goral', name:'산양', latin:'Naemorhedus caudatus', code:'MA-02', status:'멸종위기 야생생물 I급 · IUCN 취약(VU)', habitat:'land', cls:'포유류',
     src:{ text:'설악산 조사: 고도 700~800m의 바위 절벽 가까운 곳 선호', url:'https://koreascience.kr/article/JAKO200416641391749.page?lang=ko', level:'수치',
       also:{ text:'울진 한 쌍 추적: 평균 고도 수컷 420m, 암컷 693m로 지역과 개체에 따라 차이가 큼', url:'https://koreascience.kr/article/JAKO201511742735209.pdf', level:'수치',
-      also:{ text:'설악산 흔적 1,035개: 경사 30~40°가 37.1%, 60° 이상이 19.8%', url:'https://koreascience.kr/article/JAKO201534165332939.pdf', level:'수치' } } }, factors:{
+      also:{ text:'설악산 흔적 1,035개: 경사 30~40°가 37.1%, 60° 이상이 19.8%. 물에서 100m 안쪽이 63.9%', url:'https://koreascience.kr/article/JAKO201534165332939.pdf', level:'수치' } } }, factors:{
     temp:{type:'range',lo:-8,hi:16,softness:15,basis:'없음'}, hum:{type:'range',lo:35,hi:70,softness:30,basis:'없음'},
-    water:{type:'target',target:3,tol:6,weight:0.7,basis:'없음'}, veg:{type:'target',target:5,tol:5,basis:'없음'},
+    water:{type:'target',target:8,tol:6,weight:0.7,basis:'수치'}, veg:{type:'target',target:5,tol:5,basis:'없음'},
     food:{type:'target',target:5,tol:5,basis:'없음'}, dist:{type:'target',target:1,tol:4,weight:2.6,basis:'없음'},
     elev:{type:'target',target:6.5,tol:4,weight:2.6,basis:'수치'},
-    slope:{type:'range',lo:30,hi:60,softness:20,weight:1.5,basis:'수치'} } }, // 고도 700~800m → 6.5. 척도 환산은 가정
+    slope:{type:'range',lo:30,hi:60,softness:20,weight:1.5,basis:'수치'} } }, // 고도 700~800m → 6.5, 물에서 50m 안팎 → 8. 척도 환산은 가정
   { id:'bear', name:'반달가슴곰', latin:'Ursus thibetanus', code:'MA-03', status:'멸종위기 야생생물 I급 · IUCN 취약(VU)', habitat:'land', cls:'포유류',
     src:{ text:'지리산 방사 7개체: 계절별 평균 고도 682~975m', url:'https://db.koreascholar.com/Article/Detail/262526', level:'수치',
       also:{ text:'지리산 분석: 적합한 곳의 경사 23~42°. 동면지는 경사(41.4%)와 고도(20.4%)의 영향이 가장 크고, 도로에서 먼 곳을 선택', url:'https://koreascience.kr/article/JAKO201630765904579.page', level:'수치' } }, factors:{
@@ -829,7 +829,7 @@ const CASE_STUDIES = [
       '개체 수 추정: 배설물 조사 251마리, 무인카메라 조사 166마리',
       '활동 시간: 낮(07~18시) 56.5%, 밤 43.5%',
     ],
-    link: '이 사이트의 산양 고도 목표값은 6.5입니다. 논문에서 기록이 가장 많았던 600~800m를 눈금으로 옮긴 값입니다. 수원 근접도 목표값은 3이라 물가를 자주 이용한 결과와 다릅니다. 다시 검토할 값입니다.',
+    link: '이 사이트의 산양 고도 목표값은 6.5입니다. 논문에서 기록이 가장 많았던 600~800m를 눈금으로 옮긴 값입니다. 수원 근접도 목표값은 8(물까지 약 50m)입니다. 기록의 63.9%가 물에서 100m 안쪽이었던 결과를 옮긴 값입니다.',
     presets: [{ label: '설악산 조건으로 계산하기', set: { elev: 6, water: 8, slope: 35 } }],
     presetNote: '고도 600~700m와 물에서 약 50m를 눈금으로 옮기고, 기록이 많은 경사 30~40°의 가운데인 35°를 넣었습니다. 기온, 습도, 식생, 먹이, 교란은 논문 값이 아니라 기본값입니다.',
     cautions: [

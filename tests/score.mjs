@@ -44,6 +44,9 @@ same('사향노루 평지는 0점', slope('사향노루', 0), 0);
 const { slope: _, ...oldSite } = HABITATS.land.defaults;
 HABITATS.land.species.forEach(sp => same(`${sp.name} 예전 지점`, scoreSpecies(sp, oldSite).total, scoreSpecies(sp, HABITATS.land.defaults).total));
 
+// 산양: 설악산 논문 조건(물에서 약 50m)에서 물을 멀리하라고 안내하지 않는다
+same('산양 수원', scoreSpecies(by('산양'), best(by('산양'), { water: 8 })).perFactor.water, 1);
+
 // 추천 문구: 한계에 걸린 변수를 먼저 안내하고, 적힌 점수는 실제로 계산한 값
 const advice = (name, change) => { const sp = by(name), v = best(sp, change), r = scoreSpecies(sp, v); return recommend(sp, v, r.perFactor, r.total, r.limitedBy); };
 same('추천 수심', advice('꾸구리', { fdepth: 0 }), '수심이 생존 한계를 벗어났어요. 수심을 높이면 0점에서 100점까지 오를 수 있어요');
