@@ -346,7 +346,8 @@
         <p>이 사이트는 여러 문헌의 서식 조건을 단순한 범위로 옮기고 변수를 하나의 점수로 합칩니다. 그래서 두 값을 직접 견줄 수는 없습니다.</p>
       </div>
     </div>
-    <p class="notice"><strong>참고용으로만 써 주세요.</strong> 문헌값을 단순화한 시연용 모델이라 실제 보전 의사결정에는 현장 검증과 전문가 자문이 필요합니다. 추천, 민감도, 공존 점수도 같은 모델로 계산합니다.</p>
+    <p class="notice"><strong>참고용으로만 써 주세요.</strong> 문헌값을 단순화한 시연용 모델이라 실제 보전 의사결정에는 현장 검증과 전문가 자문이 필요합니다. 추천, 민감도, 공존 점수도 같은 모델로 계산합니다. 척도 환산과 가중치는 제작자의 가정입니다.</p>
+    <p class="block-note">변수마다 0~1점을 매기는 방식의 참고 자료: <a id="method-ref" target="_blank" rel="noopener noreferrer"></a></p>
   </div>
 </section>
 
@@ -354,8 +355,13 @@
   <div class="wrap">
     <h2 class="section-title">자료 출처</h2>
     <p class="section-desc" id="source-summary"></p>
+    <p class="block-note source-levels"><span><span class="src-level">수치</span> 논문에 수치가 있음</span><span><span class="src-level">방향</span> 경향만 있음</span><span><span class="src-level">약함</span> 서술뿐임</span></p>
     <div id="source-list"></div>
-    <p class="block-note">법적 보호 등급(환경부 멸종위기 야생생물 I·II급, 해양수산부 보호대상해양생물)과 IUCN 적색목록 상태는 국립생태원, 나무위키 등 공개 자료를 참고했습니다. 멸종위기 야생생물 <span data-count="list"></span>종 전체 목록은 국립생태원 「국가보호종 지정현황」을 따릅니다.</p>
+    <p class="block-note">법적 보호 등급(환경부 멸종위기 야생생물 I·II급, 해양수산부 해양보호생물)은 국립생태원 「국가보호종 지정현황」과 대조했습니다. IUCN 적색목록 상태와 천연기념물 번호는 아직 원문과 대조하지 못했습니다. 멸종위기 야생생물 <span data-count="list"></span>종 전체 목록도 같은 자료를 따릅니다.</p>
+
+    <h3 class="source-sub">환경변수 기준점</h3>
+    <p class="section-desc">슬라이더 값이 실제로 무엇을 뜻하는지와 그 근거입니다. 계산기에서 <span class="src-level">자체 기준</span>이 붙은 값은 논문 값이 아니라 이 사이트가 정한 값입니다.</p>
+    <div id="scale-list"></div>
   </div>
 </section>
 

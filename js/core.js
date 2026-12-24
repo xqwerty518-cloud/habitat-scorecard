@@ -193,7 +193,29 @@ function readInputs(){
   return inputs;
 }
 
+// 슬라이더 값이 실제로 뜻하는 것. 기준점 사이면 가까운 쪽(같으면 낮은 쪽)에 "약"을 붙인다
+function anchorText(key, v){
+  const list = SCALE_ANCHORS[key].anchors;
+  // 하상은 bedName()의 이름과 구간을 그대로 쓰고 입자 크기만 덧붙인다
+  if(key === 'bed') return { text: list.find(a=>a.label.startsWith(bedName(v) + ',')).label.split(', ')[1], own:false };
+  const near = list.reduce((a,b)=>Math.abs(b.v-v) < Math.abs(a.v-v) ? b : a);
+  return { text: near.v === v ? near.label : '약 ' + near.label.replace('약 ', ''), own: !!near.own };
+}
+function updateAnchors(inputs){
+  ACTIVE_KEYS.filter(k=>SCALE_ANCHORS[k].anchors).forEach(k=>{
+    const a = anchorText(k, inputs[k]), input = document.getElementById(k);
+    let el = document.getElementById('a-' + k);
+    if(!el){
+      input.insertAdjacentHTML('afterend', `<div class="field-now" id="a-${k}"></div>`);
+      el = document.getElementById('a-' + k);
+      input.setAttribute('aria-describedby', el.id);
+    }
+    el.innerHTML = `${escapeHtml(a.text)}${a.own ? ' <span class="src-level">자체 기준</span>' : ''}`;
+  });
+}
+
 function updateLabels(inputs){
+  updateAnchors(inputs);
   if(currentHabitat === 'fresh'){
     document.getElementById('v-fwtemp').textContent = Math.round(inputs.fwtemp) + '°C';
     document.getElementById('v-fdepth').textContent = inputs.fdepth + 'cm';
@@ -254,7 +276,7 @@ let lastScores = {};
 
 // 근거 한 줄 + 링크. also가 있으면 뒷받침하는 두 번째 근거를 이어 붙인다
 function srcHtml(src){
-  const one = s=>`${escapeHtml(s.text)} <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">출처</a>`;
+  const one = s=>`${escapeHtml(s.text)} <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">출처</a>${s.level ? ` <span class="src-level">${escapeHtml(s.level)}</span>` : ''}`;
   return one(src) + (src.also ? '<br>' + one(src.also) : '');
 }
 function buildCard(sp){
@@ -282,6 +304,7 @@ function buildCard(sp){
         <div><dt>분류</dt><dd>${escapeHtml(tax.family)} · ${escapeHtml(tax.genus)}</dd></div>
         ${sp.status ? `<div><dt>등급</dt><dd>${escapeHtml(sp.status)}</dd></div>` : ''}
         ${sp.src ? `<div><dt>자료</dt><dd class="src-text">${srcHtml(sp.src)}</dd></div>` : ''}
+        ${NO_SOURCE[sp.id] ? `<div><dt>참고</dt><dd>${NO_SOURCE[sp.id].map(k=>LABELS[k]).join(', ')} 값은 근거 자료 없음</dd></div>` : ''}
       </dl>
       <div class="sens-title">점수에 영향이 큰 변수</div>
       <div class="sens-list"></div>

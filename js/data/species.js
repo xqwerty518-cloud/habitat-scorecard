@@ -603,3 +603,107 @@ const SEOM_STUDY = {
     { site:'달천', year:1999, depth:'0.10~0.50', flow:'0.22~0.57' },
   ]
 };
+
+// 환경변수 기준점. level: paper = 논문 근거, partial = 일부만 근거 있음, none = 근거 없음(임시값).
+// own:true인 기준점은 논문 값이 아니라 이 사이트가 정한 값이다. 점수 계산에는 쓰지 않는다.
+const SCALE_ANCHORS = {
+  // ── 육상·습지 ──
+  temp: { level: 'paper', note: '월별 기온 격자 자료(1970~2000년, 약 1㎢)를 지점의 기준값으로 사용',
+    refs: [{ t: 'WorldClim 2 (2017)', url: 'https://doi.org/10.1002/joc.5086' }] },
+  hum: { level: 'paper', note: '같은 자료의 수증기압과 기온으로 상대습도를 계산해 사용',
+    refs: [{ t: 'WorldClim 2 (2017)', url: 'https://doi.org/10.1002/joc.5086' }] },
+  water: { level: 'paper', note: '습지 주변 핵심 서식지: 양서류 159~290m, 파충류 127~289m',
+    refs: [{ t: '습지 완충구역 리뷰 (2003)', url: 'https://doi.org/10.1046/j.1523-1739.2003.02177.x' }],
+    anchors: [
+      { v: 0, label: '물까지 1km 이상', own: true },
+      { v: 2, label: '물까지 500m', own: true },
+      { v: 4, label: '물까지 300m' },
+      { v: 6, label: '물까지 150m' },
+      { v: 8, label: '물까지 50m', own: true },
+      { v: 10, label: '물가', own: true },
+    ] },
+  veg: { level: 'paper', note: '맨땅과 완전 피복의 NDVI를 양 끝점으로 식생피복률을 계산하고, 10%를 1점으로 환산(환산 비율은 자체 기준)',
+    refs: [{ t: 'NDVI 식생피복률 리뷰 (2020)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7613353' }],
+    anchors: [
+      { v: 0, label: '피복률 0%', own: true },
+      { v: 5, label: '피복률 50%', own: true },
+      { v: 10, label: '피복률 100%', own: true },
+    ] },
+  food: { level: 'partial', note: '카메라트랩 촬영률로 먹이 동물의 상대 풍부도를 잴 수 있으나, 공통 점수 기준은 없음',
+    refs: [{ t: '촬영률과 밀도 보정 (2009)', url: 'https://research.usc.edu.au/esploro/outputs/journalArticle/Camera-trapping-photographic-rate-as-an/99450915702621' }] },
+  dist: { level: 'paper', note: '인간 발자국 지도의 압력별 점수. 원 논문은 압력을 더해 0~50점으로 쓰지만, 여기서는 가장 큰 압력 하나만 사용',
+    refs: [
+      { t: 'Human Footprint (2016)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5127486' },
+      { t: '도로 영향 메타분석 (2010): 새 약 1km, 포유류 약 5km', url: 'https://tethys.pnnl.gov/publications/impacts-roads-other-infrastructure-mammal-bird-populations-meta-analysis' },
+    ],
+    anchors: [
+      { v: 0, label: '도로에서 15km 이상' },
+      { v: 2, label: '도로에서 5km', own: true },
+      { v: 4, label: '도로 500m 바로 밖' },
+      { v: 7, label: '농경지' },
+      { v: 8, label: '도로 500m 안' },
+      { v: 10, label: '시가지' },
+    ] },
+  elev: { level: 'partial', note: '기존 환산(100m 미만 0~1, 약 500m 5, 약 1,000m 8)을 유지. 구간 경계를 직접 뒷받침하는 논문은 아직 없음',
+    refs: [{ t: '설악산 고도별 상록침엽수림 (2020)', url: 'https://koreascience.kr/article/JAKO202019163740315.page?lang=ko' }],
+    anchors: [
+      { v: 0, label: '해발 100m 미만', own: true },
+      { v: 5, label: '해발 약 500m', own: true },
+      { v: 8, label: '해발 약 1,000m', own: true },
+      { v: 10, label: '고산 암벽', own: true },
+    ] },
+
+  // ── 담수 ──
+  fwtemp: { level: 'paper', note: '국내 하천 어류 51종의 내성 상한 25~31℃. 둑중개 25℃, 어름치·가는돌고기 28℃, 꾸구리·돌상어 29℃',
+    refs: [{ t: '국내 어류 내성 온도 (2011)', url: 'https://koreascience.kr/article/JAKO201107665107094.pdf' }] },
+  fdepth: { level: 'paper', note: '실측 단위(cm)라 환산하지 않음. 하천마다 적합 범위가 다름',
+    refs: [{ t: '한강·금강 물리서식처 적합도 비교 (2012)', url: 'https://koreascience.kr/article/JAKO201201660926613.page' }] },
+  flow: { level: 'paper', note: '실측 단위(cm/s)라 환산하지 않음. 하천마다 적합 범위가 다름',
+    refs: [{ t: '한강·금강 물리서식처 적합도 비교 (2012)', url: 'https://koreascience.kr/article/JAKO201201660926613.page' }] },
+  bed: { level: 'paper', note: '입자 지름에 따른 하상 구분',
+    refs: [{ t: '금강 하상재료와 어류 (2011)', url: 'https://www.koreascience.kr/article/JAKO201124947257373.pdf' }],
+    anchors: [
+      { v: 0, label: '펄, 0.062mm 미만' },
+      { v: 2, label: '모래, 0.062~2mm' },
+      { v: 4, label: '잔자갈, 2~16mm' },
+      { v: 6, label: '자갈, 16~64mm' },
+      { v: 8, label: '호박돌, 64~256mm' },
+      { v: 10, label: '큰바위, 256mm 초과' },
+    ] },
+  plant: { level: 'paper', note: '아일랜드 수로에서는 수초 피도 20~70%일 때 어류량이 가장 많음. 피도 10%를 1점으로 환산(환산 비율은 자체 기준)',
+    refs: [{ t: 'FAO 수초·어류 리뷰', url: 'https://www.fao.org/4/X7580E/X7580E11.htm' }],
+    anchors: [
+      { v: 0, label: '수초 피도 0%', own: true },
+      { v: 2, label: '수초 피도 20%' },
+      { v: 7, label: '수초 피도 70%' },
+      { v: 10, label: '수초 피도 100%', own: true },
+    ] },
+  fdist: { level: 'partial', note: '국내 서식·수변환경지수(HRI)로 평가할 수 있으나, 등급별 점수 환산은 아직 정하지 않음',
+    refs: [{ t: 'HRI 구조 분석', url: 'https://db.koreascholar.com/Article/Detail/449424' }] },
+
+  // ── 해양 ──
+  wtemp: { level: 'paper', note: '표층·저층 수온 격자 자료를 지점의 기준값으로 사용',
+    refs: [{ t: 'Bio-ORACLE v2.0 (2018)', url: 'https://doi.org/10.1111/geb.12693' }] },
+  sal: { level: 'paper', note: '표층·저층 염도 격자 자료를 지점의 기준값으로 사용',
+    refs: [{ t: 'Bio-ORACLE v2.0 (2018)', url: 'https://doi.org/10.1111/geb.12693' }] },
+  depth: { level: 'none', note: '임시 환산. 근거 논문 없음',
+    refs: [],
+    anchors: [
+      { v: 0, label: '조간대, 0m', own: true },
+      { v: 3, label: '수심 약 20m', own: true },
+      { v: 5, label: '수심 약 50m', own: true },
+      { v: 7, label: '수심 약 100m', own: true },
+      { v: 10, label: '수심 1,000m 이상', own: true },
+    ] },
+  oxy: { level: 'paper', note: '통상 저산소 기준은 2mg/L. 다만 조사한 저서생물 절반은 그보다 높은 농도에서도 피해',
+    refs: [{ t: '저산소 임계값 (2008)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2556360' }] },
+  turb: { level: 'partial', note: '부유물질은 연안에서 높고 황해 중앙에서 낮음. 생물 영향 기준은 없음',
+    refs: [{ t: '황해·동중국해 부유물질 (2014)', url: 'https://modarch.gsfc.nasa.gov/sci_team/pubs/abstract_new.php?id=10248' }] },
+  mfood: { level: 'partial', note: '위성 엽록소를 대체값으로 쓰지만, 실제 먹이터와 어긋날 수 있음',
+    refs: [{ t: '해양 포식자 먹이터 (2010)', url: 'https://digital.csic.es/bitstream/10261/75259/4/Scott_et_al_2010.pdf' }] },
+  mdist: { level: 'paper', note: '남방큰돌고래는 보트가 50m까지 접근하면 150m일 때보다 먹이 활동과 휴식이 감소(호주). 0~10점 환산은 아직 정하지 않음',
+    refs: [{ t: '보트 접근 거리 실험', url: 'https://www.publish.csiro.au/WR/WR11048' }] },
+};
+
+// 점수(0~1) 방식 자체의 참고 자료. "점수는 이렇게 계산해요" 섹션 끝에 링크로 추가
+const METHOD_REF = { t: '미국 어류야생동물국 HSI 모델 총서', url: 'https://webarchive.library.unt.edu/eot2008/20080916011257/http://www.nwrc.gov/wdb/pub/hsi/hsiintro.htm' };

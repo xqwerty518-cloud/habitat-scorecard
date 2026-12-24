@@ -75,6 +75,20 @@ function renderSources(){
   }).join('');
 }
 
+// ---- 환경변수 기준점 (데이터: SCALE_ANCHORS) ----
+const SCALE_LEVELS = { paper:'논문 근거', partial:'일부만 근거 있음', none:'근거 없음(임시값)' };
+function renderScales(){
+  document.getElementById('scale-list').innerHTML = Object.values(HABITATS).map(h=>
+    `<details class="source-group"><summary>${escapeHtml(h.label)} <span>변수 ${h.keys.length}개</span></summary><ul>${h.keys.map(k=>{
+      const s = SCALE_ANCHORS[k];
+      return `<li><strong>${escapeHtml(document.querySelector(`label[for="${k}"]`).textContent)}</strong><div><span class="src-level">${SCALE_LEVELS[s.level]}</span> <span>${escapeHtml(s.note)}</span>${s.refs.map(r=>
+        `<br><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.t)}</a>`).join('')}</div></li>`;
+    }).join('')}</ul></details>`).join('');
+  const ref = document.getElementById('method-ref');
+  ref.href = METHOD_REF.url;
+  ref.textContent = METHOD_REF.t;
+}
+
 function initSite(){
   document.querySelectorAll('[data-count]').forEach(el=>{
     const k = el.dataset.count;
@@ -82,6 +96,7 @@ function initSite(){
   });
   renderSeom();
   renderSources();
+  renderScales();
   document.getElementById('menu-btn').addEventListener('click', e=>{
     setMenuOpen(e.currentTarget.getAttribute('aria-expanded') !== 'true');
   });

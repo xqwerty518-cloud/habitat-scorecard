@@ -72,7 +72,7 @@ check(await first.$$eval('#cards > .card', e => e.length) === landExpected, `육
 // 계산 가능한 종의 이름이 전체 목록과 정확히 일치해야 "적합도 보기" 링크가 생김
 const unmatched = await first.evaluate(() => {
   const names = new Set(FULL_SPECIES_LIST.map(r => r.n));
-  // 해양수산부 보호대상해양생물은 환경부 멸종위기 목록에 없는 게 정상
+  // 해양수산부 해양보호생물은 환경부 멸종위기 목록에 없는 게 정상
   return ALL_SPECIES
     .filter(sp => !names.has(sp.name) && !sp.status.includes('해양수산부'))
     .map(sp => sp.name);
@@ -297,8 +297,18 @@ async function testSite() {
   check(dead.length === 0, `없는 곳을 가리키는 링크: ${dead}`);
   check(await page.$$eval('[data-count]', e => e.every(x => Number(x.textContent) > 0)), '종 수가 채워지지 않음');
   // 자료 출처: 모든 종이 링크와 함께 나와야 함
-  const sources = await page.evaluate(() => ({ rows: [...document.querySelectorAll('.source-group li')].filter(li => li.querySelector('a[href^="https://"]')).length, all: ALL_SPECIES.length }));
+  const sources = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#source-list .source-group li')].filter(li => li.querySelector('a[href^="https://"]')).length, all: ALL_SPECIES.length }));
   check(sources.rows === sources.all, `자료 출처에 빠진 종이 있음: ${sources.rows}/${sources.all}`);
+  // 근거 수준과 환경변수 기준점
+  const scale = await page.evaluate(() => ({
+    noLevel: ALL_SPECIES.filter(sp => [sp.src, sp.src.also].some(s => s && !['수치', '방향', '약함'].includes(s.level))).map(sp => sp.name),
+    missing: Object.values(HABITATS).flatMap(h => h.keys).filter(k => !SCALE_ANCHORS[k]),
+    rows: document.querySelectorAll('#scale-list li').length,
+    text: [anchorText('water', 4), anchorText('water', 5), anchorText('elev', 7), anchorText('bed', 5)].map(a => a.text).join('|'),
+  }));
+  check(scale.noLevel.length === 0, `근거 수준이 없는 종: ${scale.noLevel}`);
+  check(scale.missing.length === 0 && scale.rows === 20, `환경변수 기준점이 빠짐: ${scale.missing} (${scale.rows}개)`);
+  check(scale.text === '물까지 300m|약 물까지 300m|약 해발 1,000m|16~64mm', `기준점 설명이 다름: ${scale.text}`);
   // 고른 테마는 새로고침해도 유지
   await page.click('#theme-toggle-header');
   await page.reload();
