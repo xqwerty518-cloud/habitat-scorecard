@@ -50,19 +50,13 @@ description: 적합도 계산이 가능한 종을 새로 추가할 때 사용. �
 
 `js/twin-creatures.js`의 `buildCreature(id)` switch에 `case 'id':`를 추가한다. 없으면 `default` 모양(둥근 덩어리)으로 나온다. 자세한 규칙은 `edit-creature` 스킬.
 
-담수어는 case 대신 `TWIN_FISH`에 체형 값(길이·높이·폭·색·무늬·수염)만 추가한다.
+담수어는 case 대신 `TWIN_FISH`에 체형 값(길이·높이·폭·색·무늬·수염)만 추가한다. 조개·고둥·게처럼 바닥에 붙어 사는 종은 case 안에서 `rest`(바닥에서 띄울 높이)를 정하고 `TWIN_MOTION`에 `shell`·`glide`·`scuttle`을 쓴다.
 
 요약: 네발짐승은 `quad()`, 다리 긴 물새는 `wader()`, 그 밖은 `loft()`/`web()`으로 비슷한 기존 case의 조절점과 색을 바꿔 만든다.
 
 ## 5. 화면 표기 갱신
 
-종 수가 하드코딩된 곳을 고친다 (`grep -n "종" index.html js/core.js`로 확인):
-
-- `index.html` 상단 eyebrow: `44종 · 3개 생태계`
-- `index.html` 설명 문단: `육상·습지 20종, 담수 20종, 해양 4종`
-- `index.html` 전체 종 목록 안내문: `이 중 44종만`
-
-(전체 종 목록 상단 요약 `dir-summary`는 자동으로 센다. 위 세 곳은 스모크 테스트가 데이터와 비교하므로 빠뜨리면 `npm test`가 실패한다.)
+종 수는 `index.html`의 `data-count`와 `js/core.js`의 `MODELED_COUNT`가 데이터에서 계산한다. 숫자를 직접 적지 않는다.
 
 ## 6. 검증
 

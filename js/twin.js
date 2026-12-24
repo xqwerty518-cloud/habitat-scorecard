@@ -16,6 +16,7 @@ function twinSeeded(i){
 // ---- 종별 동작 ----
 // type: walk(걷기) wade(물가를 걷다 부리로 먹이 찾기) hop(깡충깡충) crawl(기기) perch(앉아서 고개만 돌리기)
 //       fly(날기) swim(꼬리로 헤엄) paddle(앞지느러미로 헤엄)
+//       shell(제자리에서 껍데기만 여닫기) glide(미끄러지듯 기기) scuttle(옆으로 걷기)
 // speed: 이동 속도, gait: 걸음·날갯짓·꼬리짓 빠르기, range: 자기 자리에서 벗어나는 최대 거리
 // 속도와 활발함은 적합도 점수를 보여주는 연출이며 실제 행동 측정값이 아니다.
 const TWIN_MOTION = {
@@ -39,6 +40,10 @@ const TWIN_MOTION = {
   pitta:      { type:'hop',    speed:0.24, gait:9,   range:0.55 },
   flycatcher: { type:'fly',    speed:0.42, gait:18,  range:0.7, hover:1.15 },
   narrowmouth:{ type:'hop',    speed:0.12, gait:5,   range:0.45 },
+  goldfrog:   { type:'hop',    speed:0.18, gait:6,   range:0.5 },
+  lamprotula: { type:'shell',  speed:0,    gait:0,   range:0 },
+  clithon:    { type:'glide',  speed:0.035,gait:3,   range:0.3 },
+  fiddlercrab:{ type:'scuttle',speed:0.26, gait:13,  range:0.5 },
   porpoise:   { type:'swim',   speed:0.55, gait:5.5, range:1.6 },
   dolphin:    { type:'swim',   speed:0.75, gait:6.5, range:1.8 },
   seal:       { type:'swim',   speed:0.45, gait:5,   range:1.4, lateral:true },
@@ -125,6 +130,26 @@ function poseCreature(c, t, dt){
         j.head.rotation.y = idle*0.35*(1-w);
       }
       if(j.tail) j.tail.rotation.y = Math.sin(g*0.5)*0.3*w;
+      break;
+    case 'shell': {
+      const open = (0.03 + 0.05*st.vigor)*(0.7 + 0.3*Math.sin(t*0.5 + c.phase));
+      root.scale.y = 1;
+      if(j.valveR) j.valveR.rotation.x = -open;
+      if(j.valveL) j.valveL.rotation.x = open;
+      break;
+    }
+    case 'glide':
+      root.scale.y = 1;
+      if(j.head){
+        j.head.rotation.y = idle*0.3;
+        j.head.position.x = j.head.userData.pivot.x + Math.sin(g)*0.006*w - slump*0.03; // 적합도가 낮으면 머리를 움츠린다
+      }
+      break;
+    case 'scuttle':
+      root.scale.y = 1;
+      root.position.y = Math.abs(Math.sin(g))*0.008*w;
+      j.legs.forEach((leg,i)=>{ leg.rotation.z = Math.sin(g + (i%2)*Math.PI)*0.22*amp*w; });
+      if(j.claw) j.claw.rotation.x = -feed*Math.pow(0.5 + 0.5*Math.sin(t*3 + c.phase), 2)*0.9*amp; // 쉬는 동안 큰 집게를 들어 흔든다
       break;
     case 'perch':
       if(j.head){
@@ -511,6 +536,9 @@ function animateTwinFrame(now){
         const dx = Math.cos(st.yaw)*0.25, dz = -Math.sin(st.yaw)*0.25;
         pitch = Math.atan2(twinGroundHeight(x+dx, z+dz) - twinGroundHeight(x-dx, z-dz), 0.5);
       }
+    } else if(c.rest !== undefined){
+      y = gy + c.rest*c.group.scale.y;
+      pitch = Math.atan2(twinGroundHeight(x+Math.cos(st.yaw)*0.25, z-Math.sin(st.yaw)*0.25) - twinGroundHeight(x-Math.cos(st.yaw)*0.25, z+Math.sin(st.yaw)*0.25), 0.5);
     } else {
       const top = twinEnv.waterY - (twinEnv.habitat === 'marine' ? 0.75 : 0.32);
       const low = gy + (c.bottom ? 0.13 : 0.3) + (twinEnv.habitat === 'marine' ? 0.3 : 0);

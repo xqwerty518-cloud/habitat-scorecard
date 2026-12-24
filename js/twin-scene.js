@@ -28,8 +28,12 @@ function twinGroundHeight(x, z){
 // ---- 생물 자리 ----
 function twinSlot(habitat, i, n){
   if(habitat === 'fresh'){
-    const cols = Math.ceil(n/4), row = i%4, col = Math.floor(i/4);
-    return { x:(col - (cols-1)/2)*3.3 + (row%2 ? 0.7 : -0.7), z:(row - 1.5)*2.7 };
+    const rows = n > 20 ? 5 : 4, cols = Math.ceil(n/rows), row = i%rows, col = Math.floor(i/rows);
+    return { x:(col - (cols-1)/2)*3.3 + (row%2 ? 0.7 : -0.7), z:(row - (rows-1)/2)*(rows === 5 ? 2.2 : 2.7) };
+  }
+  if(n > 8 && n%2){ // 홀수면 처음과 끝이 같은 고리에서 붙으므로 고리마다 따로 고르게 놓는다
+    const outer = i%2 === 0, m = outer ? (n+1)/2 : (n-1)/2, b = ((i >> 1) + (outer ? 0 : 0.5))/m*Math.PI*2, R = outer ? 7 : 4.9;
+    return { x:Math.cos(b)*R, z:Math.sin(b)*R };
   }
   const a = (i/n)*Math.PI*2;
   const r = n <= 8 ? 5 : (i%2 ? 7 : 4.9);

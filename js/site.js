@@ -92,7 +92,7 @@ function renderScales(){
 function initSite(){
   document.querySelectorAll('[data-count]').forEach(el=>{
     const k = el.dataset.count;
-    el.textContent = k === 'all' ? ALL_SPECIES.length : k === 'list' ? FULL_SPECIES_LIST.length : HABITATS[k].species.length;
+    el.textContent = k === 'all' ? ALL_SPECIES.length : k === 'list' ? FULL_SPECIES_LIST.length : k === 'modeled' ? MODELED_COUNT : HABITATS[k].species.length;
   });
   renderSeom();
   renderSources();

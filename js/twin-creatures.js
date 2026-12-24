@@ -96,6 +96,10 @@ const TWIN_FISH = {
   lenok:        { len:1.02,h:0.21,w:0.15,back:0x4E4E36,color:0xA8A07A,mark:0x7A2E22,rows:4,spots:13,fin:0xA05E48,adipose:true },
   kawamebari:   { len:0.62,h:0.23,w:0.125,back:0x4A3622,color:0x8E6A44,mark:0x3E2418,bands:7,eye:0.03,fin:0xA8643E,form:'deep',tail:'round',spiny:true },
   cottus:       { len:0.56,h:0.13,w:0.15,back:0x45432A,color:0x8A845A,mark:0x2E2B1A,bands:4,wide:true,eye:0.024,bottom:true,form:'big',tail:'round',spiny:true },
+  phoxinus:     { len:0.46,h:0.105,w:0.09,back:0x4A4A2A,color:0x9A9460,mark:0x35331E,bands:11,line:true,belly:0xEFE9CE },
+  signifer:     { len:0.50,h:0.215,w:0.09,back:0x3A3E34,color:0x6E7460,mark:0x1E3A40,line:true,belly:0xB0A878,fin:0xD8B23C,finMark:0x2A2A22,form:'deep' },
+  obscura:      { len:0.62,h:0.14,w:0.135,back:0x43331E,color:0x86693E,mark:0x261B10,bands:3,wide:true,belly:0xC9B48A,bottom:true,form:'big',tail:'round',spiny:true },
+  hangiongensis:{ len:0.58,h:0.125,w:0.145,back:0x4C4634,color:0x968C6E,mark:0x2C281C,bands:5,rows:4,spots:14,fine:true,eye:0.024,bottom:true,form:'big',tail:'round',spiny:true },
   lamprey:      { len:0.95,h:0.085,w:0.078,back:0x3A4240,color:0x5E6862,form:'eel',bottom:true }
 };
 // 몸길이 방향 단면 비율 [위치(코 0.5 ~ 꼬리자루 -0.42), 높이 비율, 폭 비율]
@@ -115,7 +119,7 @@ function buildCreature(id){
   const joints = { legs:[] };      // 움직이는 부품의 회전축 (poseCreature에서 사용)
   const add = m=>{ root.add(m); bodies.push(m); return m; };
   const skin = (rough, two)=>new THREE.MeshStandardMaterial({ vertexColors:true, roughness:rough, side:two ? THREE.DoubleSide : THREE.FrontSide });
-  let rough = 0.9;
+  let rough = 0.9, rest;            // rest: 바닥에 붙어 사는 종이 바닥에서 떨어진 높이
   const loft = (pts, paint, o)=>add(new THREE.Mesh(loftGeometry(pts, typeof paint === 'function' ? paint : ()=>paint, o), skin(rough)));
   const web = (pts, base, tip, rays, smooth)=>add(new THREE.Mesh(membraneGeometry(pts, base, tip === undefined ? base : tip, rays, smooth), skin(Math.min(0.8, rough), true)));
   // 매끈한 점(눈·코). 빛이 맺혀 살아 있는 느낌을 준다.
@@ -471,6 +475,79 @@ function buildCreature(id){
       });
       break;
     }
+    case 'goldfrog': {
+      // 초록 등, 옆줄 금색 융기 두 줄, 노란 배
+      rough = 0.45;
+      const c = 0x5C8A34, belly = 0xE8CE62, leg = 0x6E8038, bar = 0x4A5226;
+      const paint = q=>q.up < -0.2 ? belly : q.up > 0.1 && Math.abs(Math.abs(q.side) - 0.72) < 0.11 ? 0xC99A34 : twinNoise(Math.floor(q.x*42),Math.floor(q.z*42),3) > 0.86 ? 0x3E5E24 : c;
+      const legPaint = q=>Math.floor(Math.hypot(q.x, q.z)*26)%3 === 0 ? bar : leg;
+      loft([[-0.15,0.065,0.02,0.028],[-0.11,0.085,0.06,0.07],[-0.02,0.105,0.075,0.092],[0.07,0.108,0.066,0.086],[0.12,0.102,0.05,0.07]], paint, { rings:34, sides:32, grain:0.08, bot:0.75 });
+      const head = [loft([[0.07,0.105,0.062,0.08],[0.13,0.102,0.047,0.066],[0.18,0.094,0.028,0.042],[0.212,0.087,0.008,0.014]], paint, { rings:18, sides:28, grain:0.08 })];
+      both(sd=>{
+        head.push(dot(0.135,0.143,sd*0.046,0.019,0xC79A3A), dot(0.143,0.146,sd*0.054,0.0125,0x0C0A08));
+        head.push(dot(0.098,0.112,sd*0.079,0.014,0x8A6A34,1,1,0.3)); // 고막
+      });
+      joint('head', 0.08,0.1,0, head);
+      both(sd=>{
+        loft([[0.07,0.085,0.024,0.022,sd*0.075],[0.095,0.055,0.016,0.016,sd*0.118],[0.12,0.012,0.011,0.011,sd*0.11]], legPaint, { rings:12, sides:10 });
+        loft([[-0.09,0.07,0.032,0.03,sd*0.06],[0.02,0.062,0.036,0.03,sd*0.13],[0.045,0.055,0.02,0.02,sd*0.15],[-0.06,0.04,0.022,0.02,sd*0.165],[-0.14,0.022,0.012,0.012,sd*0.16],[-0.08,0.01,0.01,0.012,sd*0.185]], legPaint, { rings:26, sides:12 });
+        [-0.5,0,0.5].forEach(a=>loft([[0.12,0.009,0.006,0.006,sd*0.112],[0.12+Math.cos(a)*0.045,0.004,0.003,0.003,sd*0.112+Math.sin(a)*0.045]], leg, { rings:2, sides:6 }));
+        web([[-0.09,0.008,sd*0.18],[-0.02,0.004,sd*0.165],[0.005,0.004,sd*0.19],[0.0,0.004,sd*0.22],[-0.03,0.004,sd*0.235]], leg, bar, true);
+      });
+      break;
+    }
+    case 'lamprotula': {
+      // 두껍고 혹이 많은 껍데기. 앞쪽을 바닥에 묻고 뒤쪽 물구멍을 연다.
+      rough = 0.75; rest = -0.03;
+      const ring = q=>{ const d = Math.hypot(q.x*0.9 - 0.03, q.y - 0.21); return Math.floor(d*62)%3 === 0 ? 0x2A241A : twinNoise(Math.floor(q.x*40),Math.floor(q.y*40),5) > 0.7 ? 0x5A4C32 : 0x40372A; };
+      both(sd=>{
+        const parts = [loft([[0.185,0.1,0.02,0.008,sd*0.012],[0.15,0.112,0.075,0.036,sd*0.026],[0.06,0.12,0.112,0.06,sd*0.034],[-0.05,0.116,0.106,0.056,sd*0.033],[-0.15,0.104,0.07,0.034,sd*0.025],[-0.195,0.094,0.018,0.008,sd*0.012]], ring, { rings:40, sides:26, grain:0.14 })];
+        for(let k=0;k<16;k++){
+          const x = 0.1 - (k%4)*0.062 + (k > 7 ? 0.02 : 0), y = 0.175 - Math.floor(k/4)*0.034, nx = (x-0.01)/0.19, ny = (y-0.116)/0.115;
+          parts.push(dot(x, y, sd*(0.034 + 0.057*Math.sqrt(Math.max(0, 1 - nx*nx - ny*ny))), 0.012 - (k%3)*0.002, k%2 ? 0x6A5A3C : 0x54472F, 1.2, 0.9, 0.7));
+        }
+        joint(sd > 0 ? 'valveR' : 'valveL', 0,0.215,0, parts);
+      });
+      loft([[0.09,0.222,0.008,0.012],[0.02,0.23,0.013,0.018],[-0.06,0.22,0.008,0.012]], 0x1E1912, { rings:10, sides:10 }); // 이음매
+      [[-0.175,0.125],[-0.186,0.1]].forEach(([x,y],k)=>loft([[x+0.05,y,0.014,0.012],[x-0.012,y+0.006,0.013,0.011],[x-0.028,y+0.008,0.008,0.007]], k ? 0xC9B48E : 0xB79E78, { rings:8, sides:10 })); // 입·출수공
+      break;
+    }
+    case 'clithon': {
+      // 둥근 껍데기에 삼각 무늬, 납작한 발, 가는 더듬이 한 쌍
+      rough = 0.35; rest = 0;
+      const shell = q=>{
+        const s = q.u*13 + Math.abs(((q.side*0.5 + 0.5)*9)%1 - 0.5)*1.6, n = twinNoise(Math.floor(q.u*13), Math.floor(q.side*5), Math.sign(q.up));
+        return s%1 < 0.34 && n > 0.25 ? 0xC79A4E : q.u > 0.93 ? 0x8E8A7E : 0x2E2A1E;
+      };
+      loft([[0.085,0.075,0.03,0.05],[0.06,0.085,0.072,0.092],[0,0.1,0.094,0.112],[-0.06,0.112,0.078,0.09],[-0.1,0.13,0.045,0.05,0.02],[-0.122,0.142,0.016,0.018,0.03]], shell, { rings:64, sides:48, grain:0.06, bot:0.85 });
+      loft([[-0.12,0.012,0.006,0.02],[-0.07,0.016,0.018,0.07],[0.04,0.018,0.02,0.08],[0.12,0.016,0.012,0.05],[0.135,0.012,0.004,0.02]], q=>q.up < 0 ? 0xB8AE8C : 0x5E5A44, { rings:20, sides:16, bot:0.7 });
+      const head = [loft([[0.08,0.036,0.022,0.034],[0.125,0.032,0.02,0.03],[0.15,0.022,0.008,0.016]], 0x4E4A38, { rings:10, sides:14 })];
+      both(sd=>head.push(loft([[0.125,0.042,0.005,0.005,sd*0.02],[0.165,0.052,0.0035,0.0035,sd*0.05],[0.205,0.05,0.001,0.001,sd*0.08]], 0x2A2820, { rings:8, sides:6 }), dot(0.12,0.048,sd*0.03,0.006,0x100E0A)));
+      joint('head', 0.1,0.034,0, head);
+      break;
+    }
+    case 'fiddlercrab': {
+      // 옆으로 걷기 때문에 몸 앞쪽이 +Z, 나아가는 쪽(+X)이 옆구리다. 수컷의 큰 흰 집게를 붙였다.
+      rough = 0.5; rest = 0;
+      const white = 0xEFEBDF, back = q=>q.up < -0.1 ? 0xE6DFCB : twinNoise(Math.floor(q.x*38),Math.floor(q.z*38),4) > 0.55 ? 0x7E7C72 : 0xCFCABA;
+      loft([[0.105,0.108,0.012,0.022,0.028],[0.09,0.108,0.036,0.05,0.015],[0.04,0.11,0.048,0.066],[-0.04,0.11,0.048,0.066],[-0.09,0.108,0.036,0.05,0.015],[-0.105,0.108,0.012,0.022,0.028]], back, { rings:36, sides:28, grain:0.06 });
+      both(sd=>{
+        loft([[sd*0.026,0.135,0.006,0.006,0.058],[sd*0.03,0.17,0.005,0.005,0.066],[sd*0.032,0.196,0.006,0.006,0.068]], 0xC9C2AA, { rings:6, sides:8 });
+        dot(sd*0.032,0.203,0.068,0.0115,0x17150F,0.85,1.25,0.85);
+        for(let k=0;k<4;k++){
+          const z = 0.04 - k*0.03, dz = (1.4 - k)*0.045;
+          joint('leg', sd*0.08,0.1,z, [loft([[sd*0.075,0.098,0.013,0.013,z],[sd*0.15,0.135,0.012,0.014,z+dz*0.7],[sd*0.165,0.128,0.009,0.01,z+dz*0.8],[sd*0.2,0.05,0.007,0.008,z+dz*1.2],[sd*0.212,0.002,0.002,0.002,z+dz*1.35]], q=>Math.floor(q.u*9)%3 === 0 ? 0xA8A290 : 0xD6D0BC, { rings:18, sides:8 })]);
+        }
+      });
+      // 큰 집게: 팔 → 손바닥 → 위아래 손가락
+      joint('claw', 0.075,0.095,0.06, [
+        loft([[0.07,0.095,0.015,0.015,0.05],[0.105,0.088,0.017,0.017,0.085],[0.1,0.09,0.02,0.02,0.112]], 0xD8D2BE, { rings:10, sides:10 }),
+        loft([[0.115,0.09,0.018,0.014,0.115],[0.08,0.095,0.046,0.024,0.125],[0.03,0.096,0.05,0.025,0.13],[-0.015,0.092,0.036,0.02,0.132]], white, { rings:18, sides:16, grain:0.03 }),
+        loft([[0.0,0.115,0.017,0.013,0.132],[-0.06,0.135,0.014,0.01,0.134],[-0.115,0.118,0.008,0.007,0.134],[-0.135,0.1,0.002,0.002,0.133]], white, { rings:14, sides:10, grain:0.03 }),
+        loft([[0.0,0.072,0.017,0.013,0.132],[-0.06,0.062,0.013,0.01,0.134],[-0.11,0.072,0.007,0.006,0.134],[-0.128,0.084,0.002,0.002,0.133]], white, { rings:14, sides:10, grain:0.03 })]);
+      joint('smallClaw', -0.07,0.095,0.055, [loft([[-0.068,0.095,0.01,0.01,0.05],[-0.085,0.075,0.009,0.009,0.085],[-0.055,0.062,0.01,0.008,0.1],[-0.025,0.066,0.002,0.002,0.104]], 0xD8D2BE, { rings:12, sides:8 })]);
+      break;
+    }
     case 'narrowmouth': {
       rough = 0.5;
       const c = 0x7A6C3C;
@@ -561,7 +638,7 @@ function buildCreature(id){
   halo.geometry.rotateX(-Math.PI/2);
 
   const fish = TWIN_FISH[id];
-  return { bottom:!!(fish && fish.bottom), level:0.25 + Math.random()*0.7, group:g, root, joints, bodies:merged, halo, phase: Math.random()*Math.PI*2 };
+  return { bottom:rest !== undefined || !!(fish && fish.bottom), rest, level:0.25 + Math.random()*0.7, group:g, root, joints, bodies:merged, halo, phase: Math.random()*Math.PI*2 };
 }
 
 // 몸 전체를 물결치게 한다. 머리는 거의 그대로, 꼬리로 갈수록 크게(even이면 고르게) 흔든다.

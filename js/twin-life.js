@@ -6,7 +6,7 @@
 const TWIN_ACTS = {
   bear:['stand','shake'], otter:['stand','shake'], squirrel:['stand','hop'], marten:['stand','stretch'],
   cat:['stretch','hop'], fox:['hop','stretch','shake'], goral:['hop','shake'], muskdeer:['hop','shake'],
-  crane:['dance'], stork:['dance'], spoonbill:['dance'], pitta:['hop'], narrowmouth:['croak'],
+  crane:['dance'], stork:['dance'], spoonbill:['dance'], pitta:['hop'], narrowmouth:['croak'], goldfrog:['croak'],
   racerunner:['pushup'], pondturtle:[], dolphin:['leap'], porpoise:['surface'], turtle:[], seal:['roll'],
 };
 const TWIN_ACT_TIME = { stand:3.4, shake:0.9, stretch:2.2, hop:0.7, dance:3.2, croak:2.6, pushup:1.8, leap:1.7, surface:2.2, roll:2.6 };
@@ -58,7 +58,7 @@ function twinPathClear(c, x0, z0, x1, z1){
 }
 function pickTwinTarget(c){
   const st = c.state, X = c.group.userData.baseX, Z = c.group.userData.baseZ;
-  const small = { crawl:0.45, slither:0.8, hop:0.8 }[c.motion.type] || 1;
+  const small = { crawl:0.45, slither:0.8, hop:0.8, glide:0.3, scuttle:0.45 }[c.motion.type] || 1;
   const range = twinIsFlyer(c) ? 5 : c.motion.type === 'crawl' && c.motion.speed < 0.1 ? 0.8 : TWIN_ROAM[twinEnv.habitat]*small;
   for(let i=0;i<14;i++){
     // 멀리 갈 자리를 먼저 찾고, 안 되면 점점 가까운 곳
@@ -120,7 +120,7 @@ function wanderCreature(c, dt){
     }
   } else if(!st.moving && st.timer <= 0){
     // 바위에 둘러싸여 길이 없는 바닥 물고기는 위로 넘어간다
-    c.state.over = c.bottom && (st.stuck || 0) >= 3;
+    c.state.over = c.bottom && c.rest === undefined && (st.stuck || 0) >= 3;
     if(pickTwinTarget(c)){
       st.stuck = 0;
       st.moving = true;
@@ -151,7 +151,7 @@ function poseTwinLife(c, t){
   const water = type === 'fish' || type === 'swim' || type === 'paddle';
   // 숨: 작은 몸일수록, 뛰고 난 뒤일수록 빠르다. 들숨은 짧고 날숨은 길다.
   st.breath = (st.breath || c.phase) + (c.dt || 0)*(2.2 + c.breathRate + ((st.pace || 1)-1)*3);
-  const b = Math.pow(0.5 + 0.5*Math.sin(st.breath), 1.5)*(water ? 0.012 : 0.045);
+  const b = Math.pow(0.5 + 0.5*Math.sin(st.breath), 1.5)*(water ? 0.012 : c.rest !== undefined ? 0 : 0.045);
   root.scale.y += b;
   root.scale.z = 1 + b*1.2;
   if(!water && j.head && (type === 'walk' || type === 'hop')) j.head.rotation.y += (st.gaze = (st.gaze || 0) + (st.look*0.45*(1-st.stride) - (st.gaze || 0))*twinEase(6, c.dt || 0));

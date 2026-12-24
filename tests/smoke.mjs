@@ -81,12 +81,20 @@ check(unmatched.length === 0, `전체 종 목록에 없는 이름: ${unmatched.j
 const ids = await first.evaluate(() => ALL_SPECIES.map(sp => sp.id));
 check(new Set(ids).size === ids.length, '종 id가 중복됨');
 
-// index.html에 하드코딩된 종 수 표기가 실제 데이터와 맞는지 (종 추가 후 빠뜨리기 쉬움)
-const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+// 화면의 종 수 표기가 실제 데이터와 맞는지
 const total = landExpected + freshExpected + marineExpected;
-for (const phrase of [`${total}종 · 3개 생태계`, `육상·습지 ${landExpected}종, 담수 ${freshExpected}종, 해양 ${marineExpected}종`, `이 중 ${total}종만`]) {
-  check(html.includes(phrase), `index.html의 종 수 표기가 데이터와 다름 (기대: "${phrase}")`);
+const pageText = await first.evaluate(() => document.body.textContent);
+const listed = await first.evaluate(() => FULL_SPECIES_LIST.filter(r => ALL_SPECIES.some(s => s.name === r.n)).length);
+for (const phrase of [`해양보호생물 ${total}종`, `육상·습지 ${landExpected}종, 담수 ${freshExpected}종, 해양 ${marineExpected}종`, `이 중 ${listed}종만`, `이 중 ${listed}종은 적합도 계산 가능`]) {
+  check(pageText.includes(phrase), `화면의 종 수 표기가 데이터와 다름 (기대: "${phrase}")`);
 }
+// 모든 종에 과·속과 3D 모양이 있고, 공통 변수가 적은 두 종도 공존 분석이 되는지
+const gaps = await first.evaluate(() => {
+  const out = [], fallback = buildCreature('없는종').bodies[0].geometry.attributes.position.count;
+  ALL_SPECIES.forEach(s => { if (!TAXONOMY[s.id]) out.push(s.name + ' 분류 없음'); const b = buildCreature(s.id).bodies; if (b.length === 1 && b[0].geometry.attributes.position.count === fallback) out.push(s.name + ' 3D 모양 없음'); });
+  return out;
+});
+check(gaps.length === 0, gaps.join(', '));
 await first.close();
 
 async function testModes(habitat) {

@@ -8,6 +8,8 @@ let seasonTimer = null, seasonMonth = 0;
 // ---- 전체 종 목록(282종) 검색/필터 ----
 const MODELED_MAP = {};
 ALL_SPECIES.forEach(sp=>{ MODELED_MAP[sp.name] = sp; });
+// 전체 목록(멸종위기 야생생물)에 있는 종만 센다. 해양보호생물로만 지정된 종은 목록에 없다.
+const MODELED_COUNT = FULL_SPECIES_LIST.filter(r=>MODELED_MAP[r.n]).length;
 
 function initDirectory(){
   const classes = [...new Set(FULL_SPECIES_LIST.map(r=>r.c))];
@@ -30,7 +32,7 @@ function renderDirectory(){
     if(grade!=='all' && r.g!==grade) return false;
     return true;
   });
-  document.getElementById('dir-summary').textContent = `${rows.length}종 표시 중 (전체 ${FULL_SPECIES_LIST.length}종 · 이 중 ${Object.keys(MODELED_MAP).length}종은 적합도 계산 가능)`;
+  document.getElementById('dir-summary').textContent = `${rows.length}종 표시 중 (전체 ${FULL_SPECIES_LIST.length}종 · 이 중 ${MODELED_COUNT}종은 적합도 계산 가능)`;
   document.getElementById('dir-tbody').innerHTML = rows.length ? rows.map(r=>{
     const modeled = MODELED_MAP[r.n];
     const link = modeled

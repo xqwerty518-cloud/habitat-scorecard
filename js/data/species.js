@@ -135,6 +135,11 @@ const LAND_SPECIES = [
   { id:'narrowmouth', name:'맹꽁이', latin:'Kaloula borealis', code:'AM-01', status:'멸종위기 야생생물 II급', habitat:'land', cls:'양서류',
     src:{ text:'서식지 적합성 지수(HSI): 산란지 고도 400m 이하, 습지·초지·논에서 150m 이내', url:'https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=JAKO201514751393898&dbt=NART', level:'수치' }, factors:{
     water:{type:'target',target:8,tol:5,weight:2.2}, veg:{type:'target',target:3,tol:5}, dist:{type:'target',target:3,tol:5,weight:1.4}, elev:{type:'target',target:1,tol:5,weight:1.8} } },
+  // 수원 환산: 기준점(50m = 8, 500m = 2)에 맞춰 논문의 50m 이내 1점, 500m 이상 0점을 옮김. 고도는 5~30m → 0, 100m 이상 0점 → 허용폭 1. 척도 환산과 가중치는 가정
+  { id:'goldfrog', name:'금개구리', latin:'Pelophylax chosenicus', code:'AM-02', status:'멸종위기 야생생물 II급', habitat:'land', cls:'양서류',
+    src:{ text:'HSI 모델: 산란지 고도 5~30m와 습지에서 50m 이내는 1점, 고도 100m 이상과 500m 이상은 0점. 변수 2개로만 계산함. 황소개구리와 서식지 면적은 반영되지 않음', url:'https://doi.org/10.13087/kosert.2020.23.1.49', level:'수치',
+      also:{ text:'대호 간척농지 조사: 기온, 습도, 수심이 높을수록 개체 수 증가', url:'https://db.koreascholar.com/Article/Detail/387128', level:'방향' } }, factors:{
+    water:{type:'range',lo:8,hi:10,softness:6,weight:2}, elev:{type:'target',target:0,tol:1,weight:2} } },
 ];
 
 // 담수 하천 어류. 수심은 cm, 유속은 cm/s 실측값이고, 하상은 입자 크기 척도
@@ -207,6 +212,29 @@ const FRESH_SPECIES = [
   { id:'lamprey', name:'다묵장어', latin:'Lethenteron reissneri', code:'PI-20', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
     src:{ text:'출현 지점 수심 8~100cm, 수생식물이 많은 하천, 유생은 펄·모래·잔자갈 70:20:10 선호', url:'https://koreascience.kr/article/JAKO201307659096760.page?lang=ko', level:'수치' }, factors:{
     fdepth:{type:'range',lo:8,hi:100,softness:60,weight:1.6}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2}, bed:{type:'target',target:1.5,tol:5,weight:1.8}, plant:{type:'target',target:6,tol:6,weight:1.2}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  // 아래 종의 가중치·허용폭·감쇠폭은 제안값(가정)이다.
+  { id:'phoxinus', name:'연준모치', latin:'Phoxinus phoxinus', code:'PI-21', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'어천 용천수 조사: 수온 9.7~14.3℃, 수심 0.3~1.5m, 유속 0.24~1.28m/s, 바위 40%와 큰돌 20%. 급여울보다 소에 많음', url:'https://doi.org/10.13047/KJEE.2019.33.3.256', level:'수치' }, factors:{
+    fwtemp:{type:'range',lo:9,hi:15,softness:10,weight:2.2}, fdepth:{type:'range',lo:30,hi:150,softness:60,weight:1.6}, flow:{type:'range',lo:25,hi:130,softness:40,weight:2}, bed:{type:'target',target:8,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  // 유속은 수치가 없고 논문마다 표현이 달라 넣지 않는다
+  { id:'signifer', name:'묵납자루', latin:'Acheilognathus signifer', code:'PI-22', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'양평 흑천 조사: 수심 0.4~1.2m, 큰돌과 돌이 많은 곳에 집단 서식', url:'https://doi.org/10.35399/ISK.31.2.1', level:'수치',
+      also:{ text:'홍천 내촌천 조사: 산란하려면 작은말조개가 있어야 함. 이 점수에는 반영되지 않음', url:'https://koreascience.kr/article/JAKO200518317185057.page?lang=ko', level:'방향' } }, factors:{
+    fdepth:{type:'range',lo:40,hi:120,softness:60,weight:1.6}, bed:{type:'target',target:8,tol:6,weight:1.4}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  // 학명은 국립생태원 표기를 따른다(논문은 Lamprotula coreana)
+  { id:'lamprotula', name:'두드럭조개', latin:'Aculamprotula coreana', code:'BI-01', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'무척추동물',
+    src:{ text:'금강 34개체의 HSI: 최적 수심 0.4~0.5m, 유속 0.3~0.5m/s, 하상은 모래~굵은자갈', url:'https://doi.org/10.9710/kjm.2015.31.4.307', level:'수치' }, factors:{
+    fdepth:{type:'range',lo:40,hi:50,softness:15,weight:1.8}, flow:{type:'range',lo:30,hi:50,softness:50,weight:2}, bed:{type:'target',target:5,tol:6,weight:1.4}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  // 수심은 넣지 않는다: 논문에서 수심에 대한 선택성이 크지 않았다
+  { id:'obscura', name:'남방동사리', latin:'Odontobutis obscura', code:'PI-23', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
+    src:{ text:'거제 산양천 조사: 채집된 모든 지점에서 작은돌(cobble) 이상의 하상이 50% 이상', url:'https://doi.org/10.11614/KSL.2021.54.2.079', level:'수치',
+      also:{ text:'국립생태원: 유속이 매우 느리고 하상이 자갈 또는 진흙인 곳. 논문의 하상과 다름', url:'https://www.nie.re.kr/nie/pgm/edSpecies/view.do?menuNo=200121&speciesSn=94', level:'약함' } }, factors:{
+    bed:{type:'target',target:8,tol:5,weight:2.2}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
+  // 유속은 "빠른 여울"을 위 환산 규칙(40~120cm/s)으로 옮긴 가정
+  { id:'hangiongensis', name:'한둑중개', latin:'Cottus hangiongensis', code:'PI-24', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'하천 하류의 수심 20~50cm인 자갈과 돌이 많은 빠른 여울', url:'https://www.nie.re.kr/nie/pgm/edSpecies/view.do?menuNo=200121&speciesSn=118', level:'약함',
+      also:{ text:'동해안 하천 조사: 물이 맑고 유속이 빠르며 돌과 큰돌이 있는 하류 여울', url:'https://doi.org/10.35399/ISK.30.3.4', level:'방향' } }, factors:{
+    fdepth:{type:'range',lo:20,hi:50,softness:60,weight:1.2}, flow:{type:'range',lo:40,hi:120,softness:40,weight:2}, bed:{type:'target',target:9,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
 ];
 
 const MARINE_SPECIES = [
@@ -235,6 +263,16 @@ const MARINE_SPECIES = [
     depth:{type:'target',target:3,tol:4}, oxy:{type:'target',target:6,tol:4},
     turb:{type:'target',target:5,tol:5}, mfood:{type:'target',target:7,tol:5,weight:1.6},
     mdist:{type:'target',target:1,tol:4,weight:2.4} } },
+  // 수심대 0(조간대)은 만조 때도 1.5m 이내라는 값을 옮긴 것. 척도 환산과 가중치는 가정
+  { id:'clithon', name:'기수갈고둥', latin:'Clithon retropictum', code:'GA-01', status:'멸종위기 야생생물 II급 · 해양수산부 해양보호생물', habitat:'marine', cls:'무척추동물',
+    src:{ text:'하구(기수역)에 사는 종. 봉강천·미룡천 조사: 월평균 수온 6.5~31.0℃, 만조 때도 최대 수심 1.5m 이내', url:'https://doi.org/10.4217/OPR.2021.43.3.127', level:'수치',
+      also:{ text:'연초천 조사: 염분 0~25‰에서 서식, 염분이 높을수록 개체 수 감소', url:'https://doi.org/10.13047/KJEE.2018.32.6.591', level:'수치' } }, factors:{
+    wtemp:{type:'range',lo:5,hi:31,softness:12,weight:1}, sal:{type:'range',lo:0,hi:25,softness:10,weight:2}, depth:{type:'target',target:0,tol:2,weight:2} } },
+  // 조간대 상부 → 수심대 0, 밟기 실험 → 교란 0. 척도 환산과 가중치는 가정
+  { id:'fiddlercrab', name:'흰발농게', latin:'Austruca lactea', code:'CR-01', status:'멸종위기 야생생물 II급 · 해양수산부 해양보호생물', habitat:'marine', cls:'무척추동물',
+    src:{ text:'갯벌 조간대 상부의 모래가 섞인 진흙질 바닥에 구멍을 뚫고 서식', url:'https://www.nie.re.kr/nie/pgm/edSpecies/view.do?menuNo=200121&speciesSn=175', level:'약함',
+      also:{ text:'46일 밟기 실험: 사람이 밟은 곳에서는 표면 활동이 줄고 행동 리듬이 흐트러짐', url:'https://doi.org/10.1016/j.ecolind.2021.108178', level:'방향' } }, factors:{
+    depth:{type:'target',target:0,tol:3,weight:2}, mdist:{type:'target',target:0,tol:5,weight:2} } },
 ];
 
 // 환경부 지정 멸종위기 야생생물 282종 전체 목록 (국립생태원 국가보호종 지정현황, 2025 기준) — n:국명, c:분류군, g:등급(I/II)
@@ -545,6 +583,7 @@ const TAXONOMY = {
   pitta:['팔색조과','Pittidae','팔색조속','Pitta'],
   flycatcher:['긴꼬리딱새과','Monarchidae','긴꼬리딱새속','Terpsiphone'],
   narrowmouth:['맹꽁이과','Microhylidae','맹꽁이속','Kaloula'],
+  goldfrog:['개구리과','Ranidae','개구리속','Pelophylax'],
   macrocephala:['잉어과','Cyprinidae','꾸구리속','Gobiobotia'],
   brevibarba:['잉어과','Cyprinidae','꾸구리속','Gobiobotia'],
   naktongensis:['잉어과','Cyprinidae','꾸구리속','Gobiobotia'],
@@ -565,10 +604,17 @@ const TAXONOMY = {
   kawamebari:['꺽지과','Sinipercidae','꺽지속','Coreoperca'],
   cottus:['둑중개과','Cottidae','둑중개속','Cottus'],
   lamprey:['칠성장어과','Petromyzontidae','칠성장어속','Lethenteron'],
+  phoxinus:['잉어과','Cyprinidae','연준모치속','Phoxinus'],
+  signifer:['잉어과','Cyprinidae','납자루속','Acheilognathus'],
+  lamprotula:['석패과','Unionidae','두드럭조개속','Aculamprotula'],
+  obscura:['동사리과','Odontobutidae','동사리속','Odontobutis'],
+  hangiongensis:['둑중개과','Cottidae','둑중개속','Cottus'],
   porpoise:['쇠돌고래과','Phocoenidae','상괭이속','Neophocaena'],
   turtle:['바다거북과','Cheloniidae','붉은바다거북속','Caretta'],
   dolphin:['참돌고래과','Delphinidae','큰돌고래속','Tursiops'],
   seal:['물범과','Phocidae','물범속','Phoca'],
+  clithon:['갈고둥과','Neritidae','기수갈고둥속','Clithon'],
+  fiddlercrab:['달랑게과','Ocypodidae','농게속','Austruca'],
 };
 
 // 서식지 탭 설정. 새 서식지를 추가하면 index.html의 탭·입력 칸도 함께 만든다.
