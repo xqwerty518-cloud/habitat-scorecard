@@ -4,8 +4,8 @@ import vm from 'node:vm';
 
 const read = f => fs.readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
 const ctx = vm.createContext({ localStorage: { getItem: () => null }, document: { getElementById: () => null, querySelectorAll: () => [] }, window: {} });
-vm.runInContext(read('data/species.js') + '\n' + read('core.js') + '\n;globalThis.api = { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf };', ctx);
-const { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf } = ctx.api;
+vm.runInContext(read('data/species.js') + '\n' + read('core.js') + '\n;globalThis.api = { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence };', ctx);
+const { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence } = ctx.api;
 
 const fail = [];
 const same = (what, got, want) => { if (String(got) !== String(want)) fail.push(`${what}: ${got} (기대 ${want})`); };
@@ -39,6 +39,17 @@ const advice = (name, change) => { const sp = by(name), v = best(sp, change), r 
 same('추천 수심', advice('꾸구리', { fdepth: 0 }), '수심이 생존 한계를 벗어났어요. 수심을 높이면 0점에서 100점까지 오를 수 있어요');
 same('추천 수온', advice('꾸구리', { fwtemp: 30 }), '수온이 생존 한계에 가까워요. 수온을 낮추면 67점에서 100점까지 오를 수 있어요');
 same('추천 두 변수', advice('열목어', { fdepth: 0, fwtemp: 30 }), '수심이 생존 한계를 벗어났어요. 수온이 생존 한계를 벗어났어요. 함께 바꾸면 0점에서 100점까지 오를 수 있어요');
+
+// 신뢰도
+const levels = {};
+ALL_SPECIES.forEach(sp => {
+  const c = confidence(sp).level;
+  levels[c] = (levels[c] || 0) + 1;
+  Object.entries(sp.factors).forEach(([k, d]) => { if (!['수치', '경향', '없음'].includes(d.basis)) fail.push(`${sp.name} ${k}: basis가 없음`); });
+  (sp.limits || []).forEach(l => { if (!['full', 'zero', '제안'].includes(l.basis)) fail.push(`${sp.name} ${l.key}: 한계의 basis가 없음`); });
+});
+same('신뢰도 높음/보통/낮음', [levels['높음'], levels['보통'], levels['낮음']], [16, 18, 18]);
+same('금개구리는 근거 변수가 2개라 보통', confidence(by('금개구리')).level, '보통');
 
 if (fail.length) { console.error('점수 시험 실패:\n- ' + fail.join('\n- ')); process.exit(1); }
 console.log(`점수 시험 통과: ${ALL_SPECIES.length}종`);

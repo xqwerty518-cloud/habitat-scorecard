@@ -17,7 +17,7 @@
 
 - `index.html` — 마크업만. 스크립트는 아래 순서로 로드되며 **순서가 중요하다** (전역 변수/함수를 공유하는 일반 `<script>`, 모듈 아님).
   1. `js/data/species.js` — 환경 변수 키/라벨/기본값, `LAND_SPECIES`, `FRESH_SPECIES`, `MARINE_SPECIES`, `HABITATS`(서식지별 키·기본값·종), `TAXONOMY`(과·속), `FULL_SPECIES_LIST`(282종), `SEASON_CURVES`
-  2. `js/core.js` — 상태 변수, 점수 계산(`factorScore`, `scoreSpecies`), 카드·비교·공존·전체 목록 렌더링
+  2. `js/core.js` — 상태 변수, 점수 계산(`factorScore`, `scoreSpecies`, 생존 한계 `limitGate`), 신뢰도(`confidence`), 카드·비교·공존·전체 목록 렌더링
   3. `js/twin-scene.js` — 트윈 배경: 지형·물·집·선박·쓰레기·먹이 (`twinGroundHeight`, `buildTwinScenery`)
   4. `js/twin-creatures.js` — 생물 모양 (`buildCreature`, `TWIN_FISH`)
   5. `js/twin-life.js` — 행동: 이동·충돌 피하기·숨쉬기·종별 몸짓(`TWIN_ACTS`)·따라가는 카메라

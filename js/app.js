@@ -10,7 +10,7 @@ function render(){
   else if(currentMode==='twin'){
     if(twin) updateTwin(inputs);
     const top = filteredSpecies().map(sp=>({ sp, total:scoreSpecies(sp, inputs).total })).sort((a,b)=>b.total-a.total)[0];
-    if(top) document.getElementById('summary-line').textContent = `최고 적합종: ${top.sp.name} (${top.total}점)`;
+    document.getElementById('summary-line').textContent = topLine(top);
   }
 }
 
@@ -107,25 +107,49 @@ function reportFilename(){
 function buildReportPdfBlob(){
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit:'pt', format:'a4' });
-  const marginX = 48;
+  const marginX = 48, scale = 2.5;
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
-  let y = 56;
+  let y = 56, g = null;
 
-  function ensureSpace(h){ if(y + h > pageH - 48){ doc.addPage(); y = 56; } }
-  function heading(text, size){
-    ensureSpace(size + 10);
-    doc.setFont('helvetica','bold'); doc.setFontSize(size); doc.setTextColor(45,55,42);
-    doc.text(text, marginX, y);
-    y += size + 8;
+  // jsPDF 기본 글꼴에는 한글이 없어 글자가 깨진다. 쪽마다 캔버스에 화면 글꼴로 그린 뒤 그림으로 넣는다
+  function startPage(){
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(pageW*scale); canvas.height = Math.round(pageH*scale);
+    g = canvas.getContext('2d');
+    g.scale(scale, scale);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, pageW, pageH);
+    y = 56;
   }
-  function body(text, size){
-    size = size || 10.5;
-    doc.setFont('helvetica','normal'); doc.setFontSize(size); doc.setTextColor(85,90,78);
-    const lines = doc.splitTextToSize(String(text), pageW - marginX*2);
-    lines.forEach(line=>{ ensureSpace(size+4); doc.text(line, marginX, y); y += size+4; });
+  function endPage(){ doc.addImage(g.canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageW, pageH); }
+  function ensureSpace(h){ if(y + h > pageH - 48){ endPage(); doc.addPage(); startPage(); } }
+  // 띄어쓰기에서 줄을 바꾸고, 한 낱말이 한 줄보다 길면 글자 단위로 자른다
+  function wrap(text, maxW){
+    const lines = [];
+    let line = '';
+    text.split(/(?<= )/).forEach(word=>{
+      if(line && g.measureText((line + word).trimEnd()).width > maxW){ lines.push(line); line = ''; }
+      [...word].forEach(ch=>{
+        if(line && g.measureText(line + ch).width > maxW && ch !== ' '){ lines.push(line); line = ''; }
+        line += ch;
+      });
+    });
+    return lines.concat(line);
   }
-  function ruleLine(){ ensureSpace(10); doc.setDrawColor(200,198,180); doc.line(marginX, y, pageW-marginX, y); y += 14; }
+  function write(text, size, bold, color, gap){
+    const style = ()=>{ g.font = `${bold ? 700 : 400} ${size}px 'Noto Sans KR', sans-serif`; g.fillStyle = color; };
+    style();
+    wrap(String(text), pageW - marginX*2).forEach(line=>{
+      ensureSpace(size + gap);
+      style();
+      g.fillText(line.trimEnd(), marginX, y);
+      y += size + gap;
+    });
+  }
+  function heading(text, size){ write(text, size, true, '#2D372A', 8); }
+  function body(text, size){ write(text, size || 10.5, false, '#555A4E', 5); }
+  function ruleLine(){ ensureSpace(10); g.strokeStyle = '#C8C6B4'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(marginX, y); g.lineTo(pageW - marginX, y); g.stroke(); y += 16; }
+  startPage();
 
   const inputs = readInputs();
 
@@ -145,7 +169,7 @@ function buildReportPdfBlob(){
     const results = filteredSpecies().map(sp=>({ sp, ...scoreSpecies(sp, inputs) })).sort((a,b)=>b.total-a.total);
     results.forEach((r,i)=>{
       const v = verdict(r.total);
-      body(`${i+1}. ${r.sp.name} (${r.sp.latin}, ${taxOf(r.sp).family} ${taxOf(r.sp).genus}) — ${r.total}점, ${v.text}`, 10.5);
+      body(`${i+1}. ${r.sp.name} (${r.sp.latin}, ${taxOf(r.sp).family} ${taxOf(r.sp).genus}) — ${r.total}점, ${v.text}, 신뢰도 ${confidence(r.sp).level}`, 10.5);
     });
     if(currentMode === 'twin'){ y += 4; body('(디지털 트윈 탭의 3D 시각화는 PDF에 포함되지 않습니다.)', 9); }
   } else if(currentMode === 'compare'){
@@ -156,7 +180,7 @@ function buildReportPdfBlob(){
     } else {
       filteredSpecies().forEach(sp=>{
         const line = sites.map(s=>`${s.name} ${scoreSpecies(sp, s.inputs).total}점`).join('   ·   ');
-        body(`${sp.name}: ${line}`, 10);
+        body(`${sp.name} (신뢰도 ${confidence(sp).level}): ${line}`, 10);
       });
     }
   } else if(currentMode === 'directory'){
@@ -180,14 +204,15 @@ function buildReportPdfBlob(){
     const spB = species.find(s=>s.id===selB) || species[1] || species[0];
     const rA = scoreSpecies(spA, inputs), rB = scoreSpecies(spB, inputs);
     const coexistScore = Math.round(Math.min(rA.total,rB.total)*0.6 + (rA.total+rB.total)/2*0.4);
-    body(`${spA.name} ${rA.total}점   ×   ${spB.name} ${rB.total}점`, 11);
-    body(`동시 서식 적합도: ${coexistScore}점 (${verdict(coexistScore).text})`, 11);
+    body(`${spA.name} ${rA.total}점 (신뢰도 ${confidence(spA).level})   ×   ${spB.name} ${rB.total}점 (신뢰도 ${confidence(spB).level})`, 11);
+    body(`동시 서식 적합도: ${coexistScore}점 (${verdict(coexistScore).text}, 신뢰도 ${lowerConfidence(spA, spB)})`, 11);
   }
 
   y += 10;
   ruleLine();
   body('점수는 각 종의 일반적인 서식 조건 문헌값을 단순화한 시연용 모델의 참고값이며, 실제 보전 의사결정에는 현장 검증과 전문가 자문이 필요합니다.', 8.5);
 
+  endPage();
   return doc.output('blob');
 }
 

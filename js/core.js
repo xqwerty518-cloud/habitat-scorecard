@@ -63,20 +63,57 @@ function taxOf(sp){
   const t = TAXONOMY[sp.id] || ['미분류','','미분류',''];
   return { family:t[0], familyLatin:t[1], genus:t[2], genusLatin:t[3] };
 }
+
+// ---- 신뢰도 ----
+// 점수에 쓴 값 중 자료로 뒷받침되는 비율(가중치 반영). 0.6과 0.3, 경향을 절반으로 세는 규칙은 이 사이트가 정한 값.
+const BASIS_VALUE = { '수치':1, '경향':0.5, '없음':0 };
+const CONFIDENCE_ORDER = ['낮음','보통','높음'];
+function confidence(sp){
+  const defs = Object.values(sp.factors);
+  let w = 0, s = 0;
+  defs.forEach(d=>{ const x = d.weight || 1; w += x; s += x * (BASIS_VALUE[d.basis] || 0); });
+  const ratio = s / w;
+  const backed = defs.filter(d=>BASIS_VALUE[d.basis]).length;
+  let level = ratio >= 0.6 ? '높음' : ratio >= 0.3 ? '보통' : '낮음';
+  if(backed <= 2 && level === '높음') level = '보통'; // 근거 변수가 2개 이하면 '높음'을 주지 않는다
+  return { level, ratio, backed, used: defs.length };
+}
+function lowerConfidence(a, b){
+  return CONFIDENCE_ORDER[Math.min(CONFIDENCE_ORDER.indexOf(confidence(a).level), CONFIDENCE_ORDER.indexOf(confidence(b).level))];
+}
+let trustedOnly = false; // true면 신뢰도 보통 이상인 종만 보여준다 (공존 분석은 제외)
+function passesTrust(sp){ return !trustedOnly || confidence(sp).level !== '낮음'; }
+function setTrustedOnly(on){
+  trustedOnly = on;
+  const btn = document.getElementById('trust-filter');
+  btn.classList.toggle('active', on);
+  btn.setAttribute('aria-pressed', String(on));
+}
+function toggleTrust(){
+  setTrustedOnly(!trustedOnly);
+  setTaxFilter(filteredSpecies().length ? taxFilter : {}); // 고른 과·속·종이 모두 걸러지면 분류를 푼다
+  render();
+}
+function topLine(top){
+  if(!top) return '조건에 맞는 종이 없어요';
+  return top.total === 0 ? '이 조건에 맞는 종이 없어요' : `최고 적합종: ${top.sp.name} (${top.total}점 · 신뢰도 ${confidence(top.sp).level})`;
+}
 function matchesTax(sp){
   const t = taxOf(sp);
   return (!taxFilter.family || t.family===taxFilter.family)
     && (!taxFilter.genus || t.genus===taxFilter.genus)
-    && (!taxFilter.species || sp.id===taxFilter.species);
+    && (!taxFilter.species || sp.id===taxFilter.species)
+    && passesTrust(sp);
 }
 function filteredSpecies(){ return activeSpecies().filter(matchesTax); }
 function setTaxFilter(f){
   taxFilter = { family:f.family||'', genus:f.genus||'', species:f.species||'' };
+  if(trustedOnly && !filteredSpecies().length) setTrustedOnly(false); // 다른 곳에서 신뢰도 낮은 종을 바로 열었을 때
   renderTaxBar();
 }
 // 상위 분류를 고르면 하위 목록이 그 안의 것만 남는다. 괄호 안은 종 수.
 function renderTaxBar(){
-  const all = activeSpecies();
+  const all = activeSpecies().filter(passesTrust);
   const byFamily = all.filter(sp=>!taxFilter.family || taxOf(sp).family===taxFilter.family);
   const byGenus = byFamily.filter(sp=>!taxFilter.genus || taxOf(sp).genus===taxFilter.genus);
   const fill = (id, allLabel, list, key, latinKey, value)=>{
@@ -317,8 +354,24 @@ const cardRefs = {};
 let lastScores = {};
 
 // 근거 한 줄 + 링크. also가 있으면 뒷받침하는 두 번째 근거를 이어 붙인다
+// 출처 자체의 성격. 점수의 신뢰도와는 다른 표시라 이름을 달리한다
+const SRC_LEVELS = { '수치':'수치 자료', '방향':'경향 자료', '약함':'서술 자료' };
+const LIMIT_BASIS = { 'full':'감점 시작값만 논문', 'zero':'0점 값만 논문', '제안':'제안값' };
+const LIMIT_UNIT = { fwtemp:'°C', fdepth:'cm' };
+function limitsHtml(sp){
+  return sp.limits.map(l=>{
+    const u = LIMIT_UNIT[l.key] || '', low = l.full > l.zero, ref = l.key === 'fwtemp' && l.basis === 'full' ? SCALE_ANCHORS.fwtemp.refs[0] : null;
+    return `${LABELS[l.key]} ${l.full}${u}${low ? '보다 낮으면' : '보다 높으면'} 감점, ${l.zero}${u}${l.zero === 0 ? '이면' : low ? ' 이하면' : ' 이상이면'} 0점${ref ? ` <a href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer">출처</a>` : ''} <span class="src-level">${LIMIT_BASIS[l.basis]}</span>`;
+  }).join('<br>');
+}
+function basisHtml(sp){
+  return [['수치','수치 있음'],['경향','경향만 있음'],['없음','근거 자료 없음']].map(([b, label])=>{
+    const names = Object.keys(sp.factors).filter(k=>sp.factors[k].basis === b).map(k=>LABELS[k]);
+    return names.length ? `${names.join(', ')}: ${label}` : '';
+  }).filter(Boolean).join('<br>');
+}
 function srcHtml(src){
-  const one = s=>`${escapeHtml(s.text)} <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">출처</a>${s.level ? ` <span class="src-level">${escapeHtml(s.level)}</span>` : ''}`;
+  const one = s=>`${escapeHtml(s.text)} <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">출처</a>${s.level ? ` <span class="src-level">${escapeHtml(SRC_LEVELS[s.level])}</span>` : ''}`;
   return one(src) + (src.also ? '<br>' + one(src.also) : '');
 }
 function buildCard(sp){
@@ -327,9 +380,9 @@ function buildCard(sp){
   card.dataset.id = sp.id;
 
   const keys = Object.keys(sp.factors);
-  const tax = taxOf(sp);
+  const tax = taxOf(sp), conf = confidence(sp);
   const breakdown = keys.map(f =>
-    `<div class="factor"><div class="factor-track"><div class="factor-fill" data-f="${f}" style="height:0%"></div></div><div class="factor-label">${LABELS[f]}</div></div>`
+    `<div class="factor${sp.factors[f].basis === '없음' ? ' no-basis' : ''}"><div class="factor-track"><div class="factor-fill" data-f="${f}" style="height:0%"></div></div><div class="factor-label">${LABELS[f]}</div></div>`
   ).join('');
 
   card.innerHTML = `
@@ -338,6 +391,7 @@ function buildCard(sp){
       <div class="card-score"><span class="score-num">0</span><span class="score-max">점</span><div class="verdict">–</div></div>
     </div>
     <div class="score-bar"><div class="score-bar-fill" style="width:0%"></div></div>
+    <div class="card-conf"><strong>신뢰도 ${conf.level}</strong> · 근거 있는 변수 ${conf.backed}/${conf.used}</div>
     <div class="breakdown">${breakdown}</div>
     <div class="recommend"></div>
     <details class="card-more"><summary>자세히 보기</summary>
@@ -346,7 +400,8 @@ function buildCard(sp){
         <div><dt>분류</dt><dd>${escapeHtml(tax.family)} · ${escapeHtml(tax.genus)}</dd></div>
         ${sp.status ? `<div><dt>등급</dt><dd>${escapeHtml(sp.status)}</dd></div>` : ''}
         ${sp.src ? `<div><dt>자료</dt><dd class="src-text">${srcHtml(sp.src)}</dd></div>` : ''}
-        ${NO_SOURCE[sp.id] ? `<div><dt>참고</dt><dd>${NO_SOURCE[sp.id].map(k=>LABELS[k]).join(', ')} 값은 근거 자료 없음</dd></div>` : ''}
+        <div><dt>근거</dt><dd>${basisHtml(sp)}</dd></div>
+        ${sp.limits ? `<div><dt>한계</dt><dd class="src-text">${limitsHtml(sp)}</dd></div>` : ''}
       </dl>
       <div class="sens-title">점수에 영향이 큰 변수</div>
       <div class="sens-list"></div>
@@ -428,7 +483,7 @@ function renderCalc(inputs){
   });
 
   const top = results[0];
-  document.getElementById('summary-line').textContent = `최고 적합종: ${top.sp.name} (${top.total}점)`;
+  document.getElementById('summary-line').textContent = topLine(top);
 
   const firstRects = {};
   Object.values(cardRefs).forEach(ref=>{ firstRects[ref.el.dataset.id] = ref.el.getBoundingClientRect(); });
@@ -500,7 +555,7 @@ function renderCompare(){
   });
   html += '</tr></thead><tbody>';
   species.forEach(sp=>{
-    html += `<tr><td class="sp-cell">${escapeHtml(sp.name)}</td>`;
+    html += `<tr><td class="sp-cell">${escapeHtml(sp.name)}<span class="conf-tag">신뢰도 ${confidence(sp).level}</span></td>`;
     sites.forEach(s=>{
       const sc = scoreSpecies(sp, s.inputs).total;
       const v = verdict(sc);
@@ -541,14 +596,15 @@ function renderCoexist(inputs){
   document.getElementById('coexist-result').innerHTML = `
     <div class="coexist-card">
       <div class="coexist-pair">
-        <div class="coexist-sp"><span class="tag-name">${escapeHtml(spA.name)}</span><div class="score-num" style="color:${barColor(rA.total)}">${rA.total}</div></div>
+        <div class="coexist-sp"><span class="tag-name">${escapeHtml(spA.name)}</span><div class="score-num" style="color:${barColor(rA.total)}">${rA.total}</div><span class="conf-tag">신뢰도 ${confidence(spA).level}</span></div>
         <div class="coexist-x">×</div>
-        <div class="coexist-sp"><span class="tag-name">${escapeHtml(spB.name)}</span><div class="score-num" style="color:${barColor(rB.total)}">${rB.total}</div></div>
+        <div class="coexist-sp"><span class="tag-name">${escapeHtml(spB.name)}</span><div class="score-num" style="color:${barColor(rB.total)}">${rB.total}</div><span class="conf-tag">신뢰도 ${confidence(spB).level}</span></div>
       </div>
       <div class="coexist-combined">
         <div class="combined-label">동시 서식 적합도</div>
         <div class="combined-num" style="color:${v.color}">${coexistScore}</div>
-        <div class="combined-verdict">${v.text}</div>
+        <div class="combined-verdict">${v.text} · 신뢰도 ${lowerConfidence(spA, spB)}</div>
+        ${[[spA,rA],[spB,rB]].filter(([,r])=>r.limitedBy).map(([sp,r])=>`<div class="combined-limit">${escapeHtml(sp.name)}: ${limitText(r.limitedBy, inputs)}</div>`).join('')}
       </div>
       <div class="conflict-title">조건 격차가 가장 큰 요소</div>
       ${conflicts.map(c=>`<div class="conflict-row"><span>${LABELS[c.key]}</span><span>${escapeHtml(spA.name)} ${Math.round(rA.perFactor[c.key]*100)}점 · ${escapeHtml(spB.name)} ${Math.round(rB.perFactor[c.key]*100)}점</span></div>`).join('')}
