@@ -161,15 +161,7 @@ function buildReportPdfBlob(){
     }
   } else if(currentMode === 'directory'){
     heading('전체 종 목록 (필터링된 결과)', 12);
-    const q = document.getElementById('dir-search').value.trim();
-    const clsF = document.getElementById('dir-class').value;
-    const gradeF = document.getElementById('dir-grade').value;
-    const rows = FULL_SPECIES_LIST.filter(r=>{
-      if(q && !r.n.includes(q)) return false;
-      if(clsF!=='all' && r.c!==clsF) return false;
-      if(gradeF!=='all' && r.g!==gradeF) return false;
-      return true;
-    });
+    const rows = directoryRows();
     rows.forEach(r=>{ body(`${r.n} — ${r.c}, ${r.g}급${MODELED_MAP[r.n] ? ' (적합도 계산 가능)' : ''}`, 9.5); });
   } else {
     heading('공존 분석', 12);

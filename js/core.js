@@ -15,30 +15,37 @@ function initDirectory(){
   const classes = [...new Set(FULL_SPECIES_LIST.map(r=>r.c))];
   const sel = document.getElementById('dir-class');
   sel.innerHTML = '<option value="all">전체 분류군</option>' + classes.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-  ['dir-search','dir-class','dir-grade'].forEach(id=>{
+  document.getElementById('dir-guild').innerHTML = '<option value="all">전체 먹이 유형</option>' + Object.keys(PREY_GUILDS).sort((a,b)=>a.localeCompare(b,'ko')).map(g=>`<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('') + '<option value="none">식물·해조류·버섯</option>';
+  ['dir-search','dir-class','dir-grade','dir-guild'].forEach(id=>{
     document.getElementById(id).addEventListener('input', renderDirectory);
     document.getElementById(id).addEventListener('change', renderDirectory);
   });
   renderDirectory();
 }
 
-function renderDirectory(){
+// 화면의 목록과 PDF가 같은 조건을 쓴다
+function directoryRows(){
   const q = document.getElementById('dir-search').value.trim();
   const cls = document.getElementById('dir-class').value;
   const grade = document.getElementById('dir-grade').value;
-  const rows = FULL_SPECIES_LIST.filter(r=>{
+  const guild = document.getElementById('dir-guild').value;
+  return FULL_SPECIES_LIST.filter(r=>{
     if(q && !r.n.includes(q)) return false;
     if(cls!=='all' && r.c!==cls) return false;
     if(grade!=='all' && r.g!==grade) return false;
+    if(guild!=='all' && (PREY_BY_NAME[r.n].guild || 'none')!==guild) return false;
     return true;
   });
+}
+function renderDirectory(){
+  const rows = directoryRows();
   document.getElementById('dir-summary').textContent = `${rows.length}종 표시 중 (전체 ${FULL_SPECIES_LIST.length}종 · 이 중 ${MODELED_COUNT}종은 적합도 계산 가능)`;
   document.getElementById('dir-tbody').innerHTML = rows.length ? rows.map(r=>{
     const modeled = MODELED_MAP[r.n];
     const link = modeled
       ? `<button class="dir-link" data-id="${escapeHtml(modeled.id)}">적합도 보기 →</button>`
       : `<span class="dir-none">–</span>`;
-    return `<tr><td class="sp-cell">${escapeHtml(r.n)}</td><td>${escapeHtml(r.c)}</td><td><span class="grade-badge grade-${escapeHtml(r.g)}">${escapeHtml(r.g)}급</span></td><td>${link}</td></tr>`;
+    return `<tr><td class="sp-cell">${escapeHtml(r.n)}${preyDetailsHtml(r.n)}</td><td>${escapeHtml(r.c)}</td><td><span class="grade-badge grade-${escapeHtml(r.g)}">${escapeHtml(r.g)}급</span></td><td>${link}</td></tr>`;
   }).join('') : `<tr><td colspan="4" style="text-align:center;color:var(--ink-soft);">검색 결과가 없습니다.</td></tr>`;
 }
 
@@ -281,6 +288,26 @@ function srcHtml(src){
   const one = s=>`${escapeHtml(s.text)} <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">출처</a>${s.level ? ` <span class="src-level">${escapeHtml(s.level)}</span>` : ''}`;
   return one(src) + (src.also ? '<br>' + one(src.also) : '');
 }
+// ---- 먹이원 (데이터: PREY_BY_NAME, PREY_GUILDS) ----
+const PREY_LEVELS = ['일반 지식','국내 논문','해외 논문 · 국내 먹이와 다를 수 있음','간접 자료 · 근연종이거나 먹이 종류가 없는 논문','추정 · 먹이 논문을 찾지 못함'];
+function hasPreyFactor(sp){ return 'food' in sp.factors || 'mfood' in sp.factors; }
+function preyLabel(name){
+  const p = PREY_BY_NAME[name];
+  return p.level ? `먹이원: ${p.guild}${p.level === 4 ? ' (추정)' : ''}` : '양분을 얻는 방식';
+}
+function preyInfoHtml(name){
+  const p = PREY_BY_NAME[name], r = p.ref, sp = MODELED_MAP[name];
+  return [
+    `${escapeHtml(p.note)} <span class="src-level">${PREY_LEVELS[p.level]}</span>`,
+    r && `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a> (${r.year}, ${escapeHtml(r.region)})`,
+    p.level && `풍부도 지표: ${escapeHtml(PREY_GUILDS[p.guild].metric)} <span class="src-level">자체 기준</span>`,
+    sp && !hasPreyFactor(sp) && '먹이원은 이 종의 점수에 반영되지 않습니다.',
+  ].filter(Boolean).map(t=>`<div>${t}</div>`).join('');
+}
+function preyDetailsHtml(name){
+  return `<details class="dir-prey"><summary>${escapeHtml(preyLabel(name))}</summary>${preyInfoHtml(name)}</details>`;
+}
+
 function buildCard(sp){
   const card = document.createElement('div');
   card.className = 'card';
@@ -299,12 +326,14 @@ function buildCard(sp){
     </div>
     <div class="score-bar"><div class="score-bar-fill" style="width:0%"></div></div>
     <div class="breakdown">${breakdown}</div>
+    <div class="prey-line">${escapeHtml(preyLabel(sp.name))}</div>
     <div class="recommend"></div>
     <details class="card-more"><summary>자세히 보기</summary>
       <dl class="card-facts">
         <div><dt>순위</dt><dd class="rank"></dd></div>
         <div><dt>분류</dt><dd>${escapeHtml(tax.family)} · ${escapeHtml(tax.genus)}</dd></div>
         ${sp.status ? `<div><dt>등급</dt><dd>${escapeHtml(sp.status)}</dd></div>` : ''}
+        <div><dt>먹이</dt><dd class="src-text prey-info">${preyInfoHtml(sp.name)}</dd></div>
         ${sp.src ? `<div><dt>자료</dt><dd class="src-text">${srcHtml(sp.src)}</dd></div>` : ''}
         ${NO_SOURCE[sp.id] ? `<div><dt>참고</dt><dd>${NO_SOURCE[sp.id].map(k=>LABELS[k]).join(', ')} 값은 근거 자료 없음</dd></div>` : ''}
       </dl>

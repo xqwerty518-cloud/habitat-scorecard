@@ -125,7 +125,8 @@
           <input type="range" id="veg" min="0" max="10" value="5" step="1" aria-label="식생 밀도">
           <div class="field-hint">0 = 개활지 · 10 = 울창한 숲</div></div>
         <div class="field"><div class="field-top"><label class="field-label" for="food">먹이원 풍부도</label><span class="field-value" id="v-food">5</span></div>
-          <input type="range" id="food" min="0" max="10" value="5" step="1" aria-label="먹이원 풍부도"></div>
+          <input type="range" id="food" min="0" max="10" value="5" step="1" aria-label="먹이원 풍부도">
+          <div class="field-hint">종마다 먹이가 달라요. 0 = 그 종의 먹이가 거의 없음 · 10 = 매우 풍부</div></div>
         <div class="field"><div class="field-top"><label class="field-label" for="dist">인간 교란 지수</label><span class="field-value" id="v-dist">4</span></div>
           <input type="range" id="dist" min="0" max="10" value="4" step="1" aria-label="인간 교란 지수">
           <div class="field-hint">0 = 인적 없음 · 10 = 도로·시설 인접</div></div>
@@ -168,7 +169,8 @@
           <input type="range" id="turb" min="0" max="10" value="5" step="1" aria-label="탁도">
           <div class="field-hint">0 = 맑음 · 10 = 매우 탁함</div></div>
         <div class="field"><div class="field-top"><label class="field-label" for="mfood">먹이원 풍부도</label><span class="field-value" id="v-mfood">5</span></div>
-          <input type="range" id="mfood" min="0" max="10" value="5" step="1" aria-label="먹이원 풍부도"></div>
+          <input type="range" id="mfood" min="0" max="10" value="5" step="1" aria-label="먹이원 풍부도">
+          <div class="field-hint">종마다 먹이가 달라요. 0 = 그 종의 먹이가 거의 없음 · 10 = 매우 풍부</div></div>
         <div class="field"><div class="field-top"><label class="field-label" for="mdist">인간 교란 지수</label><span class="field-value" id="v-mdist">4</span></div>
           <input type="range" id="mdist" min="0" max="10" value="4" step="1" aria-label="인간 교란 지수">
           <div class="field-hint">0 = 선박·어업 없음 · 10 = 항로·어장 인접</div></div>
@@ -269,6 +271,7 @@
             <option value="I">I급</option>
             <option value="II">II급</option>
           </select>
+          <select id="dir-guild" aria-label="먹이 유형 선택"></select>
         </div>
         <p class="directory-summary" id="dir-summary"></p>
         <div class="directory-table-wrap">
@@ -431,6 +434,7 @@
 <div class="toast-container" id="toast-container"></div>
 
 <script src="js/data/species.js"></script>
+<script src="js/data/prey.js"></script>
 <script src="js/core.js"></script>
 <script src="js/twin-scene.js"></script>
 <script src="js/twin-creatures.js"></script>

@@ -287,6 +287,11 @@
   .factor-fill{width:100%;border-radius:2px 2px 0 0;transition:height .4s ease, background-color .4s ease;}
   .factor-label{font-size:11px;color:var(--ink-soft);letter-spacing:-0.03em;white-space:nowrap;}
 
+  .prey-line{font-size:13px;margin-top:14px;}
+  .prey-line + .recommend{margin-top:4px;}
+  .prey-info{display:grid;gap:5px;}
+  .prey-info .src-level,.dir-prey .src-level{white-space:normal;}
+  .prey-info a,.dir-prey a{overflow-wrap:anywhere;}
   .recommend{font-size:13px;color:var(--ink-soft);margin-top:14px;line-height:1.5;}
   .card-more{margin-top:12px;font-size:13px;}
   .card-more summary{cursor:pointer;color:var(--sage-deep);font-weight:500;padding:4px 0;}
@@ -390,6 +395,10 @@
   .grade-badge{font-size:10.5px;padding:2px 8px;border-radius:10px;font-weight:600;}
   .grade-badge.grade-I{background:rgba(156,75,61,.15);color:var(--rust);}
   .grade-badge.grade-II{background:rgba(180,117,58,.15);color:var(--amber);}
+  .dir-prey{font-family:'Noto Sans KR',sans-serif;font-weight:400;font-size:12.5px;line-height:1.6;white-space:normal;margin-top:2px;}
+  .dir-prey summary{cursor:pointer;color:var(--ink-soft);}
+  .dir-prey div{margin-top:5px;}
+  .dir-prey a{color:var(--sage-deep);}
   .dir-link{background:none;border:1px solid var(--sage);color:var(--sage-deep);font-size:11.5px;padding:5px 10px;border-radius:4px;cursor:pointer;}
   .dir-link:hover{background:var(--sage-deep);color:var(--paper);}
   .dir-none{color:var(--ink-soft);font-size:12px;}

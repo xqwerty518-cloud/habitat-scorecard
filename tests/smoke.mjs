@@ -83,6 +83,9 @@ const unmatched = await first.evaluate(() => {
 check(unmatched.length === 0, `전체 종 목록에 없는 이름: ${unmatched.join(', ')}`);
 const ids = await first.evaluate(() => ALL_SPECIES.map(sp => sp.id));
 check(new Set(ids).size === ids.length, '종 id가 중복됨');
+// 먹이원: 계산 가능한 종과 전체 목록이 모두 자료와 짝이 맞아야 함
+const noPrey = await first.evaluate(() => [...ALL_SPECIES, ...FULL_SPECIES_LIST].map(r => r.name || r.n).filter(n => !PREY_BY_NAME[n] || (PREY_BY_NAME[n].level && !PREY_GUILDS[PREY_BY_NAME[n].guild])));
+check(noPrey.length === 0, `먹이원 자료가 없는 종: ${noPrey.join(', ')}`);
 
 // 화면의 종 수 표기가 실제 데이터와 맞는지
 const total = landExpected + freshExpected + marineExpected;
@@ -115,6 +118,18 @@ async function testModes(habitat) {
 
     // 이벤트 위임 버튼: 전체 종 목록 "적합도 보기", 디지털 트윈 분류 칩
     await page.click('#mode-directory');
+    await page.selectOption('#dir-guild', '어류·양서류');
+    check(await page.evaluate(() => { const n = document.querySelectorAll('#dir-tbody tr').length; return n > 0 && n === FULL_SPECIES_LIST.filter(r => PREY_BY_NAME[r.n].guild === '어류·양서류').length; }), '먹이 유형 필터 결과가 틀림');
+    await page.click('#dir-tbody .dir-prey summary');
+    await page.waitForTimeout(100);
+    await page.$eval('#dir-search', e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.screenshot({ path: path.join(SHOTS, 'directory-prey.png') });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.$eval('#dir-search', e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-directory-prey.png') });
+    check(await page.evaluate(() => { const w = document.querySelector('.directory-table-wrap'); return document.documentElement.scrollWidth <= window.innerWidth + 1 && w.scrollWidth <= w.clientWidth + 1; }), '모바일 폭 종 목록에서 가로 스크롤이 생김');
+    await page.setViewportSize({ width: 1300, height: 900 });
+    await page.selectOption('#dir-guild', 'all');
     await page.click('#dir-tbody .dir-link');
     await page.waitForTimeout(300);
     check(await page.$eval('#mode-calc', el => el.classList.contains('active')), '"적합도 보기" 클릭 후 계산기로 이동하지 않음');

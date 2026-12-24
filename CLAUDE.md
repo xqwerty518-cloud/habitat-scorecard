@@ -17,13 +17,14 @@
 
 - `index.html` — 마크업만. 스크립트는 아래 순서로 로드되며 **순서가 중요하다** (전역 변수/함수를 공유하는 일반 `<script>`, 모듈 아님).
   1. `js/data/species.js` — 환경 변수 키/라벨/기본값, `LAND_SPECIES`, `FRESH_SPECIES`, `MARINE_SPECIES`, `HABITATS`(서식지별 키·기본값·종), `TAXONOMY`(과·속), `FULL_SPECIES_LIST`(282종), `SEASON_CURVES`
-  2. `js/core.js` — 상태 변수, 점수 계산(`factorScore`, `scoreSpecies`), 카드·비교·공존·전체 목록 렌더링
-  3. `js/twin-scene.js` — 트윈 배경: 지형·물·집·선박·쓰레기·먹이 (`twinGroundHeight`, `buildTwinScenery`)
-  4. `js/twin-creatures.js` — 생물 모양 (`buildCreature`, `TWIN_FISH`)
-  5. `js/twin-life.js` — 행동: 이동·충돌 피하기·숨쉬기·종별 몸짓(`TWIN_ACTS`)·따라가는 카메라
-  6. `js/twin.js` — 장면·동작 (`TWIN_MOTION`, `initTwin`, `updateTwin`)
-  7. `js/site.js` — 사이트 틀: 상단 메뉴, 첫 화면 영상(`initHero`), 연구 사례(`SEOM_STUDY`, `CASE_STUDIES`), 자료 출처 목록 (`initSite`, `updateSeomLive`)
-  8. `js/app.js` — `render()` 디스패처, 테마, 공유 링크, PDF, 지점 저장, **맨 아래 초기화 코드**
+  2. `js/data/prey.js` — 종별 먹이원 `PREY_BY_NAME`(국명이 키), 먹이 유형 `PREY_GUILDS`. 전체 목록에 종을 더하면 여기에도 넣는다
+  3. `js/core.js` — 상태 변수, 점수 계산(`factorScore`, `scoreSpecies`), 카드·비교·공존·전체 목록 렌더링
+  4. `js/twin-scene.js` — 트윈 배경: 지형·물·집·선박·쓰레기·먹이 (`twinGroundHeight`, `buildTwinScenery`)
+  5. `js/twin-creatures.js` — 생물 모양 (`buildCreature`, `TWIN_FISH`)
+  6. `js/twin-life.js` — 행동: 이동·충돌 피하기·숨쉬기·종별 몸짓(`TWIN_ACTS`)·따라가는 카메라
+  7. `js/twin.js` — 장면·동작 (`TWIN_MOTION`, `initTwin`, `updateTwin`)
+  8. `js/site.js` — 사이트 틀: 상단 메뉴, 첫 화면 영상(`initHero`), 연구 사례(`SEOM_STUDY`, `CASE_STUDIES`), 자료 출처 목록 (`initSite`, `updateSeomLive`)
+  9. `js/app.js` — `render()` 디스패처, 테마, 공유 링크, PDF, 지점 저장, **맨 아래 초기화 코드**
 - `css/style.css` — 모든 스타일. 색은 `:root` CSS 변수 토큰으로만.
 - `img/` — 대표 이미지(디지털 트윈 화면을 찍은 것), 첫 화면 영상 `hero-*`(트윈 녹화, 영상마다 webm·mp4·첫 장면 webp. 생물 모양을 바꿔도 자동으로 바뀌지 않음), 파비콘, 공유용 `og.jpg`. `404.html`, `robots.txt`, `sitemap.xml`은 루트.
 - 외부 라이브러리: three.js r128, jsPDF 2.5.1 (cdnjs). 버전 올리지 말 것 (r128 API 기준으로 작성됨).
