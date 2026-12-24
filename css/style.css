@@ -135,7 +135,6 @@
 
   .method-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;}
   .method-grid > *{grid-column:span 2;}
-  .method-grid > :nth-child(n+4){grid-column:span 3;}
   .curve{width:100%;max-width:320px;height:auto;display:block;}
   .curve text{font-size:11px;fill:var(--ink-soft);font-family:'Noto Sans KR',sans-serif;}
   .curve-axis{stroke:var(--line);fill:none;} .curve-line{stroke:var(--sage-deep);stroke-width:2;fill:none;stroke-linejoin:round;} .curve-area{fill:var(--track);}
@@ -169,7 +168,7 @@
     .hero,.section{padding:36px 0;}
     .case-tabs{display:grid;grid-template-columns:1fr 1fr;}
     .hero-grid,.method-grid,.seom-grid{grid-template-columns:minmax(0,1fr);}
-    .method-grid > *,.method-grid > :nth-child(n+4){grid-column:auto;}
+    .method-grid > *{grid-column:auto;}
     .hero-grid{gap:26px;}
     .timeline{grid-template-columns:repeat(2,minmax(0,1fr));}
   }

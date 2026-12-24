@@ -439,7 +439,7 @@ function buildCard(sp){
         <div><dt>먹이</dt><dd class="src-text prey-info">${preyInfoHtml(sp.name)}</dd></div>
         ${sp.src ? `<div><dt>자료</dt><dd class="src-text">${srcHtml(sp.src)}</dd></div>` : ''}
         <div><dt>근거</dt><dd>${basisHtml(sp)}</dd></div>
-        ${conf.why ? `<div><dt>신뢰도</dt><dd class="conf-why">${escapeHtml(conf.why)}. 그래서 근거가 많아도 ${conf.level}으로 둡니다.</dd></div>` : ''}
+        ${conf.why ? `<div><dt>참고</dt><dd class="conf-why">${escapeHtml(conf.why)}. 그래서 근거가 많아도 ${conf.level}으로 둡니다.</dd></div>` : ''}
         ${sp.limits ? `<div><dt>한계</dt><dd class="src-text">${limitsHtml(sp)}</dd></div>` : ''}
       </dl>
       <div class="sens-title">점수에 영향이 큰 변수</div>
