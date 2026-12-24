@@ -22,7 +22,7 @@ const MARINE_DEFAULTS = {wtemp:15,sal:30,depth:4,oxy:6.5,turb:5,mfood:5,mdist:4}
 // basis: 'full' = 감점 시작값만 논문, 'zero' = 0점 값만 논문, '제안' = 둘 다 이 사이트가 정한 값.
 // 수온의 논문 값은 SCALE_ANCHORS.fwtemp의 내성 상한 연구에서 옮겼고, 0점은 그보다 3℃ 위로 둔 제안값이다.
 // softLo: 범위 아래쪽에서만 쓰는 감점 폭. 담수 수심이 0cm면 이 변수가 0점이 되게 한다.
-// paddy(반경 5km 안의 논 비율, %): 황새에만 넣었다. 13~38%는 옛 둥지 10곳의 농경지 면적(1,056~3,002ha)을 반경 5km 원 넓이(7,854ha)로 나눈 값.
+// paddy(반경 5km 안의 논 비율, %): 황새와 두루미에만 넣었다. 황새 13~38%는 옛 둥지 10곳의 농경지 면적(1,056~3,002ha)을 반경 5km 원 넓이(7,854ha)로 나눈 값.
 // 가중치 1.5, softLo 13(논이 없으면 0점), softness 60, 기본값 20은 제안값. 저어새·맹꽁이·삵은 논 선호 근거가 부족하거나 엇갈려 넣지 않는다.
 // terrain(필요한 지형): 카드에 문구로만 보여주고 점수에는 넣지 않는다.
 // slope(경사, 도): 논문에 각도가 있는 5종에만 넣었다. 범위는 논문 값이고, 가중치 1.5와 softness는 제안값.
@@ -54,11 +54,13 @@ const LAND_SPECIES = [
     slope:{type:'range',lo:23,hi:42,softness:15,weight:1.5,basis:'수치'} } }, // 고도 682~975m → 7. 척도 환산은 가정
   { id:'crane', name:'두루미', latin:'Grus japonensis', code:'AV-01', status:'멸종위기 야생생물 I급 · IUCN 위기(EN)', habitat:'land', cls:'조류',
     src:{ text:'철원 월동지 조사: 거주지에서 2.5km까지는 멀수록 밀도 증가', url:'https://db.koreascholar.com/Article/Detail/284192', level:'수치',
-      also:{ text:'철원 월동지 조사: 이용할 수 있는 농경지가 넓고 거주지와 큰 도로에서 멀수록 밀도 증가', url:'https://koreascience.kr/article/JAKO201404164659761.page?lang=ko', level:'방향' } }, factors:{
+      also:{ text:'철원 월동지 조사: 이용할 수 있는 농경지가 넓고 거주지와 큰 도로에서 멀수록 밀도 증가', url:'https://koreascience.kr/article/JAKO201404164659761.page?lang=ko', level:'방향',
+      also:{ text:'철원 월동지 모형: 농경지가 넓을수록 출현 확률 증가(자료의 최대 면적 13km²)', url:'https://www.mdpi.com/2071-1050/8/6/576/htm', level:'방향' } } }, factors:{
     temp:{type:'range',lo:-12,hi:12,softness:15,basis:'없음'}, hum:{type:'range',lo:45,hi:90,softness:30,basis:'없음'},
     water:{type:'target',target:9,tol:4,weight:2.6,basis:'없음'}, veg:{type:'target',target:3,tol:5,weight:0.9,basis:'없음'},
     food:{type:'target',target:7,tol:5,weight:1.5,basis:'없음'}, dist:{type:'target',target:1,tol:4,weight:2.2,basis:'수치'},
-    elev:{type:'target',target:1,tol:5,weight:1,basis:'없음'} } },
+    elev:{type:'target',target:1,tol:5,weight:1,basis:'없음'},
+    paddy:{type:'range',lo:17,hi:100,softness:17,weight:1.5,basis:'경향'} } }, // 논문에 최적값은 없다. 17%는 농경지 최대 면적 13km²를 반경 5km 원으로 환산한 제안값
   { id:'cat', name:'삵', latin:'Prionailurus bengalensis', code:'MA-04', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류',
     src:{ text:'오대산 조사: 고도 800~1,100m, 경사 15~24° 선호. 지역차 큼', url:'https://db.koreascholar.com/Article/Detail/302055', level:'수치',
       also:{ text:'농촌 3개체 추적: 넓게 보면 초지와 논을 선호하고 산림을 회피. 행동권 안에서는 논을 회피', url:'https://db.koreascholar.com/Article/Detail/262785', level:'방향' } }, factors:{
@@ -751,10 +753,11 @@ const SCALE_ANCHORS = {
       { v: 10, label: '고산 암벽', own: true },
     ] },
 
-  paddy: { level: 'paper', note: '실측 단위(반경 5km 안의 논 면적 비율)라 환산하지 않음. 황새의 점수에만 사용',
+  paddy: { level: 'paper', note: '실측 단위(반경 5km 안의 논 면적 비율)라 환산하지 않음. 황새와 두루미의 점수에만 사용하며, 두루미의 17%는 논문의 최대 농경지 면적 13km²를 옮긴 자체 기준',
     refs: [
       { t: '옛 황새 번식지 10곳의 환경 (2008)', url: 'https://koreascience.or.kr/article/JAKO200821761942971.page' },
       { t: '재도입 황새 17개체의 서식지 이용 (2021)', url: 'https://koreascience.kr/article/JAKO202132151307419.page' },
+      { t: '철원 두루미 월동지 모형 (2016)', url: 'https://www.mdpi.com/2071-1050/8/6/576/htm' },
     ] },
   slope: { level: 'paper', note: '실측 단위(도)라 환산하지 않음. 논문에 각도가 있는 5종에만 쓰고, 60은 60° 이상을 뜻함',
     refs: [

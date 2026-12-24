@@ -40,9 +40,12 @@ same('경사를 쓰는 종', ALL_SPECIES.filter(s => s.factors.slope).map(s => s
 [['산양', 30, 60], ['반달가슴곰', 23, 42], ['삵', 15, 24], ['여우', 0, 15], ['사향노루', 40, 60]].forEach(([n, lo, hi]) => same(`${n} 경사 ${lo}~${hi}`, [slope(n, lo), slope(n, hi)], [1, 1]));
 same('여우 경사 45도는 0점', slope('여우', 45), 0);
 same('사향노루 평지는 0점', slope('사향노루', 0), 0);
-// 논 비율: 황새에만 있고, 논이 없으면 0점
+// 논 비율: 황새와 두루미에만 있고, 논이 없으면 0점
 const paddy = v => scoreSpecies(by('황새'), best(by('황새'), { paddy: v })).perFactor.paddy;
-same('논 비율을 쓰는 종', ALL_SPECIES.filter(s => s.factors.paddy).map(s => s.name), ['황새']);
+same('논 비율을 쓰는 종', ALL_SPECIES.filter(s => s.factors.paddy).map(s => s.name), ['두루미', '황새']);
+const cranePaddy = v => scoreSpecies(by('두루미'), best(by('두루미'), { paddy: v })).perFactor.paddy;
+same('두루미 논 비율', [cranePaddy(0), cranePaddy(17), cranePaddy(100)], [0, 1, 1]);
+same('두루미 논 비율 근거', by('두루미').factors.paddy.basis, '경향');
 same('황새 논 비율', [paddy(0), paddy(13), paddy(28.3), paddy(38)], [0, 1, 1, 1]);
 same('지형 문구가 있는 종', ALL_SPECIES.filter(s => s.terrain).map(s => s.name), ['산양', '매', '사향노루', '구렁이']);
 // 경사와 논 비율이 생기기 전에 저장한 지점은 기본값으로 계산한다
