@@ -26,7 +26,7 @@ const LAND_SPECIES = [
     temp:{type:'range',lo:-8,hi:16,softness:15}, hum:{type:'range',lo:35,hi:70,softness:30},
     water:{type:'target',target:3,tol:6,weight:0.7}, veg:{type:'target',target:5,tol:5},
     food:{type:'target',target:5,tol:5}, dist:{type:'target',target:1,tol:4,weight:2.6},
-    elev:{type:'target',target:9,tol:4,weight:2.6} } },
+    elev:{type:'target',target:6,tol:4,weight:2.6} } },
   { id:'bear', name:'반달가슴곰', latin:'Ursus thibetanus', code:'MA-03', status:'멸종위기 야생생물 I급 · IUCN 취약(VU)', habitat:'land', cls:'포유류',
     src:{ text:'지리산 동면지 분석: 경사(41.4%)와 고도(20.4%)의 영향이 가장 크고, 도로에서 먼 곳을 선택', url:'https://koreascience.kr/article/JAKO201630765904579.page' }, factors:{
     temp:{type:'range',lo:-2,hi:22,softness:15}, hum:{type:'range',lo:45,hi:82,softness:30},
