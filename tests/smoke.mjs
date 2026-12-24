@@ -185,7 +185,7 @@ async function testTwin(habitat) {
         list.slice(i + 1).forEach(q => { if (twinLayer(q) === twinLayer(c) && Math.hypot(q.group.position.x - p.x, q.group.position.z - p.z) < rad + twinSize(q) * 0.6) bad.add(c.id + '-' + q.id); });
         if (c.motion.speed && twinHitsObstacles(c)) {
           if (twin.obstacles.some(o => Math.hypot(o.x - p.x, o.z - p.z) < o.r)) bad.add(c.id + ' 시설물과 겹침');
-          if (twinEnv.habitat === 'land' && Math.hypot(p.x, p.z) < twinEnv.pond) bad.add(c.id + ' 연못에 들어감');
+          if (twinEnv.habitat === 'land' && !twinWading(c) && Math.hypot(p.x, p.z) < twinEnv.pond) bad.add(c.id + ' 연못에 들어감');
         }
         const w = walked[c.id] || (walked[c.id] = { d: 0, sp: c.motion.speed, x: p.x, z: p.z });
         w.d += Math.hypot(p.x - w.x, p.z - w.z); w.x = p.x; w.z = p.z;
@@ -215,7 +215,7 @@ async function testTwin(habitat) {
       const solid = twin.scenery.pools.filter(p => p.habitat === 'land' && ['dist', 'veg', 'food'].includes(p.key)).flatMap(p => p.items);
       if (!solid.every(o => o.visible)) bad.push('최댓값인데 보이지 않는 시설물·나무·먹이');
       solid.forEach(o => { if (Math.hypot(o.position.x, o.position.z) < twinEnv.pond) bad.push('시설물이 물에 잠김'); });
-      LAND_SPECIES.forEach((sp, i) => { const s = twinSlot('land', i, LAND_SPECIES.length); solid.forEach(o => { if (Math.hypot(o.position.x - s.x, o.position.z - s.z) < 1.1) bad.push(sp.name + ' 자리와 시설물이 겹침'); }); });
+      LAND_SPECIES.forEach(sp => { const s = twinLandPlace(sp.id, twinEnv.pond); solid.forEach(o => { if (!(sp.id === 'squirrel' && o === twin.scenery.perchTree) && Math.hypot(o.position.x - s.x, o.position.z - s.z) < 1.1) bad.push(sp.name + ' 자리와 시설물이 겹침'); }); });
       return [...new Set(bad)];
     });
     check(clash.length === 0, '트윈 겹침: ' + clash.join(', '));
@@ -248,6 +248,30 @@ async function testTwin(habitat) {
     hideTwinInfo();
     return bad;
   });
+  // 모든 종을 차례로 골라도 카메라가 따라가고 카드가 동물을 가리지 않는지
+  const hidden = await page.evaluate(() => {
+    const bad = [], raf = window.requestAnimationFrame, rd = twin.renderer, draw = rd.render;
+    stopTwin();
+    window.requestAnimationFrame = () => 0;
+    rd.render = () => {};
+    let now = performance.now();
+    activeSpecies().forEach(sp => {
+      const c = twin.creatures[sp.id];
+      if (!c.group.visible) return;
+      focusTwinSpecies(sp.id);
+      for (let i = 0; i < 60; i++) animateTwinFrame(now += 50);
+      twin.camera.updateMatrixWorld();
+      const v = c.group.position.clone().project(twin.camera), r = document.getElementById('twin-canvas').getBoundingClientRect(), k = document.getElementById('twin-info').getBoundingClientRect();
+      const x = r.left + (v.x + 1) / 2 * r.width, y = r.top + (1 - v.y) / 2 * r.height;
+      if (Math.abs(v.x) > 0.8 || Math.abs(v.y) > 0.8 || (x < k.right + 40 && x > k.left && y > k.top - 20)) bad.push(`${sp.name} ${v.x.toFixed(2)},${v.y.toFixed(2)}`);
+    });
+    rd.render = draw;
+    window.requestAnimationFrame = raf;
+    hideTwinInfo();
+    animateTwinFrame(now);
+    return bad;
+  });
+  check(hidden.length === 0, `트윈(${habitat}) 고른 동물이 화면 밖이거나 카드에 가림: ${hidden.join(', ')}`);
   check(cardDiff.length === 0, `트윈(${habitat}) 카드가 계산기와 다름: ${cardDiff.join(', ')}`);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -295,6 +319,46 @@ async function testTwinCard() {
   await step(page, 1);
   await page.click('.twin-legend-item[data-id="otter"]');
   check(await page.evaluate(() => document.getElementById('twin-info').getBoundingClientRect().top >= document.querySelector('.twin-canvas-holder').getBoundingClientRect().bottom && document.documentElement.scrollWidth <= 390), '휴대폰에서 카드가 장면을 가리거나 가로로 넘침');
+  await page.close();
+}
+
+// 배치: 수원·식생이 0, 5, 10일 때 모든 종이 자기 자리에 있고, 움직여도 벗어나거나 겹치지 않는지
+async function testPlaces() {
+  const page = await openPage();
+  check(await page.evaluate(() => ALL_SPECIES.every(sp => TWIN_PLACES[sp.id]) && Object.keys(TWIN_PLACES).every(id => ALL_SPECIES.some(sp => sp.id === id))), 'TWIN_PLACES에 빠졌거나 남는 종이 있음');
+  await page.click('#mode-twin');
+  await step(page, 1);
+  for (const water of [0, 5, 10]) for (const veg of [0, 5, 10]) {
+    await setSliders(page, { water, veg });
+    const bad = await page.evaluate(([water, veg]) => {
+      const bad = new Set(), raf = window.requestAnimationFrame, rd = twin.renderer, draw = rd.render;
+      stopTwin();
+      window.requestAnimationFrame = () => 0;
+      rd.render = () => {};
+      const all = Object.values(twin.creatures);
+      all.forEach(c => { c.group.visible = true; }); // 점수가 낮아 숨은 종도 함께 본다
+      let now = performance.now();
+      for (let i = 0; i < 20 * 16; i++) {
+        animateTwinFrame(now += 50);
+        if (i < 60 || i % 8) continue; // 물·나무가 자리 잡는 3초는 뺀다
+        all.forEach((c, k) => {
+          const p = c.group.position, at = TWIN_PLACES[c.id].at, d = Math.hypot(p.x, p.z), gap = p.y - twinGroundHeight(p.x, p.z);
+          const home = Math.hypot(p.x - c.group.userData.baseX, p.z - c.group.userData.baseZ);
+          if (at === 'shore' && d > Math.max(twinEnv.pond, 1.15) + 1.9) bad.add(c.id + ' 물가에서 멀어짐');
+          if (at === 'shallow' && water >= 5 && d > twinEnv.pond) bad.add(c.id + ' 얕은 물 밖에 있음');
+          if (at === 'slope' && Math.hypot(p.x - TWIN_CRAG.x, p.z - TWIN_CRAG.z) > 3.1) bad.add(c.id + ' 비탈에서 벗어남');
+          if (home > 3.6) bad.add(c.id + ' 자리에서 멀어짐 ' + home.toFixed(1));
+          if (c.id === 'squirrel' ? c.perched !== veg > 0 || (veg > 0 && gap < 0.4) : !c.motion.hover && Math.abs(gap) > 0.2) bad.add(c.id + ' 땅에 묻히거나 떠 있음 ' + gap.toFixed(2));
+          all.slice(k + 1).forEach(q => { if (twinLayer(q) === twinLayer(c) && Math.hypot(q.group.position.x - p.x, q.group.position.z - p.z) < (twinSize(c) + twinSize(q)) * 0.6) bad.add(c.id + '-' + q.id + ' 겹침'); });
+          twin.obstacles.forEach(o => { if ((o.tall || twinLayer(c) === 'ground') && !c.perched && Math.hypot(o.x - p.x, o.z - p.z) < o.r * (o.tall ? 0.6 : 1)) bad.add(c.id + ' 시설물과 겹침'); });
+        });
+      }
+      rd.render = draw;
+      window.requestAnimationFrame = raf;
+      return [...bad];
+    }, [water, veg]);
+    check(bad.length === 0, `배치(수원 ${water}, 식생 ${veg}): ${bad.join(', ')}`);
+  }
   await page.close();
 }
 
@@ -445,7 +509,7 @@ async function testDarkMobile() {
 const jobs = [
   () => testTwin('land'), () => testTwin('fresh'), () => testTwin('marine'),
   () => testModes('land'), () => testModes('fresh'), () => testModes('marine'),
-  testTaxonomy, testTwinCard, testLinkAndSeason, testSite, testDarkMobile,
+  testTaxonomy, testTwinCard, testPlaces, testLinkAndSeason, testSite, testDarkMobile,
 ];
 // 첫 화면 영상: 재생되고, 끝나면 다음 서식지로 넘어가고, 멈춤 버튼과 '동작 줄이기'가 동작하는지
 jobs.push(async () => {

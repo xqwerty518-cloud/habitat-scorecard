@@ -56,6 +56,8 @@ description: 적합도 계산이 가능한 종을 새로 추가할 때 사용. �
 
 `js/twin-creatures.js`의 `buildCreature(id)` switch에 `case 'id':`를 추가한다. 없으면 `default` 모양(둥근 덩어리)으로 나온다. 자세한 규칙은 `edit-creature` 스킬.
 
+- `js/data/twin-places.js`의 `TWIN_PLACES`에 트윈 자리를 한 줄 추가한다. 자료에 근거가 없으면 `est:true`(추정). 빠지면 스모크 테스트가 실패한다.
+
 담수어는 case 대신 `TWIN_FISH`에 체형 값(길이·높이·폭·색·무늬·수염)만 추가한다. 조개·고둥·게처럼 바닥에 붙어 사는 종은 case 안에서 `rest`(바닥에서 띄울 높이)를 정하고 `TWIN_MOTION`에 `shell`·`glide`·`scuttle`을 쓴다.
 
 요약: 네발짐승은 `quad()`, 다리 긴 물새는 `wader()`, 그 밖은 `loft()`/`web()`으로 비슷한 기존 case의 조절점과 색을 바꿔 만든다.

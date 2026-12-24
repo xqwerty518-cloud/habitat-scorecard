@@ -15,7 +15,7 @@ const TWIN_ROAM = { land:2.6, fresh:2.2, marine:3.2 };
 
 function twinIsFlyer(c){ return c.motion.type === 'fly'; }
 // 같은 높이에서 서로 부딪힐 수 있는 종끼리만 피한다
-function twinLayer(c){ return twinIsFlyer(c) ? 'air' : c.bottom ? 'bottom' : twinEnv.habitat === 'fresh' ? 'mid' : 'ground'; }
+function twinLayer(c){ if(c.perched) return 'tree'; return twinIsFlyer(c) ? 'air' : c.bottom ? 'bottom' : twinEnv.habitat === 'fresh' ? 'mid' : 'ground'; }
 function twinSize(c){ return 0.36*c.group.scale.x; }
 
 // 지금 보이는 집·나무·덤불·바위 목록. 슬라이더가 바뀔 때만 다시 만든다.
@@ -27,7 +27,8 @@ function refreshTwinObstacles(){
     p.items.forEach(o=>{
       if(!o.userData.on) return;
       const r = twin.scenery.houses.includes(o) ? 1 : twin.scenery.rocks.includes(o) ? 0.34*(0.12 + twin.target.num.bed*1.25)*o.userData.jitter : R[p.key];
-      list.push({ x:o.position.x, z:o.position.z, r });
+      const tall = o === twin.scenery.perchTree || o === twin.scenery.sealRock; // 나는 종과 헤엄치는 종도 피할 만큼 높다
+      list.push({ x:o.position.x, z:o.position.z, r:o === twin.scenery.sealRock ? 1.1 : tall ? 0.8 : r, tall });
     });
   });
   twin.obstacles = list;
@@ -42,10 +43,13 @@ function twinPathClear(c, x0, z0, x1, z1){
   if(!twinInBounds(x1, z1)) return false;
   const dx = x1-x0, dz = z1-z0, L2 = dx*dx + dz*dz || 1, rad = twinSize(c);
   // 이미 가까이 붙어 있을 때는 더 다가가는 길만 막는다. 그래야 갇히지 않고 빠져나온다.
+  const shallow = twinWading(c), blocks = twinHitsObstacles(c);
   const hits = (x, z, min)=>{ const d = near(x, z); return d < min && d < Math.hypot(x0-x, z0-z) - 0.02; };
   const near = (x, z)=>{ const t = Math.max(0, Math.min(1, ((x-x0)*dx + (z-z0)*dz)/L2)); return Math.hypot(x0+dx*t-x, z0+dz*t-z); };
-  if(twinHitsObstacles(c)){
-    if(twinEnv.habitat === 'land' && twin.target.num.pond > 0 && hits(0, 0, twin.target.num.pond + rad)) return false;
+  if(!twinInZone(c, x1, z1)) return false;
+  if(!blocks && twin.obstacles.some(o=>o.tall && hits(o.x, o.z, o.r + rad))) return false;
+  if(blocks){
+    if(twinEnv.habitat === 'land' && !shallow && twin.target.num.pond > 0 && hits(0, 0, twin.target.num.pond + rad)) return false;
     if(twin.obstacles.some(o=>hits(o.x, o.z, o.r + rad*(c.bottom ? 0.4 : 1)))) return false;
   }
   // 바위를 넘어가는 중이면 내려앉을 자리만 비어 있으면 된다
@@ -56,15 +60,52 @@ function twinPathClear(c, x0, z0, x1, z1){
     return !hits(X+s.ox, Z+s.oz, d) && Math.hypot(X+s.tx-x1, Z+s.tz-z1) >= d;
   });
 }
+// ---- 어울리는 자리 ----
+function twinPlaceOf(c){ return TWIN_PLACES[c.id] || {}; }
+// 얕은 물에 들어가 있는 종인지. 물이 적으면 물가 종처럼 군다.
+function twinWading(c){ return twinPlaceOf(c).at === 'shallow' && twinEnv.pond >= 1.6; }
+// 물가 종이 머무는 띠(가운데에서의 거리)
+function twinShoreBand(c){ return twinWading(c) ? [twinEnv.pond*0.68, twinEnv.pond*0.88] : [twinEnv.pond + twinSize(c), Math.max(twinEnv.pond + 0.95, 2.1) + 0.6]; }
+const TWIN_SHORE_ARC = 0.42; // 물가를 따라 오가는 각도(라디안)
+function twinInZone(c, x, z){
+  if(twinEnv.habitat !== 'land') return true; // 물속은 자리에서 벗어나는 거리(TWIN_ROAM)와 높이로 정한다
+  const p = twinPlaceOf(c), d = Math.hypot(x, z);
+  if(p.at === 'shore' || p.at === 'shallow'){
+    const [lo, hi] = twinShoreBand(c);
+    return d >= lo - 0.02 && d <= hi + 0.02 && Math.abs(twinAngleDiff(Math.atan2(z, x), p.deg*Math.PI/180)) <= TWIN_SHORE_ARC + 0.02;
+  }
+  if(p.at === 'slope') return Math.hypot(x - TWIN_CRAG.x, z - TWIN_CRAG.z) < 2.6;
+  return Math.hypot(x - c.group.userData.baseX, z - c.group.userData.baseZ) < 2.2;
+}
+// 큰 나무가 있으면 가지 위에 앉힌다. 나무가 없으면 그 자리의 땅에 둔다.
+function perchTwinCreature(c){
+  const tree = twin.scenery.perchTree, st = c.state, dir = twin.scenery.perchDir;
+  c.perched = twinPlaceOf(c).at === 'tree' && c.id === 'squirrel' && tree.userData.on;
+  if(!c.perched) return;
+  const s = Math.max(-0.34, Math.min(0.34, st.ox*Math.cos(dir) + st.oz*Math.sin(dir)));
+  st.ox = Math.cos(dir)*s; st.oz = Math.sin(dir)*s;
+}
+
 function pickTwinTarget(c){
   const st = c.state, X = c.group.userData.baseX, Z = c.group.userData.baseZ;
   const small = { crawl:0.45, slither:0.8, hop:0.8, glide:0.3, scuttle:0.45 }[c.motion.type] || 1;
-  const range = twinIsFlyer(c) ? 5 : c.motion.type === 'crawl' && c.motion.speed < 0.1 ? 0.8 : TWIN_ROAM[twinEnv.habitat]*small;
+  const range = twinIsFlyer(c) ? 2.4 : c.motion.type === 'crawl' && c.motion.speed < 0.1 ? 0.8 : TWIN_ROAM[twinEnv.habitat]*small;
+  if(c.perched){
+    const dir = twin.scenery.perchDir, now = st.ox*Math.cos(dir) + st.oz*Math.sin(dir), s = (now > 0 ? -1 : 1)*(0.18 + Math.random()*0.14); // 가지 위를 오간다
+    st.tx = Math.cos(dir)*s; st.tz = Math.sin(dir)*s;
+    return true;
+  }
+  const at = twinPlaceOf(c).at, ring = twinEnv.habitat === 'land' && (at === 'shore' || at === 'shallow') && twinShoreBand(c);
   for(let i=0;i<14;i++){
+    if(ring){ // 물가를 따라 고른다
+      const a = twinPlaceOf(c).deg*Math.PI/180 + (Math.random()*2 - 1)*TWIN_SHORE_ARC, r = ring[0] + Math.random()*(ring[1] - ring[0]);
+      const tx = Math.cos(a)*r - X, tz = Math.sin(a)*r - Z;
+      if(Math.hypot(tx - st.ox, tz - st.oz) > 0.3 && twinPathClear(c, X+st.ox, Z+st.oz, X+tx, Z+tz)){ st.tx = tx; st.tz = tz; return true; }
+      continue;
+    }
     // 멀리 갈 자리를 먼저 찾고, 안 되면 점점 가까운 곳
     const a = Math.random()*Math.PI*2, d = range*(0.35 + Math.random()*0.65)*(1 - i/18);
-    const cx = twinIsFlyer(c) ? -X : 0, cz = twinIsFlyer(c) ? -Z : 0; // 나는 종은 장면 전체를 돈다
-    const tx = cx + Math.cos(a)*d, tz = cz + Math.sin(a)*d;
+    const tx = Math.cos(a)*d, tz = Math.sin(a)*d;
     if(twinPathClear(c, X+st.ox, Z+st.oz, X+tx, Z+tz)){ st.tx = tx; st.tz = tz; return true; }
   }
   return false;
@@ -79,7 +120,11 @@ function separateTwinCreature(c, dt){
     st.ox += (d ? dx : 1)*s; st.oz += dz*s;
   };
   if(c.motion.speed && twinHitsObstacles(c)){
-    if(twinEnv.habitat === 'land') push(0, 0, twinEnv.pond > 0.15 ? twinEnv.pond + rad : 0);
+    if(twinEnv.habitat === 'land' && !twinWading(c)) push(0, 0, twinEnv.pond > 0.15 ? twinEnv.pond + rad : 0);
+    if(twinWading(c)){ // 얕은 물 띠 안에 머문다
+      const [lo, hi] = twinShoreBand(c), x = X+st.ox, z = Z+st.oz, d = Math.hypot(x, z) || 1, s = (Math.max(lo - 0.15, Math.min(hi, d)) - d)*k/d;
+      st.ox += x*s; st.oz += z*s;
+    }
     twin.obstacles.forEach(o=>push(o.x, o.z, o.r + rad*(c.bottom ? 0.4 : 1)));
   }
   if(c.motion.speed) Object.values(twin.creatures).forEach(q=>{
@@ -267,6 +312,11 @@ function updateTwinCamera(dt, snap){
     twinCamPos.set(p.x + Math.sin(a)*d, 0, p.z + Math.cos(a)*d);
     const floor = twinEnv.habitat === 'land' ? twinGroundHeight(twinCamPos.x, twinCamPos.z) + 0.5 : twinEnv.waterY + 0.7; // 땅속·물속으로 들어가지 않게
     twinCamPos.y = Math.max(p.y + 1.15*s, floor);
+    // 언덕이나 바위 비탈이 카메라와 생물 사이를 가리면 카메라를 올린다
+    if(twinEnv.habitat === 'land') [0.35,0.55,0.75].forEach(f=>{
+      const h = twinGroundHeight(p.x + (twinCamPos.x-p.x)*f, p.z + (twinCamPos.z-p.z)*f) + 0.2;
+      twinCamPos.y = Math.max(twinCamPos.y, twinCamLook.y + (h - twinCamLook.y)/f);
+    });
   } else {
     twinCamPos.set(Math.sin(twin.angle)*12.4*narrow, 6.8*narrow, Math.cos(twin.angle)*12.4*narrow);
     twinCamLook.set(0, 0.7, 0);
@@ -277,4 +327,8 @@ function updateTwinCamera(dt, snap){
   twin.camera.position.lerp(twinCamPos, k);
   twin.look.lerp(twinCamLook, k);
   twin.camera.lookAt(twin.look);
+  const shift = twin.follow && twin.wide ? 0.13 : 0, w = twin.renderer.domElement.clientWidth, h = twin.renderer.domElement.clientHeight;
+  twin.shift = snap ? shift : (twin.shift || 0) + (shift - (twin.shift || 0))*k;
+  if(twin.shift > 0.001) twin.camera.setViewOffset(w, h, -twin.shift*w, 0, w, h);
+  else if(twin.camera.view && twin.camera.view.enabled) twin.camera.clearViewOffset();
 }

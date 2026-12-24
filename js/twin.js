@@ -38,7 +38,7 @@ const TWIN_MOTION = {
   racerunner: { type:'crawl',  speed:0.34, gait:15,  range:0.65 },
   woodpecker: { type:'peck',   speed:0,    gait:0,   range:0 },
   pitta:      { type:'hop',    speed:0.24, gait:9,   range:0.55 },
-  flycatcher: { type:'fly',    speed:0.42, gait:18,  range:0.7, hover:1.15 },
+  flycatcher: { type:'fly',    speed:0.42, gait:18,  range:0.7, hover:1.65 }, // 나무 위로 난다
   narrowmouth:{ type:'hop',    speed:0.12, gait:5,   range:0.45 },
   goldfrog:   { type:'hop',    speed:0.18, gait:6,   range:0.5 },
   lamprotula: { type:'shell',  speed:0,    gait:0,   range:0 },
@@ -215,6 +215,7 @@ function ensureCreatures(habitat){
     const c = buildCreature(sp.id);
     c.id = sp.id;
     c.breathRate = Math.random()*1.4;
+    c.level = (TWIN_LEVELS[(TWIN_PLACES[sp.id] || {}).at] || 0.5) + (Math.random()-0.5)*0.12; // 물층. 바닥 종은 쓰지 않는다
     c.motion = TWIN_MOTION[sp.id] || { land:TWIN_MOTION_LAND, fresh:TWIN_MOTION_FRESH, marine:TWIN_MOTION_MARINE }[sp.habitat];
     c.group.rotation.order = 'YZX'; // 방향(y)을 먼저, 경사(z)를 나중에
     // ox,oz: 자기 자리에서 벗어난 거리 / vigor: 활발함 0~1 (적합도에서 계산)
@@ -306,6 +307,9 @@ function resizeTwin(){
   twin.renderer.setSize(w, h, false);
   twin.camera.aspect = w/h;
   twin.camera.updateProjectionMatrix();
+  // 장면이 좁으면 카드를 아래로 내리고, 넓으면 고른 동물을 카드 오른쪽으로 비켜 보여준다
+  twin.wide = w >= 760;
+  holder.parentElement.classList.toggle('narrow', !twin.wide);
 }
 
 // ---- 개체 클릭 식별 ----
@@ -388,6 +392,12 @@ function updateTwinTerrain(){
   const sk = twin.skirt.geometry.attributes.position;
   for(let i=0;i<sk.count;i++) sk.setY(i, i < sk.count/2 ? twinGroundHeight(sk.getX(i), sk.getZ(i)) : -0.9);
   sk.needsUpdate = true;
+  if(twinEnv.habitat === 'land'){
+    const cg = twin.scenery.crag.geometry, cp = cg.attributes.position;
+    for(let i=0;i<cp.count;i++) cp.setY(i, twinGroundHeight(cp.getX(i), cp.getZ(i)) + 0.04);
+    cp.needsUpdate = true;
+    cg.computeVertexNormals();
+  }
 
   const e = twinEnv, land = e.habitat === 'land';
   twin.waterMesh.visible = land ? e.pond > 0.15 : true;
@@ -487,7 +497,7 @@ function updateTwin(inputs){
     c.group.visible = show;
     c.halo.visible = show;
     if(!show){ c.state.placed = false; return; }
-    const slot = twinSlot(currentHabitat, slotIndex.get(r.sp.id), results.length);
+    const slot = currentHabitat === 'land' ? twinLandPlace(r.sp.id, twinEnv.pond) : twinSlot(currentHabitat, slotIndex.get(r.sp.id), results.length);
     c.group.userData.baseX = slot.x; c.group.userData.baseZ = slot.z;
     c.state.targetVigor = Math.max(0, Math.min(1, (r.total-30)/60)); // 30점(표시 기준)~90점
     c.group.userData.targetScale = 0.95 + (r.total/100)*0.85;
@@ -535,6 +545,7 @@ function animateTwinFrame(now){
     if(!st.placed) st.vigor = st.targetVigor;
     st.vigor += (st.targetVigor - st.vigor)*k;
 
+    if(twinEnv.habitat === 'land'){ const b = twinLandPlace(c.id, twinEnv.pond); ud.baseX = b.x; ud.baseZ = b.z; } // 물가 종은 연못을 따라간다
     if(!still) wanderCreature(c, dt);
     else { st.moving = true; st.stride = 0; st.ox = st.oz = 0; st.act = null; }
     poseCreature(c, twin.clock, dt);
@@ -542,15 +553,22 @@ function animateTwinFrame(now){
     if(!still) poseTwinLife(c, twin.clock);
     else { c.root.scale.z = 1; st.lift = 0; }
 
+    perchTwinCreature(c);
     const x = ud.baseX + st.ox, z = ud.baseZ + st.oz;
     const gy = twinGroundHeight(x, z);
     // 땅에 사는 종은 발이 땅에 붙고, 나는 종은 일정 높이, 물속 종은 바닥과 수면 사이에 머문다
-    let y = gy, pitch = 0;
+    let y = gy, pitch = 0, roll = 0;
     if(twinEnv.habitat === 'land'){
-      if(m.hover) y = gy + m.hover;
+      if(c.perched){
+        const tree = twin.scenery.perchTree;
+        y = tree.position.y + TWIN_PERCH_Y*tree.scale.x;
+      } else if(m.hover) y = gy + m.hover;
       else if(m.speed){
         const dx = Math.cos(st.yaw)*0.25, dz = -Math.sin(st.yaw)*0.25;
-        pitch = Math.atan2(twinGroundHeight(x+dx, z+dz) - twinGroundHeight(x-dx, z-dz), 0.5);
+        const front = twinGroundHeight(x+dx, z+dz), back = twinGroundHeight(x-dx, z-dz);
+        pitch = Math.atan2(front - back, 0.5);
+        y = Math.min(gy, (front + back)/2); // 볼록한 비탈에서도 앞뒤 발이 땅에 닿게
+        roll = -0.7*Math.atan2(twinGroundHeight(x-dz, z+dx) - twinGroundHeight(x+dz, z-dx), 0.5); // 비탈에 옆으로 서도 발이 땅에 닿게
       }
     } else if(c.rest !== undefined){
       y = gy + c.rest*c.group.scale.y;
@@ -570,6 +588,7 @@ function animateTwinFrame(now){
     st.placed = true;
     c.group.rotation.y = st.yaw;
     c.group.rotation.z += (pitch - c.group.rotation.z)*k;
+    c.group.rotation.x += (roll - c.group.rotation.x)*k;
     c.group.scale.setScalar(c.group.scale.x + (ud.targetScale - c.group.scale.x)*k);
     // 적합도 원은 땅의 기울기를 따라 눕힌다
     const e = 0.3;
