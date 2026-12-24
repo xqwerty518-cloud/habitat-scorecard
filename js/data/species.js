@@ -135,10 +135,10 @@ const LAND_SPECIES = [
     src:{ text:'해발 1,000m 이상의 바위가 많은 산림을 선호. 밀렵과 남획으로 소수만 생존', url:'https://www.nie.re.kr/nie/bbs/BMSR00085/view.do?boardId=695965229&menuNo=200347', level:'약함',
       also:{ text:'오대산 복원 연구: 경사 40° 초과, 고도 800m 이상, 물에서 300m 이내가 적합', url:'https://koreascience.kr/article/JAKO200835037103784.page', level:'수치' } }, factors:{
     temp:{type:'range',lo:-20,hi:30,softness:15,basis:'없음'}, veg:{type:'target',target:8,tol:4,weight:2,basis:'경향'}, dist:{type:'target',target:1,tol:4,weight:2.4,basis:'없음'}, elev:{type:'target',target:8,tol:5,weight:2.4,basis:'경향'}, slope:{type:'range',lo:40,hi:60,softness:20,weight:1.5,basis:'수치'} } },
-  { id:'ratsnake', name:'구렁이', latin:'Elaphe schrenckii', code:'RE-02', status:'멸종위기 야생생물 II급', habitat:'land', cls:'파충류', terrain:'바위와 개울둑',
+  { id:'ratsnake', name:'구렁이', latin:'Elaphe schrenckii', code:'RE-02', status:'멸종위기 야생생물 II급', habitat:'land', cls:'파충류', terrain:'겨울잠을 잘 암벽·바위·개울둑',
     src:{ text:'인가의 돌담, 방축과 밭둑의 돌틈에 서식', url:'https://encykorea.aks.ac.kr/Article/E0005713', level:'약함',
       also:{ text:'제주도를 제외한 전국에 서식, 남획으로 멸종위기', url:'https://species.nibr.go.kr/species-detail/120000059485', level:'약함',
-      also:{ text:'앞선 연구를 인용한 논문: 어른 구렁이 관찰의 70% 이상이 바위나 개울둑', url:'https://koreascience.kr/article/JAKO201208636394692.page?lang=ko', level:'수치' } } }, factors:{
+      also:{ text:'월악산 7마리 추적: 겨울잠 장소는 산 암벽 3마리, 밭 근처 바위 1마리, 개울둑 3마리', url:'https://www.sciengine.com/doi/pdf/8E0EA2BA580B48229A28B4DE790AB763', level:'수치' } } }, factors:{
     temp:{type:'range',lo:6,hi:27,softness:12,basis:'없음'}, water:{type:'target',target:5,tol:6,basis:'없음'}, veg:{type:'target',target:5,tol:6,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.8,basis:'없음'} } },
   { id:'racerunner', name:'표범장지뱀', latin:'Eremias argus', code:'RE-03', status:'멸종위기 야생생물 II급', habitat:'land', cls:'파충류',
     src:{ text:'서·남해 해안과 섬의 사구 초지. 내륙은 큰 하천의 충적토나 제방 초지에서 드물게 관찰', url:'https://species.nibr.go.kr/species-detail/120000059473', level:'약함',
