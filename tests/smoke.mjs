@@ -233,6 +233,23 @@ async function testTwin(habitat) {
   await step(page, 3);
   check(await page.evaluate(() => !twin.follow && twin.camera.position.length() > 10), `트윈(${habitat}) 전체 보기로 돌아오지 않음`);
 
+  // 모든 종의 카드가 계산기 카드와 같은 점수·신뢰도·개선 문구를 보여주는지
+  const cardDiff = await page.evaluate(() => {
+    const text = id => document.getElementById(id).textContent, bad = [];
+    render();
+    activeSpecies().forEach(sp => {
+      document.querySelector(`.twin-legend-item[data-id="${sp.id}"]`).click();
+      const c = cardRefs[sp.id].el, conf = confidence(sp), rec = c.querySelector('.recommend').textContent;
+      const r = scoreSpecies(sp, readInputs());
+      if (text('twin-info-name') !== sp.name || Number(text('twin-info-num')) !== r.total) bad.push(sp.name + ' 점수');
+      if (text('twin-info-conf') !== `신뢰도 ${conf.level} · 근거 ${conf.backed}/${conf.used}` || !c.querySelector('.card-conf').textContent.includes('신뢰도 ' + conf.level)) bad.push(sp.name + ' 신뢰도');
+      if (text('twin-info-rec') !== (recommend(sp, readInputs(), r.perFactor, r.total, r.limitedBy) || '') || document.getElementById('twin-info-rec').hidden !== !text('twin-info-rec')) bad.push(sp.name + ' 개선 문구 ' + rec);
+    });
+    hideTwinInfo();
+    return bad;
+  });
+  check(cardDiff.length === 0, `트윈(${habitat}) 카드가 계산기와 다름: ${cardDiff.join(', ')}`);
+
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await step(page, 6); // 쉬는 자세로 가는 보간이 끝날 때까지
   const s1 = await pose(page);
@@ -249,6 +266,35 @@ async function testTwin(habitat) {
   const off = await pose(page);
   await step(page, 1);
   check(changed(off, await pose(page)).length === 0, `트윈(${habitat}) '움직임 멈추기'를 눌러도 움직임`);
+  await page.close();
+}
+
+// 종 카드: 값이 바뀌면 바로 갱신, 개선할 것이 없으면 문구 숨김, 키보드로 열고 닫기, 자세히 보기
+async function testTwinCard() {
+  const page = await openPage();
+  await page.click('#mode-twin');
+  await step(page, 1);
+  await page.focus('.twin-legend-item[data-id="otter"]');
+  await page.keyboard.press('Enter');
+  const card = () => page.evaluate(() => ['num', 'conf', 'rec'].map(k => document.getElementById('twin-info-' + k).textContent));
+  check((await card()).join('|') === '52|신뢰도 보통 · 근거 2/7|수원을 높이면 52점에서 77점까지 오를 수 있어요', `수달 카드가 다름: ${await card()}`);
+  await setSliders(page, { water: await page.evaluate(() => idealOf(ALL_SPECIES.find(s => s.id === 'otter').factors.water)) });
+  check((await card())[0] === '77', `값을 바꿔도 카드가 갱신되지 않음: ${await card()}`);
+  await page.evaluate(() => { const sp = ALL_SPECIES.find(s => s.id === 'otter'); Object.keys(sp.factors).forEach(k => { document.getElementById(k).value = idealOf(sp.factors[k]); }); render(); });
+  check((await card())[0] === '100' && !(await page.isVisible('#twin-info-rec')), `더 올릴 조건이 없는데 개선 문구가 보임: ${await card()}`);
+  await page.keyboard.press('Escape');
+  check(!(await page.isVisible('#twin-info')) && await page.evaluate(() => document.activeElement.dataset.id === 'otter'), 'Esc로 카드가 닫히지 않거나 초점이 돌아오지 않음');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  check(await page.evaluate(() => currentMode === 'calc' && cardRefs.otter.el.querySelector('.card-more').open), "'자세히 보기'가 계산기 카드를 펼치지 않음");
+  // 휴대폰에서는 카드가 장면 아래에 있어야 함
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click('#mode-twin');
+  await step(page, 1);
+  await page.click('.twin-legend-item[data-id="otter"]');
+  check(await page.evaluate(() => document.getElementById('twin-info').getBoundingClientRect().top >= document.querySelector('.twin-canvas-holder').getBoundingClientRect().bottom && document.documentElement.scrollWidth <= 390), '휴대폰에서 카드가 장면을 가리거나 가로로 넘침');
   await page.close();
 }
 
@@ -399,7 +445,7 @@ async function testDarkMobile() {
 const jobs = [
   () => testTwin('land'), () => testTwin('fresh'), () => testTwin('marine'),
   () => testModes('land'), () => testModes('fresh'), () => testModes('marine'),
-  testTaxonomy, testLinkAndSeason, testSite, testDarkMobile,
+  testTaxonomy, testTwinCard, testLinkAndSeason, testSite, testDarkMobile,
 ];
 // 첫 화면 영상: 재생되고, 끝나면 다음 서식지로 넘어가고, 멈춤 버튼과 '동작 줄이기'가 동작하는지
 jobs.push(async () => {

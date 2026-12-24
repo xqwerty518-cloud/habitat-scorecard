@@ -357,15 +357,22 @@
   .toast.toast-error{background:var(--rust);}
 
   .twin-wrap{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  .twin-stage{position:relative;scroll-margin:76px 0 16px;}
   .twin-canvas-holder{width:100%;aspect-ratio:16/9;position:relative;background:linear-gradient(180deg,#BFD9E8,#E7E6D6);box-shadow:inset 0 0 70px rgba(20,20,10,.16);}
   :root[data-theme="dark"] .twin-canvas-holder{background:linear-gradient(180deg,#1B2430,#10140E);}
   @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .twin-canvas-holder{background:linear-gradient(180deg,#1B2430,#10140E);} }
   #twin-canvas{width:100%;height:100%;display:block;cursor:pointer;}
   .twin-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink-soft);font-size:13px;}
 
-  .twin-info{position:absolute;left:14px;right:14px;bottom:14px;max-width:340px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px 34px 12px 12px;display:flex;gap:10px;align-items:flex-start;box-shadow:0 8px 22px var(--shadow);}
+  .twin-info{position:absolute;left:14px;right:14px;bottom:14px;max-width:340px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px 34px 12px 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;box-shadow:0 8px 22px var(--shadow);}
   .twin-info-badge{width:30px;height:30px;border-radius:50%;border:1.4px solid var(--sage);display:flex;align-items:center;justify-content:center;font-family:'Noto Sans KR',sans-serif;font-weight:700;color:var(--sage-deep);flex-shrink:0;font-size:12px;margin-top:1px;}
-  .twin-info-text{min-width:0;}
+  .twin-info-text{min-width:0;flex:1;}
+  .twin-info:focus{outline:none;}
+  .twin-info:focus-visible{outline:2px solid var(--sage);outline-offset:2px;}
+  .twin-info-why{flex-basis:100%;display:grid;gap:6px;justify-items:start;font-size:12.5px;line-height:1.5;border-top:1px solid var(--line);padding-top:10px;}
+  .twin-info-conf{font-weight:700;}
+  .twin-info-rec{color:var(--ink-soft);}
+  .twin-info-why .ghost-btn{margin-top:2px;}
   .twin-info-name{font-family:'Noto Sans KR',sans-serif;font-weight:700;font-size:14.5px;}
   .twin-info-latin{font-size:10.5px;color:var(--ink-soft);font-style:italic;}
   .twin-info-status{font-size:10px;color:var(--sage-deep);margin-top:3px;}
@@ -379,7 +386,8 @@
   .twin-legend-item{display:flex;align-items:center;gap:7px;font:inherit;font-size:12.5px;color:var(--ink);background:none;border:none;padding:2px 0;cursor:pointer;}
   .twin-legend-item:hover .twin-legend-name{text-decoration:underline;text-underline-offset:3px;}
   .twin-legend-item:disabled{cursor:default;}
-  @media (max-width:600px){ .twin-canvas-holder{aspect-ratio:1/1;} }
+  /* 휴대폰에서는 카드가 동물을 가리지 않게 장면 아래에 둔다 */
+  @media (max-width:600px){ .twin-canvas-holder{aspect-ratio:1/1;} .twin-info{position:relative;left:auto;right:auto;bottom:auto;max-width:none;margin:14px;box-shadow:none;} }
   .twin-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
   .twin-legend-name{font-family:'Noto Sans KR',sans-serif;font-weight:600;}
   .twin-legend-score{color:var(--ink-soft);font-variant-numeric:tabular-nums;}

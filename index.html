@@ -246,10 +246,12 @@
             <span id="twin-motion-text" role="status"></span>
             <button type="button" class="ghost-btn" onclick="toggleTwinMotion()"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="twin-motion-icon" d="M5 3v10M11 3v10"/></svg><span id="twin-motion-label">움직임 멈추기</span></button>
           </div>
-          <div class="twin-canvas-holder">
-            <canvas id="twin-canvas"></canvas>
-            <div class="twin-loading" id="twin-loading">3D 장면을 준비하는 중…</div>
-            <div class="twin-info" id="twin-info" style="display:none">
+          <div class="twin-stage">
+            <div class="twin-canvas-holder">
+              <canvas id="twin-canvas"></canvas>
+              <div class="twin-loading" id="twin-loading">3D 장면을 준비하는 중…</div>
+            </div>
+            <div class="twin-info" id="twin-info" role="region" aria-label="고른 생물" tabindex="-1" style="display:none">
               <div class="twin-info-badge" id="twin-info-badge"></div>
               <div class="twin-info-text">
                 <div class="twin-info-name" id="twin-info-name"></div>
@@ -260,7 +262,12 @@
                 <div class="twin-info-num" id="twin-info-num"></div>
                 <div class="twin-info-verdict" id="twin-info-verdict"></div>
               </div>
-              <button class="twin-info-close" onclick="hideTwinInfo()">×</button>
+              <div class="twin-info-why">
+                <div class="twin-info-conf" id="twin-info-conf"></div>
+                <div class="twin-info-rec" id="twin-info-rec"></div>
+                <button type="button" class="ghost-btn" id="twin-info-more">자세히 보기</button>
+              </div>
+              <button type="button" class="twin-info-close" aria-label="카드 닫기" onclick="hideTwinInfo()">×</button>
             </div>
           </div>
           <p class="twin-caption" id="twin-caption"></p>

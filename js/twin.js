@@ -348,8 +348,10 @@ function focusTwinSpecies(id){
 function showTwinInfo(id){
   const sp = ALL_SPECIES.find(s=>s.id===id);
   if(!sp) return;
-  const r = scoreSpecies(sp, readInputs());
-  const v = verdict(r.total);
+  // 점수·신뢰도·개선 문구는 계산기 카드와 같은 함수에서 가져온다
+  const inputs = readInputs();
+  const r = scoreSpecies(sp, inputs), v = verdict(r.total), conf = confidence(sp);
+  const rec = recommend(sp, inputs, r.perFactor, r.total, r.limitedBy);
   document.getElementById('twin-info-badge').textContent = sp.name.slice(0,1);
   document.getElementById('twin-info-name').textContent = sp.name;
   document.getElementById('twin-info-latin').textContent = sp.latin;
@@ -357,11 +359,22 @@ function showTwinInfo(id){
   document.getElementById('twin-info-num').textContent = r.total;
   document.getElementById('twin-info-num').style.color = barColor(r.total);
   document.getElementById('twin-info-verdict').textContent = v.text;
+  document.getElementById('twin-info-conf').textContent = `신뢰도 ${conf.level} · 근거 ${conf.backed}/${conf.used}`;
+  const recEl = document.getElementById('twin-info-rec');
+  recEl.textContent = rec || '';
+  recEl.hidden = !rec;
+  document.getElementById('twin-info').dataset.id = id;
   document.getElementById('twin-info').style.display = 'flex';
 }
 function hideTwinInfo(){
   const el = document.getElementById('twin-info');
-  if(el) el.style.display = 'none';
+  if(el){
+    // 카드 안에 있던 초점은 목록의 그 종으로 돌려보낸다
+    const back = el.contains(document.activeElement) && document.querySelector(`.twin-legend-item[data-id="${el.dataset.id}"]`);
+    el.style.display = 'none';
+    el.dataset.id = '';
+    if(back) back.focus({ preventScroll:true });
+  }
   if(twin){ twin.follow = null; twin.settle = 0; }
 }
 window.addEventListener('resize', ()=>{ if(currentMode==='twin') resizeTwin(); });
@@ -491,6 +504,9 @@ function updateTwin(inputs){
   legendEl.innerHTML = legendHtml;
 
   document.getElementById('twin-caption').textContent = interpret(inputs);
+  // 열려 있는 카드도 새 값으로 바꾼다. 다른 서식지로 옮기면 닫는다.
+  const openId = document.getElementById('twin-info').dataset.id;
+  if(openId){ if(activeIds.has(openId)) showTwinInfo(openId); else hideTwinInfo(); }
 }
 
 const twinUp = typeof THREE === 'undefined' ? null : new THREE.Vector3(0,1,0);

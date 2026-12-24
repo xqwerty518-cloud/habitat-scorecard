@@ -49,7 +49,8 @@ function renderDirectory(){
   }).join('') : `<tr><td colspan="4" style="text-align:center;color:var(--ink-soft);">검색 결과가 없습니다.</td></tr>`;
 }
 
-function jumpToSpecies(id){
+// openMore: 카드의 '자세히 보기'까지 펼친다
+function jumpToSpecies(id, openMore){
   const sp = ALL_SPECIES.find(s=>s.id===id);
   if(!sp) return;
   if(sp.habitat !== currentHabitat) switchHabitat(sp.habitat);
@@ -58,7 +59,10 @@ function jumpToSpecies(id){
   toast(`${sp.name} 카드로 이동했습니다`);
   setTimeout(()=>{
     const ref = cardRefs[id];
-    if(ref) ref.el.scrollIntoView({ behavior:'smooth', block:'center' });
+    if(!ref) return;
+    const more = openMore && ref.el.querySelector('.card-more');
+    if(more){ more.open = true; more.querySelector('summary').focus({ preventScroll:true }); }
+    ref.el.scrollIntoView({ behavior:'smooth', block:openMore ? 'start' : 'center' });
   }, 200);
 }
 

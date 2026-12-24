@@ -465,8 +465,13 @@ document.getElementById('compare-table-wrap').addEventListener('click', e=>{
 });
 document.getElementById('twin-legend').addEventListener('click', e=>{
   const btn = e.target.closest('.twin-legend-item');
-  if(btn) focusTwinSpecies(btn.dataset.id);
+  if(!btn) return;
+  focusTwinSpecies(btn.dataset.id);
+  document.querySelector('.twin-stage').scrollIntoView({ behavior:twinReducedMotion.matches ? 'auto' : 'smooth', block:'nearest' });
+  document.getElementById('twin-info').focus({ preventScroll:true });
 });
+document.getElementById('twin-info-more').addEventListener('click', ()=>jumpToSpecies(document.getElementById('twin-info').dataset.id, true));
+document.getElementById('twin-info').addEventListener('keydown', e=>{ if(e.key === 'Escape') hideTwinInfo(); });
 document.getElementById('twin-filters').addEventListener('click', e=>{
   const btn = e.target.closest('.twin-chip');
   if(btn) toggleTwinClass(btn.dataset.cls);
