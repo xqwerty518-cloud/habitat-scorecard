@@ -1,0 +1,55 @@
+// 점수 시험: 생존 한계와 신뢰도가 정한 값대로 나오는지 브라우저 없이 확인한다. 실행: node tests/score.mjs
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const read = f => fs.readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
+const ctx = vm.createContext({ localStorage: { getItem: () => null }, document: { getElementById: () => null, querySelectorAll: () => [] }, window: {} });
+vm.runInContext(read('data/species.js') + '\n' + read('core.js') + '\n;globalThis.api = { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence };', ctx);
+const { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence } = ctx.api;
+
+const fail = [];
+const same = (what, got, want) => { if (String(got) !== String(want)) fail.push(`${what}: ${got} (기대 ${want})`); };
+const by = name => ALL_SPECIES.find(s => s.name === name);
+// 그 종의 최적값, 그 종에 없는 변수는 기본값
+const best = (sp, change) => {
+  const v = { ...HABITATS[sp.habitat].defaults };
+  for (const k in sp.factors) v[k] = idealOf(sp.factors[k]);
+  return { ...v, ...change };
+};
+const total = (sp, change) => scoreSpecies(sp, best(sp, change)).total;
+
+// 생존 한계
+[
+  ['꾸구리', 'fdepth', [0, 5, 10], [0, 88, 100]],
+  ['열목어', 'fwtemp', [20, 25, 28, 30], [100, 86, 31, 0]],
+  ['둑중개', 'fwtemp', [25, 28], [84, 0]],
+  ['연준모치', 'fwtemp', [25, 29.2], [76, 0]], // 논문의 내성 상한 26.2℃까지는 한계 감점이 없다
+  ['묵납자루', 'fwtemp', [28, 31], [100, 0]],
+  ['미호종개', 'fwtemp', [2], [88]],
+  ['수달', 'water', [0, 2, 5], [0, 50, 75]],
+  ...['남생이', '저어새', '맹꽁이', '금개구리'].map(n => [n, 'water', [0], [0]]),
+  ...['하늘다람쥐', '까막딱다구리'].map(n => [n, 'veg', [0], [0]]),
+  ...['기수갈고둥', '흰발농게'].map(n => [n, 'depth', [10], [0]]),
+].forEach(([name, key, values, want]) => same(`${name} ${key} ${values}`, values.map(v => total(by(name), { [key]: v })), want));
+ALL_SPECIES.forEach(sp => same(`${sp.name} 최적 조건`, total(sp, {}), 100));
+FRESH_SPECIES.forEach(sp => same(`${sp.name} 수심 0cm`, total(sp, { fdepth: 0 }), 0));
+
+// 추천 문구: 한계에 걸린 변수를 먼저 안내하고, 적힌 점수는 실제로 계산한 값
+const advice = (name, change) => { const sp = by(name), v = best(sp, change), r = scoreSpecies(sp, v); return recommend(sp, v, r.perFactor, r.total, r.limitedBy); };
+same('추천 수심', advice('꾸구리', { fdepth: 0 }), '수심이 생존 한계를 벗어났어요. 수심을 높이면 0점에서 100점까지 오를 수 있어요');
+same('추천 수온', advice('꾸구리', { fwtemp: 30 }), '수온이 생존 한계에 가까워요. 수온을 낮추면 67점에서 100점까지 오를 수 있어요');
+same('추천 두 변수', advice('열목어', { fdepth: 0, fwtemp: 30 }), '수심이 생존 한계를 벗어났어요. 수온이 생존 한계를 벗어났어요. 함께 바꾸면 0점에서 100점까지 오를 수 있어요');
+
+// 신뢰도
+const levels = {};
+ALL_SPECIES.forEach(sp => {
+  const c = confidence(sp).level;
+  levels[c] = (levels[c] || 0) + 1;
+  Object.entries(sp.factors).forEach(([k, d]) => { if (!['수치', '경향', '없음'].includes(d.basis)) fail.push(`${sp.name} ${k}: basis가 없음`); });
+  (sp.limits || []).forEach(l => { if (!['full', 'zero', '제안'].includes(l.basis)) fail.push(`${sp.name} ${l.key}: 한계의 basis가 없음`); });
+});
+same('신뢰도 높음/보통/낮음', [levels['높음'], levels['보통'], levels['낮음']], [16, 18, 18]);
+same('금개구리는 근거 변수가 2개라 보통', confidence(by('금개구리')).level, '보통');
+
+if (fail.length) { console.error('점수 시험 실패:\n- ' + fail.join('\n- ')); process.exit(1); }
+console.log(`점수 시험 통과: ${ALL_SPECIES.length}종`);

@@ -32,15 +32,18 @@ description: 적합도 계산이 가능한 종을 새로 추가할 때 사용. �
 
 ```js
 { id:'영문소문자', name:'국명', latin:'학명', code:'MA-08', status:'멸종위기 야생생물 II급 · IUCN 관심대상(LC)', habitat:'land', cls:'포유류', factors:{
-  temp:{type:'range',lo:-5,hi:20,softness:15}, hum:{type:'range',lo:40,hi:80,softness:30},
-  water:{type:'target',target:5,tol:5}, veg:{type:'target',target:7,tol:4,weight:2},
-  food:{type:'target',target:6,tol:5}, dist:{type:'target',target:2,tol:4,weight:2.2},
-  elev:{type:'target',target:5,tol:5} } },
+  temp:{type:'range',lo:-5,hi:20,softness:15,basis:'수치'}, hum:{type:'range',lo:40,hi:80,softness:30,basis:'경향'},
+  water:{type:'target',target:5,tol:5,basis:'수치'}, veg:{type:'target',target:7,tol:4,weight:2,basis:'수치'},
+  food:{type:'target',target:6,tol:5,basis:'경향'}, dist:{type:'target',target:2,tol:4,weight:2.2,basis:'경향'},
+  elev:{type:'target',target:5,tol:5,basis:'수치'} } },
 ```
 
 - `range`: 실측 범위(기온·습도·수온·염분·용존산소). `softness`는 범위를 벗어났을 때 점수가 떨어지는 완만함. 같은 변수는 기존 종과 비슷한 값을 쓴다.
 - `target`: 0~10 척도 변수. `tol`은 허용 폭.
 - `weight`: 그 종에게 결정적인 요인만 1.5~2.6. 나머지는 생략(기본 1).
+- `basis`: 변수마다 붙인다. `'수치'`(자료에 수치 있음), `'경향'`(방향이나 서술만), `'없음'`. 신뢰도 계산에 쓰이며 빠지면 `tests/score.mjs`가 실패한다.
+- `limits`: 벗어나면 살 수 없는 조건이 있을 때만. `{ key, full, zero, basis }`이고 `full`에서 감점 시작, `zero`에서 0점. 담수종에는 `fdepth` 한계를 반드시 넣고, `fdepth`의 `lo`가 `softness`보다 작으면 `softLo:lo`도 넣는다.
+- 종을 추가하면 `tests/score.mjs`의 신뢰도 종 수를 고친다.
 - `code` 접두사: 포유류 `MA`, 조류 `AV`, 파충류 `RE`, 양서류 `AM`, 어류 `PI`, 해양 포유류·거북 `CE`. 번호는 같은 접두사의 다음 번호.
 - `src:{ text, url }`: 수치 근거 한 줄과 출처 링크. 카드의 "수치 근거 보기"에 나온다. 새 종에는 반드시 넣는다.
 - `TAXONOMY`에 `id:['과','과 라틴명','속','속 라틴명']`을 추가한다. 과·속·종 필터가 이 값을 쓰며, 빠지면 스모크 테스트가 실패한다.

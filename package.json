@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "npx --yes serve -l 3000 .",
     "check": "node tests/check-syntax.mjs",
-    "test": "npm run check && node tests/smoke.mjs"
+    "test": "npm run check && node tests/score.mjs && node tests/smoke.mjs"
   },
   "devDependencies": {
     "playwright": "^1.48.0"

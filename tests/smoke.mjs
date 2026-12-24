@@ -426,6 +426,37 @@ jobs.push(async () => {
   await calm.close();
 });
 
+jobs.push(async () => { // 신뢰도 표시와 필터, 예전 링크
+  const page = await openPage({ width: 390, height: 844 });
+  const clash = () => page.evaluate(() => [...document.querySelectorAll('#cards > .card')].filter(c => c.offsetParent).filter(c => {
+    const box = s => c.querySelector(s).getBoundingClientRect(), k = box('.card-conf');
+    return ['.card-name', '.card-score', '.breakdown'].some(s => { const b = box(s); return b.bottom > k.top + 1 && b.top < k.bottom - 1 && b.right > k.left && b.left < k.right; }) || c.scrollWidth > c.clientWidth + 1;
+  }).length);
+  const shown = () => page.$$eval('#cards > .card', e => e.filter(c => c.offsetParent).length);
+  for (const h of ['land', 'fresh', 'marine']) {
+    if (h !== 'land') await page.click(`#tab-${h}`);
+    check(await clash() === 0, `${h}: 휴대폰에서 신뢰도가 다른 글자와 겹침`);
+    check((await page.$$eval('.card-conf', e => e.map(x => x.textContent))).every(t => /^신뢰도 (높음|보통|낮음) · 근거 있는 변수 \d\/\d$/.test(t)), `${h}: 신뢰도 문구가 다름`);
+    check(/· 신뢰도 (높음|보통|낮음)\)$/.test(await page.textContent('#summary-line')), `${h}: 요약 줄에 신뢰도가 없음`);
+    await page.click('#trust-filter');
+    const want = await page.evaluate(() => activeSpecies().filter(s => confidence(s).level !== '낮음').length);
+    check(await shown() === want, `${h}: 신뢰도 필터 결과가 ${want}종이 아님`);
+    await page.click('#trust-filter');
+  }
+  // 걸러진 종을 다른 곳에서 바로 열면 필터가 풀린다
+  await page.click('#trust-filter');
+  await page.evaluate(() => { setTaxFilter({ species: 'porpoise' in cardRefs ? 'porpoise' : activeSpecies().find(s => confidence(s).level === '낮음').id }); render(); });
+  check(await shown() === 1 && await page.evaluate(() => !trustedOnly), '걸러진 종을 열 때 필터가 풀리지 않음');
+  // 예전에 만든 공유 링크
+  const link = { h: 'fresh', m: 'coexist', v: { fwtemp: 30, fdepth: 0, flow: 30, bed: 6, plant: 3, fdist: 3 } };
+  await page.goto('about:blank');
+  await page.goto('http://local/index.html#s=' + encodeURIComponent(JSON.stringify(link)));
+  await page.waitForSelector('.coexist-card');
+  check(await page.evaluate(() => currentHabitat === 'fresh' && readInputs().fdepth === 0), '예전 공유 링크가 열리지 않음');
+  check(/신뢰도/.test(await page.textContent('.combined-verdict')) && await page.$$eval('.combined-limit', e => e.length) === 2, '공존 분석에 신뢰도나 한계 안내가 없음');
+  await page.close();
+});
+
 await Promise.all([0, 1, 2].map(async () => {
   for (let job; (job = jobs.shift());) await job().catch(e => fail.push(`${e.message.split('\n')[0]}`));
 }));
