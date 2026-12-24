@@ -321,6 +321,7 @@ function updateLabels(inputs){
     document.getElementById('v-dist').textContent = inputs.dist;
     document.getElementById('v-elev').textContent = inputs.elev;
     document.getElementById('v-slope').textContent = inputs.slope + '°';
+    document.getElementById('v-paddy').textContent = inputs.paddy + '%';
   } else {
     document.getElementById('v-wtemp').textContent = Math.round(inputs.wtemp) + '°C';
     document.getElementById('v-sal').textContent = inputs.sal + '‰';
@@ -425,6 +426,7 @@ function buildCard(sp){
     <div class="card-conf"><strong>신뢰도 ${conf.level}</strong> · 근거 있는 변수 ${conf.backed}/${conf.used}</div>
     <div class="breakdown">${breakdown}</div>
     <div class="prey-line">${escapeHtml(preyLabel(sp.name))}</div>
+    ${sp.terrain ? `<div class="prey-line terrain-line">필요한 지형: ${escapeHtml(sp.terrain)} (점수에는 넣지 않음)</div>` : ''}
     <div class="recommend"></div>
     <details class="card-more"><summary>자세히 보기</summary>
       <dl class="card-facts">

@@ -297,7 +297,7 @@
   .factor-label{font-size:11px;color:var(--ink-soft);letter-spacing:-0.03em;white-space:nowrap;}
 
   .prey-line{font-size:13px;margin-top:14px;}
-  .prey-line + .recommend{margin-top:4px;}
+  .prey-line + .recommend, .prey-line + .terrain-line{margin-top:4px;}
   .prey-info{display:grid;gap:5px;}
   .prey-info .src-level,.dir-prey .src-level{white-space:normal;}
   .prey-info a,.dir-prey a{overflow-wrap:anywhere;}

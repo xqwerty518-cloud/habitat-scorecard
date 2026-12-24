@@ -40,8 +40,13 @@ same('경사를 쓰는 종', ALL_SPECIES.filter(s => s.factors.slope).map(s => s
 [['산양', 30, 60], ['반달가슴곰', 23, 42], ['삵', 15, 24], ['여우', 0, 15], ['사향노루', 40, 60]].forEach(([n, lo, hi]) => same(`${n} 경사 ${lo}~${hi}`, [slope(n, lo), slope(n, hi)], [1, 1]));
 same('여우 경사 45도는 0점', slope('여우', 45), 0);
 same('사향노루 평지는 0점', slope('사향노루', 0), 0);
-// 경사가 생기기 전에 저장한 지점은 기본 경사로 계산한다
-const { slope: _, ...oldSite } = HABITATS.land.defaults;
+// 논 비율: 황새에만 있고, 논이 없으면 0점
+const paddy = v => scoreSpecies(by('황새'), best(by('황새'), { paddy: v })).perFactor.paddy;
+same('논 비율을 쓰는 종', ALL_SPECIES.filter(s => s.factors.paddy).map(s => s.name), ['황새']);
+same('황새 논 비율', [paddy(0), paddy(13), paddy(28.3), paddy(38)], [0, 1, 1, 1]);
+same('지형 문구가 있는 종', ALL_SPECIES.filter(s => s.terrain).map(s => s.name), ['산양', '매', '사향노루', '구렁이']);
+// 경사와 논 비율이 생기기 전에 저장한 지점은 기본값으로 계산한다
+const { slope: _, paddy: __, ...oldSite } = HABITATS.land.defaults;
 HABITATS.land.species.forEach(sp => same(`${sp.name} 예전 지점`, scoreSpecies(sp, oldSite).total, scoreSpecies(sp, HABITATS.land.defaults).total));
 
 // 산양: 설악산 논문 조건(물에서 약 50m)에서 물을 멀리하라고 안내하지 않는다
