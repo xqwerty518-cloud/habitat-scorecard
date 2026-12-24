@@ -15,67 +15,83 @@ const FRESH_DEFAULTS = {fwtemp:16,fdepth:50,flow:30,bed:6,plant:3,fdist:3};
 const MARINE_DEFAULTS = {wtemp:15,sal:30,depth:4,oxy:6.5,turb:5,mfood:5,mdist:4};
 
 const LAND_SPECIES = [
-  { id:'otter', name:'수달', latin:'Lutra lutra', code:'MA-01', status:'멸종위기 야생생물 I급 · IUCN 준위협(NT)', habitat:'land', cls:'포유류', factors:{
+  { id:'otter', name:'수달', latin:'Lutra lutra', code:'MA-01', status:'멸종위기 야생생물 I급 · IUCN 준위협(NT)', habitat:'land', cls:'포유류',
+    src:{ text:'반변천 HSI 모델: 물가·도로·양식장과의 거리, 하중도, 습지 면적 등 변수 6개로 평가', url:'https://koreascience.kr/article/JAKO202012758285621.page' }, factors:{
     temp:{type:'range',lo:5,hi:22,softness:15}, hum:{type:'range',lo:55,hi:85,softness:30},
     water:{type:'target',target:9,tol:4,weight:2.6}, veg:{type:'target',target:6,tol:5},
     food:{type:'target',target:8,tol:5,weight:1.8}, dist:{type:'target',target:2,tol:5,weight:2},
     elev:{type:'target',target:2,tol:6,weight:0.8} } },
-  { id:'goral', name:'산양', latin:'Naemorhedus caudatus', code:'MA-02', status:'멸종위기 야생생물 I급 · IUCN 취약(VU)', habitat:'land', cls:'포유류', factors:{
+  { id:'goral', name:'산양', latin:'Naemorhedus caudatus', code:'MA-02', status:'멸종위기 야생생물 I급 · IUCN 취약(VU)', habitat:'land', cls:'포유류',
+    src:{ text:'설악산 조사: 고도 600~700m, 경사 35~60°, 물에서 0~50m, 도로에서 300~600m, 활엽수림 선호', url:'https://koreascience.kr/article/JAKO201534165332939.page' }, factors:{
     temp:{type:'range',lo:-8,hi:16,softness:15}, hum:{type:'range',lo:35,hi:70,softness:30},
     water:{type:'target',target:3,tol:6,weight:0.7}, veg:{type:'target',target:5,tol:5},
     food:{type:'target',target:5,tol:5}, dist:{type:'target',target:1,tol:4,weight:2.6},
     elev:{type:'target',target:9,tol:4,weight:2.6} } },
-  { id:'bear', name:'반달가슴곰', latin:'Ursus thibetanus', code:'MA-03', status:'멸종위기 야생생물 I급 · IUCN 취약(VU)', habitat:'land', cls:'포유류', factors:{
+  { id:'bear', name:'반달가슴곰', latin:'Ursus thibetanus', code:'MA-03', status:'멸종위기 야생생물 I급 · IUCN 취약(VU)', habitat:'land', cls:'포유류',
+    src:{ text:'지리산 동면지 분석: 경사(41.4%)와 고도(20.4%)의 영향이 가장 크고, 도로에서 먼 곳을 선택', url:'https://koreascience.kr/article/JAKO201630765904579.page' }, factors:{
     temp:{type:'range',lo:-2,hi:22,softness:15}, hum:{type:'range',lo:45,hi:82,softness:30},
     water:{type:'target',target:5,tol:6}, veg:{type:'target',target:9,tol:4,weight:2.4},
     food:{type:'target',target:8,tol:5,weight:1.8}, dist:{type:'target',target:1,tol:4,weight:2.6},
     elev:{type:'target',target:6,tol:5,weight:1.1} } },
-  { id:'crane', name:'두루미', latin:'Grus japonensis', code:'AV-01', status:'멸종위기 야생생물 I급 · IUCN 위기(EN)', habitat:'land', cls:'조류', factors:{
+  { id:'crane', name:'두루미', latin:'Grus japonensis', code:'AV-01', status:'멸종위기 야생생물 I급 · IUCN 위기(EN)', habitat:'land', cls:'조류',
+    src:{ text:'철원 월동지 조사: 이용할 수 있는 농경지가 넓고 거주지와 큰 도로에서 멀수록 밀도 증가', url:'https://koreascience.kr/article/JAKO201404164659761.page?lang=ko' }, factors:{
     temp:{type:'range',lo:-12,hi:12,softness:15}, hum:{type:'range',lo:45,hi:90,softness:30},
     water:{type:'target',target:9,tol:4,weight:2.6}, veg:{type:'target',target:3,tol:5,weight:0.9},
     food:{type:'target',target:7,tol:5,weight:1.5}, dist:{type:'target',target:1,tol:4,weight:2.2},
     elev:{type:'target',target:1,tol:5,weight:1} } },
-  { id:'cat', name:'삵', latin:'Prionailurus bengalensis', code:'MA-04', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류', factors:{
+  { id:'cat', name:'삵', latin:'Prionailurus bengalensis', code:'MA-04', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류',
+    src:{ text:'농촌 지역 3개체 추적: 하천변 초지를 선호하고 경관 수준에서는 산림을 회피', url:'https://koreascience.kr/article/JAKO201223052003120.page' }, factors:{
     temp:{type:'range',lo:-6,hi:26,softness:15}, hum:{type:'range',lo:35,hi:82,softness:30},
     water:{type:'target',target:5,tol:6,weight:0.8}, veg:{type:'target',target:7,tol:5,weight:1.4},
     food:{type:'target',target:6,tol:5,weight:1.4}, dist:{type:'target',target:3,tol:5,weight:1.4},
     elev:{type:'target',target:4,tol:6,weight:0.8} } },
-  { id:'squirrel', name:'하늘다람쥐', latin:'Pteromys volans', code:'MA-05', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류', factors:{
+  { id:'squirrel', name:'하늘다람쥐', latin:'Pteromys volans', code:'MA-05', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류',
+    src:{ text:'원주 조사: 둥지는 주로 조림지 침엽수, 배설 흔적은 주로 활엽수에서 확인', url:'https://koreascience.kr/article/JAKO201336049119162.page' }, factors:{
     temp:{type:'range',lo:-10,hi:20,softness:15}, hum:{type:'range',lo:40,hi:80,softness:30},
     water:{type:'target',target:3,tol:6}, veg:{type:'target',target:9,tol:4,weight:2.4},
     food:{type:'target',target:6,tol:5}, dist:{type:'target',target:1,tol:4,weight:2.4},
     elev:{type:'target',target:5,tol:5,weight:1} } },
-  { id:'spoonbill', name:'저어새', latin:'Platalea minor', code:'AV-02', status:'멸종위기 야생생물 I급 · IUCN 위기(EN)', habitat:'land', cls:'조류', factors:{
+  { id:'spoonbill', name:'저어새', latin:'Platalea minor', code:'AV-02', status:'멸종위기 야생생물 I급 · IUCN 위기(EN)', habitat:'land', cls:'조류',
+    src:{ text:'인천 무인도 분석: 평균 수심, 갯벌 면적, 논 면적이 번식지 선택에 영향', url:'https://koreascience.kr/article/JAKO202317054288814.page',
+      also:{ text:'강화도 논 조사: 물이 없는 논에서는 관찰되지 않음', url:'https://koreascience.kr/article/JAKO201914456458555.page' } }, factors:{
     temp:{type:'range',lo:-5,hi:28,softness:15}, hum:{type:'range',lo:50,hi:90,softness:30},
     water:{type:'target',target:9,tol:4,weight:2.4}, veg:{type:'target',target:2,tol:5,weight:0.8},
     food:{type:'target',target:7,tol:5,weight:1.6}, dist:{type:'target',target:1,tol:4,weight:2.4},
     elev:{type:'target',target:1,tol:5,weight:0.9} } },
-  { id:'marten', name:'담비', latin:'Martes flavigula', code:'MA-06', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류', factors:{
+  { id:'marten', name:'담비', latin:'Martes flavigula', code:'MA-06', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류',
+    src:{ text:'9개체 추적: 평균 행동권 32.2㎢, 활엽수림 선호', url:'https://s-space.snu.ac.kr/handle/10371/124971' }, factors:{
     temp:{type:'range',lo:-8,hi:25,softness:15}, hum:{type:'range',lo:35,hi:80,softness:30},
     water:{type:'target',target:4,tol:6}, veg:{type:'target',target:7,tol:5,weight:1.4},
     food:{type:'target',target:7,tol:5,weight:1.5}, dist:{type:'target',target:3,tol:5,weight:1.3},
     elev:{type:'target',target:5,tol:6,weight:0.8} } },
-  { id:'fox', name:'여우', latin:'Vulpes vulpes peculiosa', code:'MA-07', status:'멸종위기 야생생물 I급 · 소백산 복원사업(2012~) 진행 중', habitat:'land', cls:'포유류', factors:{
+  { id:'fox', name:'여우', latin:'Vulpes vulpes peculiosa', code:'MA-07', status:'멸종위기 야생생물 I급 · 소백산 복원사업(2012~) 진행 중', habitat:'land', cls:'포유류',
+    src:{ text:'HSI 모델: 임상(가중치 2배), 경사, 향, 수계와 도로로부터의 거리로 평가', url:'https://koreascience.kr/article/JAKO202225851589266.page' }, factors:{
     temp:{type:'range',lo:-10,hi:25,softness:15}, hum:{type:'range',lo:35,hi:75,softness:30},
     water:{type:'target',target:4,tol:6}, veg:{type:'target',target:7,tol:5,weight:1.6},
     food:{type:'target',target:7,tol:5,weight:1.5}, dist:{type:'target',target:1,tol:4,weight:2.6},
     elev:{type:'target',target:6,tol:5,weight:1.3} } },
-  { id:'stork', name:'황새', latin:'Ciconia boyciana', code:'AV-03', status:'멸종위기 야생생물 I급 · IUCN 위기(EN) · 예산 복원사업', habitat:'land', cls:'조류', factors:{
+  { id:'stork', name:'황새', latin:'Ciconia boyciana', code:'AV-03', status:'멸종위기 야생생물 I급 · IUCN 위기(EN) · 예산 복원사업', habitat:'land', cls:'조류',
+    src:{ text:'재도입 17개체 추적: 핵심 이용 지역일수록 논 비율이 늘고 산림 비율은 감소', url:'https://koreascience.kr/article/JAKO202132151307419.page',
+      also:{ text:'반자연 습지 실험: 먹이 밀도가 높은 곳에서 더 오래 섭식', url:'https://koreascience.kr/article/JAKO200919061725453.page' } }, factors:{
     temp:{type:'range',lo:-10,hi:28,softness:15}, hum:{type:'range',lo:50,hi:90,softness:30},
     water:{type:'target',target:9,tol:4,weight:2.4}, veg:{type:'target',target:2,tol:5,weight:0.8},
     food:{type:'target',target:8,tol:5,weight:1.8}, dist:{type:'target',target:3,tol:5,weight:1.8},
     elev:{type:'target',target:1,tol:5,weight:1} } },
-  { id:'owl', name:'수리부엉이', latin:'Bubo bubo', code:'AV-04', status:'멸종위기 야생생물 II급 · 천연기념물 제324-2호', habitat:'land', cls:'조류', factors:{
+  { id:'owl', name:'수리부엉이', latin:'Bubo bubo', code:'AV-04', status:'멸종위기 야생생물 II급 · 천연기념물 제324-2호', habitat:'land', cls:'조류',
+    src:{ text:'중서부 둥지 44곳: 번식쌍당 이소한 새끼 수가 습지 1.9마리, 비습지 1.3마리', url:'https://agris.fao.org/search/en/records/65dfac204c5aef494fe439d7' }, factors:{
     temp:{type:'range',lo:-10,hi:25,softness:15}, hum:{type:'range',lo:35,hi:75,softness:30},
     water:{type:'target',target:2,tol:6}, veg:{type:'target',target:5,tol:5},
     food:{type:'target',target:7,tol:5,weight:1.4}, dist:{type:'target',target:2,tol:4,weight:2.4},
     elev:{type:'target',target:6,tol:6,weight:1} } },
-  { id:'falcon', name:'매', latin:'Falco peregrinus', code:'AV-05', status:'멸종위기 야생생물 II급 · 천연기념물 제323-7호', habitat:'land', cls:'조류', factors:{
+  { id:'falcon', name:'매', latin:'Falco peregrinus', code:'AV-05', status:'멸종위기 야생생물 II급 · 천연기념물 제323-7호', habitat:'land', cls:'조류',
+    src:{ text:'알프스 번식지 연구(해외 자료): 길고 가파른 절벽을 번식지로 선택', url:'https://link.springer.com/article/10.1007/s10336-005-0028-2' }, factors:{
     temp:{type:'range',lo:-8,hi:28,softness:15}, hum:{type:'range',lo:40,hi:85,softness:30},
     water:{type:'target',target:6,tol:5,weight:1.2}, veg:{type:'target',target:2,tol:5,weight:0.8},
     food:{type:'target',target:7,tol:5,weight:1.4}, dist:{type:'target',target:3,tol:5,weight:1.5},
     elev:{type:'target',target:2,tol:5,weight:1} } },
-  { id:'pondturtle', name:'남생이', latin:'Mauremys reevesii', code:'RE-01', status:'멸종위기 야생생물 II급 · 천연기념물 제453호 · IUCN 위기(EN)', habitat:'land', cls:'파충류', factors:{
+  { id:'pondturtle', name:'남생이', latin:'Mauremys reevesii', code:'RE-01', status:'멸종위기 야생생물 II급 · 천연기념물 제453호 · IUCN 위기(EN)', habitat:'land', cls:'파충류',
+    src:{ text:'중국 후베이 23개체 추적(해외 자료): 은신처가 많은 얕은 물가 선호', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC10177400/',
+      also:{ text:'경주 저수지 조사: 집단 서식이 확인된 곳은 모두 북쪽 수몰나무 지대', url:'https://koreascience.kr/article/JAKO201925462478404.pdf' } }, factors:{
     temp:{type:'range',lo:5,hi:30,softness:12}, hum:{type:'range',lo:45,hi:85,softness:30},
     water:{type:'target',target:9,tol:4,weight:2.4}, veg:{type:'target',target:5,tol:5},
     food:{type:'target',target:6,tol:5}, dist:{type:'target',target:3,tol:5,weight:1.6},
@@ -134,7 +150,8 @@ const FRESH_SPECIES = [
     src:{ text:'섬진강 조사: 수심 0.3~1.0m, 유속 0.5±0.2m/s, 돌과 자갈', url:'https://koreascience.kr/article/JAKO201333959964274.page?lang=ko' }, factors:{
     fdepth:{type:'range',lo:30,hi:100,softness:60,weight:1.6}, flow:{type:'range',lo:30,hi:70,softness:40,weight:2}, bed:{type:'target',target:7,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
   { id:'mylodon', name:'어름치', latin:'Hemibarbus mylodon', code:'PI-07', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
-    src:{ text:'맑고 자갈이 많은 곳, 산란 수심 30~70cm. 유속은 자료마다 달라 제외', url:'https://encykorea.aks.ac.kr/Article/E0036202' }, factors:{
+    src:{ text:'맑고 자갈이 많은 곳, 산란 수심 30~70cm. 유속은 자료마다 달라 제외', url:'https://encykorea.aks.ac.kr/Article/E0036202',
+      also:{ text:'금강 상류와 무주남대천 조사(2021~2024): 재도입 개체군이 정착해 개체 수 증가', url:'https://koreascience.or.kr/article/JAKO202427157670967.page' } }, factors:{
     fdepth:{type:'range',lo:30,hi:70,softness:60,weight:1.6}, bed:{type:'target',target:6,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
   { id:'somjinensis', name:'임실납자루', latin:'Acheilognathus somjinensis', code:'PI-08', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
     src:{ text:'수심 1m 이하의 얕은 곳, 진흙 바닥, 수초가 많은 정수역', url:'https://encykorea.aks.ac.kr/Article/E0047531' }, factors:{
@@ -156,7 +173,8 @@ const FRESH_SPECIES = [
     src:{ text:'수심 20~50cm, 완만한 흐름, 차고 맑은 물, 모래·자갈·바위가 섞인 바닥', url:'https://encykorea.aks.ac.kr/Article/E0024355' }, factors:{
     fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:1}, fdepth:{type:'range',lo:20,hi:50,softness:60,weight:1.6}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2}, bed:{type:'target',target:5,tol:6,weight:1.4}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
   { id:'brevifasciata', name:'좀수수치', latin:'Kichulchoia brevifasciata', code:'PI-14', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
-    src:{ text:'수심 20~80cm, 얕고 흐름이 빠른 자갈 바닥의 작은 하천', url:'https://encykorea.aks.ac.kr/Article/E0052884' }, factors:{
+    src:{ text:'수심 20~80cm, 얕고 흐름이 빠른 자갈 바닥의 작은 하천', url:'https://encykorea.aks.ac.kr/Article/E0052884',
+      also:{ text:'고흥반도·거금도·금오도 일대 21개 지점 중 5곳에서만 서식 확인', url:'https://koreascience.kr/article/JAKO201214350260383.page' } }, factors:{
     fdepth:{type:'range',lo:20,hi:80,softness:60,weight:1.6}, flow:{type:'range',lo:40,hi:120,softness:40,weight:2}, bed:{type:'target',target:6,tol:5,weight:1.8}, fdist:{type:'target',target:1,tol:7,weight:1.4} } },
   { id:'brevicorpus', name:'꼬치동자개', latin:'Pseudobagrus brevicorpus', code:'PI-15', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
     src:{ text:'서식지 조사: 수심 30~60cm, 상층부 유속 약 10cm/s', url:'https://koreascience.kr/article/JAKO200714364665537.page?lang=ko' }, factors:{
@@ -179,22 +197,27 @@ const FRESH_SPECIES = [
 ];
 
 const MARINE_SPECIES = [
-  { id:'porpoise', name:'상괭이', latin:'Neophocaena asiaeorientalis', code:'CE-01', status:'해양수산부 보호대상해양생물 · IUCN 위기(EN)', habitat:'marine', cls:'포유류', factors:{
+  { id:'porpoise', name:'상괭이', latin:'Neophocaena asiaeorientalis', code:'CE-01', status:'해양수산부 보호대상해양생물 · IUCN 위기(EN)', habitat:'marine', cls:'포유류',
+    src:{ text:'남해 음향 조사: 출현 해역 수온 7.5~23.5℃, 봄에 가장 많이 출현', url:'https://koreascience.kr/article/JAKO202102539748543.page' }, factors:{
     wtemp:{type:'range',lo:8,hi:26,softness:12}, sal:{type:'target',target:28,tol:10},
     depth:{type:'target',target:3,tol:4,weight:1.5}, oxy:{type:'target',target:6,tol:4},
     turb:{type:'target',target:5,tol:5,weight:0.6}, mfood:{type:'target',target:7,tol:5,weight:1.8},
     mdist:{type:'target',target:2,tol:4,weight:2.4} } },
-  { id:'turtle', name:'붉은바다거북', latin:'Caretta caretta', code:'CE-02', status:'해양수산부 보호대상해양생물 · IUCN 취약(VU)', habitat:'marine', cls:'파충류', factors:{
+  { id:'turtle', name:'붉은바다거북', latin:'Caretta caretta', code:'CE-02', status:'해양수산부 보호대상해양생물 · IUCN 취약(VU)', habitat:'marine', cls:'파충류',
+    src:{ text:'7개체 위성추적: 주로 동중국해 북부 이용, 수심 100m 미만, 연평균 표층수온 20℃ 초과 해역', url:'https://doi.org/10.1371/journal.pone.0290202' }, factors:{
     wtemp:{type:'range',lo:18,hi:30,softness:12}, sal:{type:'target',target:33,tol:6,weight:1.3},
     depth:{type:'target',target:6,tol:4}, oxy:{type:'target',target:6,tol:4},
     turb:{type:'target',target:3,tol:5,weight:1}, mfood:{type:'target',target:6,tol:5},
     mdist:{type:'target',target:1,tol:4,weight:2.2} } },
-  { id:'dolphin', name:'남방큰돌고래', latin:'Tursiops aduncus', code:'CE-03', status:'해양수산부 보호대상해양생물 · 제주 개체군 소수 잔존', habitat:'marine', cls:'포유류', factors:{
+  { id:'dolphin', name:'남방큰돌고래', latin:'Tursiops aduncus', code:'CE-03', status:'해양수산부 보호대상해양생물 · 제주 개체군 소수 잔존', habitat:'marine', cls:'포유류',
+    src:{ text:'제주 조사: 선박 조사에서 대부분 북쪽 해안 500m 안에서 목격', url:'https://koreascience.kr/article/JAKO201506959397372.pdf' }, factors:{
     wtemp:{type:'range',lo:12,hi:28,softness:12}, sal:{type:'target',target:32,tol:6},
     depth:{type:'target',target:5,tol:4}, oxy:{type:'target',target:6.5,tol:4},
     turb:{type:'target',target:3,tol:5}, mfood:{type:'target',target:8,tol:5,weight:1.8},
     mdist:{type:'target',target:2,tol:4,weight:2.4} } },
-  { id:'seal', name:'물범', latin:'Phoca largha', code:'CE-04', status:'멸종위기 야생생물 I급(2022 상향) · 백령도 서식지 보호', habitat:'marine', cls:'포유류', factors:{
+  { id:'seal', name:'물범', latin:'Phoca largha', code:'CE-04', status:'멸종위기 야생생물 I급(2022 상향) · 백령도 서식지 보호', habitat:'marine', cls:'포유류',
+    src:{ text:'백령도 조사(2016~2021): 물범바위와 연봉바위에서 휴식, 8~9월에 가장 많고 약 200마리', url:'https://koreascience.kr/article/JAKO202433843304950.page',
+      also:{ text:'1개체 위성추적: 10~12월 연봉바위 반경 7km 안에 머묾', url:'https://koreascience.or.kr/article/JAKO202311357611092.page' } }, factors:{
     wtemp:{type:'range',lo:-2,hi:18,softness:12}, sal:{type:'target',target:30,tol:8},
     depth:{type:'target',target:3,tol:4}, oxy:{type:'target',target:6,tol:4},
     turb:{type:'target',target:5,tol:5}, mfood:{type:'target',target:7,tol:5,weight:1.6},

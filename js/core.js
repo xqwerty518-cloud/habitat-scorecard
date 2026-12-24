@@ -281,7 +281,7 @@ function buildCard(sp){
         <div><dt>순위</dt><dd class="rank"></dd></div>
         <div><dt>분류</dt><dd>${escapeHtml(tax.family)} · ${escapeHtml(tax.genus)}</dd></div>
         ${sp.status ? `<div><dt>등급</dt><dd>${escapeHtml(sp.status)}</dd></div>` : ''}
-        ${sp.src ? `<div><dt>근거</dt><dd class="src-text">${srcHtml(sp.src)}</dd></div>` : ''}
+        ${sp.src ? `<div><dt>자료</dt><dd class="src-text">${srcHtml(sp.src)}</dd></div>` : ''}
       </dl>
       <div class="sens-title">점수에 영향이 큰 변수</div>
       <div class="sens-list"></div>

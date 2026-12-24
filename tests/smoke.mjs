@@ -296,6 +296,9 @@ async function testSite() {
   const dead = await page.$$eval('a[href^="#"]', e => e.map(a => a.getAttribute('href')).filter(h => !document.querySelector(h)));
   check(dead.length === 0, `없는 곳을 가리키는 링크: ${dead}`);
   check(await page.$$eval('[data-count]', e => e.every(x => Number(x.textContent) > 0)), '종 수가 채워지지 않음');
+  // 자료 출처: 모든 종이 링크와 함께 나와야 함
+  const sources = await page.evaluate(() => ({ rows: [...document.querySelectorAll('.source-group li')].filter(li => li.querySelector('a[href^="https://"]')).length, all: ALL_SPECIES.length }));
+  check(sources.rows === sources.all, `자료 출처에 빠진 종이 있음: ${sources.rows}/${sources.all}`);
   // 고른 테마는 새로고침해도 유지
   await page.click('#theme-toggle-header');
   await page.reload();

@@ -65,7 +65,8 @@ function applySeomConditions(){
 // ---- 자료 출처 ----
 function renderSources(){
   const cited = ALL_SPECIES.filter(sp=>sp.src);
-  document.getElementById('source-summary').textContent = `계산기에 있는 ${ALL_SPECIES.length}종 가운데 ${cited.length}종은 수치의 근거를 한 줄 요약과 링크로 밝혀 두었습니다. 나머지 ${ALL_SPECIES.length - cited.length}종은 아직 근거 링크를 정리하지 못했습니다.`;
+  const rest = ALL_SPECIES.length - cited.length;
+  document.getElementById('source-summary').textContent = `계산기에 있는 ${ALL_SPECIES.length}종${rest ? ` 가운데 ${cited.length}종` : ' 모두'}에 참고한 논문이나 자료를 한 줄 요약과 링크로 달아 두었습니다. 자료 하나가 모든 변수의 수치를 뒷받침하지는 않습니다.${rest ? ` 나머지 ${rest}종은 아직 자료를 정리하지 못했습니다.` : ''}`;
   document.getElementById('source-list').innerHTML = Object.values(HABITATS).map(h=>{
     const list = h.species.filter(sp=>sp.src);
     if(!list.length) return '';
