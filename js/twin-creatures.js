@@ -98,6 +98,8 @@ const TWIN_FISH = {
   cottus:       { len:0.56,h:0.13,w:0.15,back:0x45432A,color:0x8A845A,mark:0x2E2B1A,bands:4,wide:true,eye:0.024,bottom:true,form:'big',tail:'round',spiny:true },
   phoxinus:     { len:0.46,h:0.105,w:0.09,back:0x4A4A2A,color:0x9A9460,mark:0x35331E,bands:11,line:true,belly:0xEFE9CE },
   signifer:     { len:0.50,h:0.215,w:0.09,back:0x3A3E34,color:0x6E7460,mark:0x1E3A40,line:true,belly:0xB0A878,fin:0xD8B23C,finMark:0x2A2A22,form:'deep' },
+  // 큰줄납자루: 같은 속인 묵납자루의 형식을 따랐다. 색과 비율은 화면용 추정
+  majusculus:   { len:0.58,h:0.225,w:0.095,back:0x4A5648,color:0x8E9A86,mark:0x2A5560,line:true,belly:0xD8D4C0,fin:0xC8C09A,finMark:0x3A3A30,form:'deep' },
   obscura:      { len:0.62,h:0.14,w:0.135,back:0x43331E,color:0x86693E,mark:0x261B10,bands:3,wide:true,belly:0xC9B48A,bottom:true,form:'big',tail:'round',spiny:true },
   hangiongensis:{ len:0.58,h:0.125,w:0.145,back:0x4C4634,color:0x968C6E,mark:0x2C281C,bands:5,rows:4,spots:14,fine:true,eye:0.024,bottom:true,form:'big',tail:'round',spiny:true },
   lamprey:      { len:0.95,h:0.085,w:0.078,back:0x3A4240,color:0x5E6862,form:'eel',bottom:true }

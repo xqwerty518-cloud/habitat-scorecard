@@ -55,6 +55,22 @@ HABITATS.land.species.forEach(sp => same(`${sp.name} 예전 지점`, scoreSpecie
 // 산양: 설악산 논문 조건(물에서 약 50m)에서 물을 멀리하라고 안내하지 않는다
 same('산양 수원', scoreSpecies(by('산양'), best(by('산양'), { water: 8 })).perFactor.water, 1);
 
+// HSI 자료집 반영: 기본 조건 점수와 한 변수만 바꾼 점수(수심 0·10, 유속 0·100, 하상 0·10)
+Object.entries({묵납자루: 94, 열목어: 80, 감돌고기: 94, 돌상어: 79, 가는돌고기: 94, 미호종개: 74, 어름치: 94, 꺽저기: 73, 큰줄납자루: 94}).forEach(([n, want]) => same(`${n} 기본 점수`, scoreSpecies(by(n), HABITATS.fresh.defaults).total, want));
+[
+  ['묵납자루', [0, 87, 92, 69, 93, 93]],
+  ['열목어', [0, 59, 84, 89, 81, 100]],
+  ['감돌고기', [0, 56, 85, 78, 79, 95]],
+  ['돌상어', [0, 88, 71, 100, 79, 95]],
+  ['가는돌고기', [0, 56, 100, 71, 74, 95]],
+  ['미호종개', [0, 90, 100, 76, 89, 73]],
+  ['어름치', [0, 56, 78, 71, 74, 89]],
+  ['꺽저기', [0, 43, 100, 76, 93, 90]],
+  ['큰줄납자루', [0, 41, 93, 71, 79, 89]],
+].forEach(([n, want]) => same(`${n} 한 변수씩`, [['fdepth', 0], ['fdepth', 10], ['flow', 0], ['flow', 100], ['bed', 0], ['bed', 10]].map(([k, v]) => total(by(n), { [k]: v })), want));
+same('묵납자루 신뢰도 상한', [confidence(by('묵납자루')).level, !!confidence(by('묵납자루')).why], ['낮음', true]);
+same('상한은 올리지 않는다', confidence({ ...by('구렁이'), confCap: { level: '높음', why: '' } }).level, '낮음');
+
 // 추천 문구: 한계에 걸린 변수를 먼저 안내하고, 적힌 점수는 실제로 계산한 값
 const advice = (name, change) => { const sp = by(name), v = best(sp, change), r = scoreSpecies(sp, v); return recommend(sp, v, r.perFactor, r.total, r.limitedBy); };
 same('추천 수심', advice('꾸구리', { fdepth: 0 }), '수심이 생존 한계를 벗어났어요. 수심을 높이면 0점에서 100점까지 오를 수 있어요');
@@ -69,7 +85,7 @@ ALL_SPECIES.forEach(sp => {
   Object.entries(sp.factors).forEach(([k, d]) => { if (!['수치', '경향', '없음'].includes(d.basis)) fail.push(`${sp.name} ${k}: basis가 없음`); });
   (sp.limits || []).forEach(l => { if (!['full', 'zero', '제안'].includes(l.basis)) fail.push(`${sp.name} ${l.key}: 한계의 basis가 없음`); });
 });
-same('신뢰도 높음/보통/낮음', [levels['높음'], levels['보통'], levels['낮음']], [16, 23, 13]);
+same('신뢰도 높음/보통/낮음', [levels['높음'], levels['보통'], levels['낮음']], [17, 22, 14]);
 same('금개구리는 근거 변수가 2개라 보통', confidence(by('금개구리')).level, '보통');
 
 if (fail.length) { console.error('점수 시험 실패:\n- ' + fail.join('\n- ')); process.exit(1); }

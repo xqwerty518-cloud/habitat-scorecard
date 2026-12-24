@@ -345,7 +345,7 @@ async function testSite() {
   check(sources.rows === sources.all, `자료 출처에 빠진 종이 있음: ${sources.rows}/${sources.all}`);
   // 근거 수준과 환경변수 기준점
   const scale = await page.evaluate(() => ({
-    noLevel: ALL_SPECIES.filter(sp => [sp.src, sp.src.also, sp.src.also?.also].some(s => s && !['수치', '방향', '약함'].includes(s.level))).map(sp => sp.name),
+    noLevel: ALL_SPECIES.filter(sp => [sp.src, sp.src.also, sp.src.also?.also, sp.src.also?.also?.also].some(s => s && !['수치', '방향', '약함'].includes(s.level))).map(sp => sp.name),
     missing: Object.values(HABITATS).flatMap(h => h.keys).filter(k => !SCALE_ANCHORS[k]),
     rows: document.querySelectorAll('#scale-list li').length,
     text: [anchorText('water', 4), anchorText('water', 5), anchorText('elev', 7), anchorText('bed', 5)].map(a => a.text).join('|'),

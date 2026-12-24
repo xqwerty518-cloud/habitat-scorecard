@@ -14,6 +14,8 @@ const LAND_DEFAULTS = {temp:12,hum:65,water:5,veg:5,food:5,dist:4,elev:4,slope:2
 const FRESH_DEFAULTS = {fwtemp:16,fdepth:50,flow:30,bed:6,plant:3,fdist:3};
 const MARINE_DEFAULTS = {wtemp:15,sal:30,depth:4,oxy:6.5,turb:5,mfood:5,mdist:4};
 
+// 담수 8종과 큰줄납자루의 일부 값은 국립환경과학원 HSI 자료집(2025)의 최적 범위를 기존 논문 범위와 합친 것이다. 좁히지는 않았다.
+// 자료집 하상 1~6등급은 (등급-1)×2로 눈금에 옮겼다. confCap: 근거끼리 어긋나는 종의 신뢰도 상한.
 // src.level: 수치 = 논문에 수치 있음, 방향 = 경향만 있음, 약함 = 서술뿐임
 // factors의 basis: 그 변수의 값을 뒷받침하는 자료. 수치 = 자료에 수치 있음, 경향 = 방향이나 서술만 있음, 없음 = 근거 자료 없음.
 // src.level은 출처 자체의 성격이고, basis는 점수에 쓴 값마다 붙는다. 신뢰도(confidence)는 basis로 계산한다.
@@ -176,34 +178,39 @@ const LAND_SPECIES = [
 // 교란(fdist)은 멸종위기종 공통 위협(하천공사·수질오염)을 같은 값으로 넣은 가정이다.
 const FRESH_SPECIES = [
   { id:'macrocephala', name:'꾸구리', latin:'Gobiobotia macrocephala', code:'PI-01', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
-    src:{ text:'섬강 조사: 수심 10~40cm, 유속 40~120cm/s, 하상 입자 8~20cm', url:'https://koreascience.kr/article/JAKO201113742749744.page?lang=ko', level:'수치' }, factors:{
+    src:{ text:'섬강 조사: 수심 10~40cm, 유속 40~120cm/s, 하상 입자 8~20cm', url:'https://koreascience.kr/article/JAKO201113742749744.page?lang=ko', level:'수치',
+      also:{ text:'국립환경과학원 HSI 자료집 220쪽(문헌 3건): 수심 0.3~0.4m, 유속 0.4~0.8m/s, 잔자갈~호박돌. 기존 값과 비슷해 유지', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } }, factors:{
     fdepth:{type:'range',lo:10,hi:40,softness:60,softLo:10,weight:1.6,basis:'수치'}, flow:{type:'range',lo:40,hi:120,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:8,tol:5,weight:1.8,basis:'수치'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:5, zero:0, basis:'제안' }, { key:'fwtemp', full:29, zero:32, basis:'full' }] },
   { id:'brevibarba', name:'돌상어', latin:'Gobiobotia brevibarba', code:'PI-02', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
-    src:{ text:'홍천강 산란장: 수심 20~50cm, 유속 0.6~1.3m/s, 호박돌과 큰바위', url:'https://koreascience.kr/article/JAKO200127236820905.page?lang=ko', level:'수치' }, factors:{
-    fdepth:{type:'range',lo:20,hi:50,softness:60,softLo:20,weight:1.6,basis:'수치'}, flow:{type:'range',lo:60,hi:130,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:9,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+    src:{ text:'홍천강 산란장: 수심 20~50cm, 유속 0.6~1.3m/s, 호박돌과 큰바위', url:'https://koreascience.kr/article/JAKO200127236820905.page?lang=ko', level:'수치',
+      also:{ text:'국립환경과학원 HSI 자료집 183쪽(문헌 3건): 수심 0.2~0.4m, 유속 0.5~0.9m/s, 잔자갈~호박돌', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } }, factors:{
+    fdepth:{type:'range',lo:20,hi:50,softness:60,softLo:20,weight:1.6,basis:'수치'}, flow:{type:'range',lo:50,hi:130,softness:40,weight:2,basis:'수치'}, bed:{type:'range',lo:4,hi:9,softness:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:10, zero:0, basis:'제안' }, { key:'fwtemp', full:29, zero:32, basis:'full' }] },
   { id:'naktongensis', name:'흰수마자', latin:'Gobiobotia naktongensis', code:'PI-03', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
     src:{ text:'모래 여울, 수심 20~50cm. 감천 조사 평균 수심 28cm·유속 0.32m/s, 내성천 적합 유속 0.3~0.6m/s', url:'https://koreascience.kr/article/JAKO201426247306537.page?lang=ko', level:'수치' }, factors:{
     fdepth:{type:'range',lo:20,hi:50,softness:60,softLo:20,weight:1.6,basis:'수치'}, flow:{type:'range',lo:30,hi:60,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:2,tol:5,weight:2.2,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:10, zero:0, basis:'제안' }] },
   { id:'nigra', name:'감돌고기', latin:'Pseudopungtungia nigra', code:'PI-04', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
-    src:{ text:'금강 조사: 수심 0.3~0.6m, 유속 0.3~0.7m/s, 호박돌~전석', url:'https://koreascience.kr/article/JAKO201911563200614.page?lang=ko', level:'수치' }, factors:{
-    fdepth:{type:'range',lo:30,hi:60,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:30,hi:70,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:9,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+    src:{ text:'금강 조사: 수심 0.3~0.6m, 유속 0.3~0.7m/s, 호박돌~전석', url:'https://koreascience.kr/article/JAKO201911563200614.page?lang=ko', level:'수치',
+      also:{ text:'국립환경과학원 HSI 자료집 198쪽(문헌 32건): 수심 0.3~0.5m, 유속 0.2~0.4m/s, 잔자갈~호박돌', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } }, factors:{
+    fdepth:{type:'range',lo:30,hi:60,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:20,hi:70,softness:40,weight:2,basis:'수치'}, bed:{type:'range',lo:4,hi:9,softness:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }] },
   { id:'tenuicorpa', name:'가는돌고기', latin:'Pseudopungtungia tenuicorpa', code:'PI-05', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
     src:{ text:'홍천 중방대천 조사: 1~2년생 수심 30~100cm, 3년생 이상 100~200cm, 유속 0~0.5m/s', url:'https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=DIKO0012486580&dbt=DIKO', level:'수치',
-      also:{ text:'맑은 물의 암반과 큰 돌이 깔린 소나 약한 여울', url:'https://encykorea.aks.ac.kr/Article/E0000070', level:'약함' } }, factors:{
-    fdepth:{type:'range',lo:30,hi:200,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:0,hi:50,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:9,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+      also:{ text:'맑은 물의 암반과 큰 돌이 깔린 소나 약한 여울', url:'https://encykorea.aks.ac.kr/Article/E0000070', level:'약함',
+      also:{ text:'국립환경과학원 HSI 자료집 174쪽(문헌 10건): 수심 0.3~0.5m, 유속 0.2~0.5m/s, 굵은자갈~호박돌', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } } }, factors:{
+    fdepth:{type:'range',lo:30,hi:200,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:0,hi:50,softness:40,weight:2,basis:'수치'}, bed:{type:'range',lo:6,hi:9,softness:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }, { key:'fwtemp', full:28, zero:31, basis:'full' }] },
   { id:'koreensis', name:'모래주사', latin:'Microphysogobio koreensis', code:'PI-06', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
     src:{ text:'섬진강 조사: 수심 0.3~1.0m, 유속 0.5±0.2m/s, 돌과 자갈', url:'https://koreascience.kr/article/JAKO201333959964274.page?lang=ko', level:'수치' }, factors:{
     fdepth:{type:'range',lo:30,hi:100,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:30,hi:70,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:7,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }] },
   { id:'mylodon', name:'어름치', latin:'Hemibarbus mylodon', code:'PI-07', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
-    src:{ text:'맑고 자갈이 많은 곳, 산란 수심 30~70cm. 유속은 자료마다 달라 제외', url:'https://encykorea.aks.ac.kr/Article/E0036202', level:'약함',
-      also:{ text:'금강 상류와 무주남대천 조사(2021~2024): 재도입 개체군이 정착해 개체 수 증가', url:'https://koreascience.or.kr/article/JAKO202427157670967.page', level:'수치' } }, factors:{
-    fdepth:{type:'range',lo:30,hi:70,softness:60,softLo:30,weight:1.6,basis:'경향'}, bed:{type:'target',target:6,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+    src:{ text:'맑고 자갈이 많은 곳, 산란 수심 30~70cm', url:'https://encykorea.aks.ac.kr/Article/E0036202', level:'약함',
+      also:{ text:'금강 상류와 무주남대천 조사(2021~2024): 재도입 개체군이 정착해 개체 수 증가', url:'https://koreascience.or.kr/article/JAKO202427157670967.page', level:'수치',
+      also:{ text:'국립환경과학원 HSI 자료집 180쪽(운곡천 한 곳, 문헌 9건): 수심 0.4~0.5m, 유속 0.3~0.5m/s, 굵은자갈~호박돌', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } } }, factors:{
+    fdepth:{type:'range',lo:30,hi:70,softness:60,softLo:30,weight:1.6,basis:'경향'}, flow:{type:'range',lo:30,hi:50,softness:40,weight:2,basis:'수치'}, bed:{type:'range',lo:6,hi:8,softness:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }, { key:'fwtemp', full:28, zero:31, basis:'full' }] },
   { id:'somjinensis', name:'임실납자루', latin:'Acheilognathus somjinensis', code:'PI-08', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
     src:{ text:'수심 1m 이하의 얕은 곳, 진흙 바닥, 수초가 많은 정수역', url:'https://encykorea.aks.ac.kr/Article/E0047531', level:'약함' }, factors:{
@@ -219,8 +226,9 @@ const FRESH_SPECIES = [
     fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:1.5,basis:'경향'}, fdepth:{type:'range',lo:30,hi:130,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:6,hi:10,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:8,tol:5,weight:1.8,basis:'없음'}, plant:{type:'target',target:4,tol:6,weight:1.6,basis:'수치'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }, { key:'fwtemp', full:25, zero:30, basis:'제안' }] },
   { id:'choii', name:'미호종개', latin:'Cobitis choii', code:'PI-11', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
-    src:{ text:'최적 수심 20~60cm, 느린 흐름, 모래 약 80%. 수온 12℃ 아래에서는 모래 속 월동', url:'https://koreascience.kr/article/JAKO201811041673407.page?lang=ko', level:'수치' }, factors:{
-    fwtemp:{type:'range',lo:12,hi:30,softness:10,weight:1,basis:'수치'}, fdepth:{type:'range',lo:20,hi:60,softness:60,softLo:20,weight:1.6,basis:'수치'}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2,basis:'경향'}, bed:{type:'target',target:2,tol:5,weight:2.2,basis:'수치'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+    src:{ text:'최적 수심 20~60cm, 느린 흐름, 모래 약 80%. 수온 12℃ 아래에서는 모래 속 월동', url:'https://koreascience.kr/article/JAKO201811041673407.page?lang=ko', level:'수치',
+      also:{ text:'국립환경과학원 HSI 자료집 232쪽(지천 문헌 12건): 수심 0.2~0.4m, 유속 0.1~0.3m/s, 모래', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } }, factors:{
+    fwtemp:{type:'range',lo:12,hi:30,softness:10,weight:1,basis:'수치'}, fdepth:{type:'range',lo:20,hi:60,softness:60,softLo:20,weight:1.6,basis:'수치'}, flow:{type:'range',lo:0,hi:30,softness:40,weight:2,basis:'경향'}, bed:{type:'target',target:2,tol:5,weight:2.2,basis:'수치'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:10, zero:0, basis:'제안' }] },
   { id:'spottedloach', name:'얼룩새코미꾸리', latin:'Koreocobitis naktongensis', code:'PI-12', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
     src:{ text:'자호천 조사: 수심 50~110cm, 유속 5~10cm/s, 돌과 자갈 바닥', url:'https://koreascience.kr/article/JAKO201106654862129.page?lang=ko', level:'수치' }, factors:{
@@ -240,19 +248,23 @@ const FRESH_SPECIES = [
     fdepth:{type:'range',lo:30,hi:60,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:0,hi:12,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:8,tol:5,weight:1.8,basis:'없음'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }] },
   { id:'obesus', name:'퉁사리', latin:'Liobagrus obesus', code:'PI-16', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
-    src:{ text:'고산천 산란장: 수심 50~85cm, 유속 저층 0.27~표층 0.58m/s, 큰 돌 밑', url:'https://koreascience.kr/article/JAKO201214350260374.page?lang=ko', level:'수치' }, factors:{
+    src:{ text:'고산천 산란장: 수심 50~85cm, 유속 저층 0.27~표층 0.58m/s, 큰 돌 밑', url:'https://koreascience.kr/article/JAKO201214350260374.page?lang=ko', level:'수치',
+      also:{ text:'국립환경과학원 HSI 자료집 238쪽(지석천 문헌 2건): 수심 0.5~0.8m, 유속 0.2~0.4m/s, 잔자갈~호박돌. 기존 값과 비슷해 유지', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } }, factors:{
     fdepth:{type:'range',lo:50,hi:85,softness:60,softLo:50,weight:1.6,basis:'수치'}, flow:{type:'range',lo:27,hi:58,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:7,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:25, zero:0, basis:'제안' }] },
   { id:'lenok', name:'열목어', latin:'Brachymystax lenok tsinlingensis', code:'PI-17', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
-    src:{ text:'수온 20℃ 이하, 계방천 최적 수심 0.45~0.55m와 1m 이상, 유속 0.55~0.65m/s, 큰바위', url:'https://koreascience.kr/article/JAKO202122558827266.page?lang=ko', level:'수치' }, factors:{
-    fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:2.6,basis:'수치'}, fdepth:{type:'range',lo:45,hi:200,softness:60,softLo:45,weight:1.6,basis:'수치'}, flow:{type:'range',lo:55,hi:65,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:10,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
-    limits:[{ key:'fdepth', full:22.5, zero:0, basis:'제안' }, { key:'fwtemp', full:25, zero:30, basis:'제안' }] },
+    src:{ text:'수온 20℃ 이하, 계방천 최적 수심 0.45~0.55m와 1m 이상, 유속 0.55~0.65m/s, 큰바위', url:'https://koreascience.kr/article/JAKO202122558827266.page?lang=ko', level:'수치',
+      also:{ text:'국립환경과학원 HSI 자료집 211쪽(원주천 등 문헌 6건): 수심 0.3~0.9m, 유속 0.3~0.8m/s', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } }, factors:{
+    fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:2.6,basis:'수치'}, fdepth:{type:'range',lo:30,hi:200,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:30,hi:80,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:10,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+    limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }, { key:'fwtemp', full:25, zero:30, basis:'제안' }] },
   { id:'kawamebari', name:'꺽저기', latin:'Coreoperca kawamebari', code:'PI-18', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
-    src:{ text:'보성강 조사: 정체 수역에 서식. 느린 흐름, 자갈과 돌, 수초가 있는 곳', url:'https://koreascience.kr/article/JAKO201333958959631.page?lang=ko', level:'방향' }, factors:{
-    flow:{type:'range',lo:0,hi:20,softness:40,weight:2,basis:'경향'}, bed:{type:'target',target:7,tol:5,weight:1.4,basis:'경향'}, plant:{type:'target',target:7,tol:6,weight:2,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
-    limits:[{ key:'fdepth', full:5, zero:0, basis:'제안' }] },
+    src:{ text:'보성강 조사: 정체 수역에 서식. 느린 흐름, 자갈과 돌, 수초가 있는 곳', url:'https://koreascience.kr/article/JAKO201333958959631.page?lang=ko', level:'방향',
+      also:{ text:'국립환경과학원 HSI 자료집 214쪽(보성강 문헌 3건): 수심 0.4~0.8m, 유속 0~0.2m/s, 모래~굵은자갈', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } }, factors:{
+    fdepth:{type:'range',lo:40,hi:80,softness:60,softLo:40,weight:1.6,basis:'수치'}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2,basis:'경향'}, bed:{type:'range',lo:2,hi:7,softness:5,weight:1.4,basis:'경향'}, plant:{type:'target',target:7,tol:6,weight:2,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+    limits:[{ key:'fdepth', full:20, zero:0, basis:'제안' }] },
   { id:'cottus', name:'둑중개', latin:'Cottus koreanus', code:'PI-19', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
-    src:{ text:'수심 1m 미만, 10~20cm 크기 돌 이용, 찬물에 사는 냉수성', url:'https://www.tandfonline.com/doi/full/10.1080/19768354.2016.1165286', level:'수치' }, factors:{
+    src:{ text:'수심 1m 미만, 10~20cm 크기 돌 이용, 찬물에 사는 냉수성', url:'https://www.tandfonline.com/doi/full/10.1080/19768354.2016.1165286', level:'수치',
+      also:{ text:'국립환경과학원 HSI 자료집 208쪽(문헌 6건): 수심 0.2~0.5m, 유속 0.3~0.8m/s. 유속은 점수에 반영하지 않음', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } }, factors:{
     fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:2.2,basis:'경향'}, fdepth:{type:'range',lo:0,hi:100,softness:60,weight:1.6,basis:'수치'}, bed:{type:'target',target:8,tol:5,weight:1.8,basis:'수치'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:5, zero:0, basis:'제안' }, { key:'fwtemp', full:25, zero:28, basis:'full' }] },
   { id:'lamprey', name:'다묵장어', latin:'Lethenteron reissneri', code:'PI-20', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
@@ -264,12 +276,13 @@ const FRESH_SPECIES = [
     src:{ text:'어천 용천수 조사: 수온 9.7~14.3℃, 수심 0.3~1.5m, 유속 0.24~1.28m/s, 바위 40%와 큰돌 20%. 급여울보다 소에 많음', url:'https://doi.org/10.13047/KJEE.2019.33.3.256', level:'수치' }, factors:{
     fwtemp:{type:'range',lo:9,hi:15,softness:10,weight:2.2,basis:'수치'}, fdepth:{type:'range',lo:30,hi:150,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:25,hi:130,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:8,tol:5,weight:1.8,basis:'수치'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }, { key:'fwtemp', full:26.2, zero:29.2, basis:'full' }] },
-  // 유속은 수치가 없고 논문마다 표현이 달라 넣지 않는다
-  { id:'signifer', name:'묵납자루', latin:'Acheilognathus signifer', code:'PI-22', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+  // 흑천(큰돌)과 달천(모래~굵은자갈)의 하상이 어긋나 두 범위를 합치고 confCap으로 신뢰도를 낮춘다
+  { id:'signifer', name:'묵납자루', latin:'Acheilognathus signifer', code:'PI-22', status:'멸종위기 야생생물 II급', habitat:'fresh', confCap:{ level:'낮음', why:'조사한 하천마다 하상과 수심이 달라요' }, cls:'어류',
     src:{ text:'양평 흑천 조사: 수심 0.4~1.2m, 큰돌과 돌이 많은 곳에 집단 서식', url:'https://doi.org/10.35399/ISK.31.2.1', level:'수치',
-      also:{ text:'홍천 내촌천 조사: 산란하려면 작은말조개가 있어야 함. 이 점수에는 반영되지 않음', url:'https://koreascience.kr/article/JAKO200518317185057.page?lang=ko', level:'방향' } }, factors:{
-    fdepth:{type:'range',lo:40,hi:120,softness:60,softLo:40,weight:1.6,basis:'수치'}, bed:{type:'target',target:8,tol:6,weight:1.4,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
-    limits:[{ key:'fdepth', full:20, zero:0, basis:'제안' }, { key:'fwtemp', full:28, zero:31, basis:'full' }] },
+      also:{ text:'홍천 내촌천 조사: 산란하려면 작은말조개가 있어야 함. 이 점수에는 반영되지 않음', url:'https://koreascience.kr/article/JAKO200518317185057.page?lang=ko', level:'방향',
+      also:{ text:'국립환경과학원 HSI 자료집 159쪽(달천 문헌 5건): 수심 0.2~0.5m, 유속 0.1~0.4m/s, 모래~굵은자갈. 흑천 조사와 하상이 달라 두 범위를 합침', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } } }, factors:{
+    fdepth:{type:'range',lo:20,hi:120,softness:60,softLo:20,weight:1.6,basis:'수치'}, flow:{type:'range',lo:10,hi:40,softness:40,weight:2,basis:'수치'}, bed:{type:'range',lo:2,hi:8,softness:6,weight:1.4,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+    limits:[{ key:'fdepth', full:10, zero:0, basis:'제안' }, { key:'fwtemp', full:28, zero:31, basis:'full' }] },
   // 학명은 국립생태원 표기를 따른다(논문은 Lamprotula coreana)
   { id:'lamprotula', name:'두드럭조개', latin:'Aculamprotula coreana', code:'BI-01', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'무척추동물',
     src:{ text:'금강 34개체의 HSI: 최적 수심 0.4~0.5m, 유속 0.3~0.5m/s, 하상은 모래~굵은자갈', url:'https://doi.org/10.9710/kjm.2015.31.4.307', level:'수치' }, factors:{
@@ -287,6 +300,10 @@ const FRESH_SPECIES = [
       also:{ text:'동해안 하천 조사: 물이 맑고 유속이 빠르며 돌과 큰돌이 있는 하류 여울', url:'https://doi.org/10.35399/ISK.30.3.4', level:'방향' } }, factors:{
     fdepth:{type:'range',lo:20,hi:50,softness:60,softLo:20,weight:1.2,basis:'경향'}, flow:{type:'range',lo:40,hi:120,softness:40,weight:2,basis:'경향'}, bed:{type:'target',target:9,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:10, zero:0, basis:'제안' }] },
+  { id:'majusculus', name:'큰줄납자루', latin:'Acheilognathus majusculus', code:'PI-25', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
+    src:{ text:'국내 문헌 11건 종합(섬진강 수계): 최적 수심 0.4~0.6m, 유속 0.1~0.3m/s, 잔자갈~호박돌. 자료집 202쪽', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' }, factors:{
+    fdepth:{type:'range',lo:40,hi:60,softness:60,softLo:40,weight:1.6,basis:'수치'}, flow:{type:'range',lo:10,hi:30,softness:40,weight:2,basis:'수치'}, bed:{type:'range',lo:4,hi:8,softness:5,weight:1.8,basis:'수치'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+    limits:[{ key:'fdepth', full:20, zero:0, basis:'제안' }] },
 ];
 
 const MARINE_SPECIES = [
@@ -660,6 +677,7 @@ const TAXONOMY = {
   lamprey:['칠성장어과','Petromyzontidae','칠성장어속','Lethenteron'],
   phoxinus:['잉어과','Cyprinidae','연준모치속','Phoxinus'],
   signifer:['잉어과','Cyprinidae','납자루속','Acheilognathus'],
+  majusculus:['잉어과','Cyprinidae','납자루속','Acheilognathus'],
   lamprotula:['석패과','Unionidae','두드럭조개속','Aculamprotula'],
   obscura:['동사리과','Odontobutidae','동사리속','Odontobutis'],
   hangiongensis:['둑중개과','Cottidae','둑중개속','Cottus'],
@@ -818,6 +836,8 @@ const SCALE_ANCHORS = {
 };
 
 // 점수(0~1) 방식 자체의 참고 자료. "점수는 이렇게 계산해요" 섹션 끝에 링크로 추가
+// 여러 문헌을 묶은 자료집. "자료 출처" 섹션에 한 줄로 보여준다
+const COMPILED_REF = { t:'국립환경과학원 (2025). 한반도 담수어류 서식지적합도지수(HSI) 연구자료집', url:'https://water.nier.go.kr/web/board/2/1791/', level:'문헌 종합값' };
 const METHOD_REF = { t: '미국 어류야생동물국 HSI 모델 총서', url: 'https://webarchive.library.unt.edu/eot2008/20080916011257/http://www.nwrc.gov/wdb/pub/hsi/hsiintro.htm' };
 
 // ---- 연구 사례 (섬강은 SEOM_STUDY) ----

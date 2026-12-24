@@ -83,7 +83,10 @@ function confidence(sp){
   const backed = defs.filter(d=>BASIS_VALUE[d.basis]).length;
   let level = ratio >= 0.6 ? '높음' : ratio >= 0.3 ? '보통' : '낮음';
   if(backed <= 2 && level === '높음') level = '보통'; // 근거 변수가 2개 이하면 '높음'을 주지 않는다
-  return { level, ratio, backed, used: defs.length };
+  // 근거끼리 어긋나는 종은 정해 둔 단계(confCap)보다 높이지 않는다
+  const cap = sp.confCap, capped = !!cap && CONFIDENCE_ORDER.indexOf(level) > CONFIDENCE_ORDER.indexOf(cap.level);
+  if(capped) level = cap.level;
+  return { level, ratio, backed, used: defs.length, why: cap ? cap.why : '' };
 }
 function lowerConfidence(a, b){
   return CONFIDENCE_ORDER[Math.min(CONFIDENCE_ORDER.indexOf(confidence(a).level), CONFIDENCE_ORDER.indexOf(confidence(b).level))];
@@ -436,6 +439,7 @@ function buildCard(sp){
         <div><dt>먹이</dt><dd class="src-text prey-info">${preyInfoHtml(sp.name)}</dd></div>
         ${sp.src ? `<div><dt>자료</dt><dd class="src-text">${srcHtml(sp.src)}</dd></div>` : ''}
         <div><dt>근거</dt><dd>${basisHtml(sp)}</dd></div>
+        ${conf.why ? `<div><dt>신뢰도</dt><dd class="conf-why">${escapeHtml(conf.why)}. 그래서 근거가 많아도 ${conf.level}으로 둡니다.</dd></div>` : ''}
         ${sp.limits ? `<div><dt>한계</dt><dd class="src-text">${limitsHtml(sp)}</dd></div>` : ''}
       </dl>
       <div class="sens-title">점수에 영향이 큰 변수</div>
