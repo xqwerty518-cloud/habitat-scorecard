@@ -119,12 +119,24 @@ function escapeHtml(str){ return String(str).replace(/[&<>"']/g, c=>({'&':'&amp;
 function factorScore(value, def){
   if(def.type === 'range'){
     if(value >= def.lo && value <= def.hi) return 1;
-    const d = value < def.lo ? def.lo - value : value - def.hi;
-    return clamp01(1 - d / def.softness);
+    const below = value < def.lo;
+    const d = below ? def.lo - value : value - def.hi;
+    return clamp01(1 - d / (below && def.softLo ? def.softLo : def.softness));
   } else {
     const d = Math.abs(value - def.target);
     return clamp01(1 - d / def.tol);
   }
+}
+
+// 생존 한계(limits)를 얼마나 벗어났는지. 1이면 감점 없음, 0이면 살 수 없는 조건
+function limitValue(l, inputs){ return clamp01((inputs[l.key] - l.zero) / (l.full - l.zero)); }
+function limitGate(sp, inputs){
+  let gate = 1, by = null;
+  (sp.limits || []).forEach(l=>{
+    const g = limitValue(l, inputs);
+    if(g < gate){ gate = g; by = l; }
+  });
+  return { gate, by };
 }
 
 function scoreSpecies(sp, inputs){
@@ -138,7 +150,8 @@ function scoreSpecies(sp, inputs){
     sum += s * w;
     wsum += w;
   });
-  return { total: Math.round((sum/wsum)*100), perFactor };
+  const { gate, by } = limitGate(sp, inputs);
+  return { total: Math.round((sum/wsum)*gate*100), perFactor, gate, limitedBy: by };
 }
 
 function verdict(score){
@@ -164,13 +177,38 @@ function barColorHex(score){
 function withObjectParticle(word){
   return word + ((word.charCodeAt(word.length-1) - 0xAC00) % 28 ? '을' : '를');
 }
-function recommend(sp, inputs, perFactor, total){
+function withSubjectParticle(word){
+  return word + ((word.charCodeAt(word.length-1) - 0xAC00) % 28 ? '이' : '가');
+}
+function idealOf(def){ return def.type === 'range' ? (def.lo+def.hi)/2 : def.target; }
+function limitText(l, inputs){
+  return `${withSubjectParticle(LABELS[l.key])} 생존 한계${limitValue(l, inputs) === 0 ? '를 벗어났어요' : '에 가까워요'}`;
+}
+// 생존 한계에 걸린 변수부터 안내한다. 하나만 바꿔도 점수가 오르지 않으면 걸린 변수를 모두 바꾼 점수를 보여준다
+function recommendLimit(sp, inputs, limitedBy, total){
+  const fix = list=>{
+    const next = Object.assign({}, inputs);
+    list.forEach(l=>{ next[l.key] = sp.factors[l.key] ? idealOf(sp.factors[l.key]) : l.full; });
+    return scoreSpecies(sp, next).total;
+  };
+  const one = fix([limitedBy]);
+  if(one - total >= 2){
+    const dir = limitedBy.full > limitedBy.zero ? '높이면' : '낮추면';
+    return `${limitText(limitedBy, inputs)}. ${withObjectParticle(LABELS[limitedBy.key])} ${dir} ${total}점에서 ${one}점까지 오를 수 있어요`;
+  }
+  const all = sp.limits.filter(l=>limitValue(l, inputs) < 1);
+  const gain = fix(all);
+  if(all.length < 2 || gain - total < 2) return `${limitText(limitedBy, inputs)}.`;
+  return `${all.map(l=>limitText(l, inputs)).join('. ')}. 함께 바꾸면 ${total}점에서 ${gain}점까지 오를 수 있어요`;
+}
+function recommend(sp, inputs, perFactor, total, limitedBy){
+  if(limitedBy) return recommendLimit(sp, inputs, limitedBy, total);
   const keys = Object.keys(sp.factors);
   let worst = keys[0];
   keys.forEach(k=>{ if(perFactor[k] < perFactor[worst]) worst = k; });
   if(perFactor[worst] > 0.92) return null;
   const def = sp.factors[worst];
-  const idealValue = def.type === 'range' ? (def.lo+def.hi)/2 : def.target;
+  const idealValue = idealOf(def);
   const cur = inputs[worst];
   if(Math.abs(idealValue-cur) < 0.5) return null;
   const dir = idealValue > cur ? '높이면' : '낮추면';
@@ -181,12 +219,14 @@ function recommend(sp, inputs, perFactor, total){
 }
 
 function sensitivity(sp, inputs){
-  return Object.keys(sp.factors).map(k=>{
+  // 한계에만 있는 변수(예: 꾸구리의 수온)도 지금 점수를 움직이면 함께 보여준다
+  const limitOnly = (sp.limits || []).map(l=>l.key).filter(k=>!(k in sp.factors));
+  return [...Object.keys(sp.factors), ...limitOnly].map(k=>{
     const step = SENS_STEP[k] || 1;
     const up = scoreSpecies(sp, Object.assign({}, inputs, {[k]: inputs[k]+step})).total;
     const down = scoreSpecies(sp, Object.assign({}, inputs, {[k]: inputs[k]-step})).total;
     return { key:k, sens: Math.abs(up-down)/2 };
-  }).sort((a,b)=>b.sens-a.sens);
+  }).filter(s=>s.sens > 0 || s.key in sp.factors).sort((a,b)=>b.sens-a.sens);
 }
 
 function readInputs(){
@@ -416,7 +456,7 @@ function renderCalc(inputs){
       ref.factorFills[f].style.background = barColor(pct);
     });
 
-    const rec = recommend(r.sp, inputs, r.perFactor, r.total);
+    const rec = recommend(r.sp, inputs, r.perFactor, r.total, r.limitedBy);
     ref.recommend.textContent = rec || '지금 조건에서는 더 오를 여지가 크지 않아요';
 
     const sens = sensitivity(r.sp, inputs);
