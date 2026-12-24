@@ -89,7 +89,52 @@ function renderScales(){
   ref.textContent = METHOD_REF.t;
 }
 
+// ---- 첫 화면 영상 ----
+// 디지털 트윈을 미리 녹화한 영상 세 편을 차례로 보여 준다. 한 편이 끝나면 다음 서식지로 넘어간다.
+// 화면 밖이거나 다른 탭을 보는 동안, '동작 줄이기'를 켠 기기에서는 재생하지 않는다.
+function initHero(){
+  const stage = document.getElementById('hero-stage'), playBtn = document.getElementById('hero-play');
+  const videos = [...stage.querySelectorAll('video')], tabs = [...document.querySelectorAll('.hero-tab')];
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  let cur = 0, wanted = !(reduced && reduced.matches), seen = true, raf = null;
+  const bar = i=>tabs[i].querySelector('.hero-bar span');
+  const tick = ()=>{
+    const v = videos[cur];
+    bar(cur).style.transform = `scaleX(${v.duration ? v.currentTime/v.duration : 0})`;
+    raf = v.paused ? null : requestAnimationFrame(tick);
+  };
+  const sync = ()=>{
+    playBtn.setAttribute('aria-label', wanted ? '영상 멈추기' : '영상 재생');
+    playBtn.querySelector('path').setAttribute('d', wanted ? 'M5 3v10M11 3v10' : 'M4.5 2.8v10.4l8.5-5.2z');
+    const v = videos[cur];
+    if(!wanted || !seen || document.hidden){ v.pause(); return; }
+    const p = v.play();
+    // 기기가 자동 재생을 막으면(절전 모드 등) 재생 버튼으로 바꿔 둔다
+    if(p) p.catch(e=>{ if(e.name === 'NotAllowedError' && v === videos[cur]){ wanted = false; sync(); } });
+  };
+  const show = i=>{
+    const old = videos[cur];
+    if(i !== cur) setTimeout(()=>{ if(old !== videos[cur]) old.pause(); }, 800); // 겹쳐 넘어가는 동안은 계속 움직인다
+    cur = i;
+    videos.forEach((v,k)=>v.classList.toggle('on', k === i));
+    tabs.forEach((t,k)=>{ t.setAttribute('aria-pressed', k === i); bar(k).style.transform = 'scaleX(0)'; });
+    if(videos[i].currentTime) videos[i].currentTime = 0;
+    sync();
+  };
+  videos.forEach((v,i)=>{
+    v.addEventListener('play', ()=>{ if(!raf) raf = requestAnimationFrame(tick); });
+    v.addEventListener('playing', ()=>{ if(i === cur) videos[(i+1)%videos.length].preload = 'auto'; });
+    v.addEventListener('ended', ()=>{ if(i === cur) show((i+1)%videos.length); });
+  });
+  tabs.forEach((t,i)=>t.addEventListener('click', ()=>show(i)));
+  playBtn.addEventListener('click', ()=>{ wanted = !wanted; sync(); });
+  document.addEventListener('visibilitychange', sync);
+  if(window.IntersectionObserver) new IntersectionObserver(es=>{ seen = es[es.length-1].isIntersecting; sync(); }).observe(stage);
+  sync();
+}
+
 function initSite(){
+  initHero();
   document.querySelectorAll('[data-count]').forEach(el=>{
     const k = el.dataset.count;
     el.textContent = k === 'all' ? ALL_SPECIES.length : k === 'list' ? FULL_SPECIES_LIST.length : k === 'modeled' ? MODELED_COUNT : HABITATS[k].species.length;

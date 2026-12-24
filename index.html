@@ -59,7 +59,30 @@
         <a class="btn-secondary" href="#tool" data-go-mode="twin">디지털 트윈 보기</a>
       </div>
     </div>
-    <img class="hero-img" src="img/land.webp" width="1400" height="788" alt="디지털 트윈으로 본 육상·습지 서식지. 연못 주변에 두루미, 반달가슴곰, 여우, 산양이 있다.">
+    <div class="hero-media">
+      <div class="hero-stage" id="hero-stage" role="img" aria-label="디지털 트윈으로 본 육상·습지, 담수, 해양 서식지. 동물들이 걷고 헤엄친다.">
+        <video data-hero="land" class="on" width="1120" height="630" poster="img/hero-land.webp" muted playsinline preload="metadata" aria-hidden="true" tabindex="-1">
+          <source src="img/hero-land.webm" type="video/webm">
+          <source src="img/hero-land.mp4" type="video/mp4">
+        </video>
+        <video data-hero="fresh" width="1120" height="630" poster="img/hero-fresh.webp" muted playsinline preload="none" aria-hidden="true" tabindex="-1">
+          <source src="img/hero-fresh.webm" type="video/webm">
+          <source src="img/hero-fresh.mp4" type="video/mp4">
+        </video>
+        <video data-hero="marine" width="1120" height="630" poster="img/hero-marine.webp" muted playsinline preload="none" aria-hidden="true" tabindex="-1">
+          <source src="img/hero-marine.webm" type="video/webm">
+          <source src="img/hero-marine.mp4" type="video/mp4">
+        </video>
+      </div>
+      <div class="hero-controls">
+        <div class="hero-tabs" role="group" aria-label="첫 화면에서 볼 서식지">
+          <button type="button" class="hero-tab" data-hero-go="land" aria-pressed="true">육상·습지<span class="hero-bar"><span></span></span></button>
+          <button type="button" class="hero-tab" data-hero-go="fresh" aria-pressed="false">담수<span class="hero-bar"><span></span></span></button>
+          <button type="button" class="hero-tab" data-hero-go="marine" aria-pressed="false">해양<span class="hero-bar"><span></span></span></button>
+        </div>
+        <button type="button" class="hero-play" id="hero-play" aria-label="영상 멈추기"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v10M11 3v10"/></svg></button>
+      </div>
+    </div>
   </div>
 </section>
 

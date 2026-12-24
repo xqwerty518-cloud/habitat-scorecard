@@ -23,6 +23,12 @@ const check = (cond, msg) => { if (!cond) fail.push(msg); };
 async function openPage(viewport = { width: 1300, height: 900 }) {
   const page = await browser.newPage({ viewport });
   page.on('pageerror', e => errors.push(e.message));
+  await routeLocal(page);
+  await page.goto('http://local/index.html');
+  await page.waitForFunction(() => document.querySelectorAll('#cards > .card').length > 0);
+  return page;
+}
+async function routeLocal(page) {
   await page.route('**/*', route => {
     const url = route.request().url();
     if (url.startsWith('http://local/')) {
@@ -35,9 +41,6 @@ async function openPage(viewport = { width: 1300, height: 900 }) {
     if (OFFLINE) return route.abort();
     return route.continue();
   });
-  await page.goto('http://local/index.html');
-  await page.waitForFunction(() => document.querySelectorAll('#cards > .card').length > 0);
-  return page;
 }
 // 트윈 시간을 직접 진행시킨다. 소프트웨어 렌더링 속도와 상관없이 결과가 같고, 그리기는 마지막에 한 번만 한다.
 const step = (page, seconds) => page.evaluate(sec => {
@@ -365,6 +368,31 @@ const jobs = [
   () => testModes('land'), () => testModes('fresh'), () => testModes('marine'),
   testTaxonomy, testLinkAndSeason, testSite, testDarkMobile,
 ];
+// 첫 화면 영상: 재생되고, 끝나면 다음 서식지로 넘어가고, 멈춤 버튼과 '동작 줄이기'가 동작하는지
+jobs.push(async () => {
+  const page = await openPage();
+  const pressed = () => page.evaluate(() => document.querySelector('.hero-tab[aria-pressed="true"]').dataset.heroGo);
+  const on = 'document.querySelector(".hero-stage video.on")';
+  await page.waitForFunction(`${on}.currentTime > 0.1`, null, { timeout: 15000 });
+  for (const next of ['fresh', 'marine', 'land']) {
+    await page.evaluate(`(v => { v.currentTime = v.duration - 0.1; })(${on})`);
+    await page.waitForFunction(h => document.querySelector('.hero-stage video.on').dataset.hero === h, next, { timeout: 15000 });
+    check(await pressed() === next, '첫 화면 서식지 버튼이 영상과 다름');
+    await page.waitForFunction(`${on}.currentTime > 0.1`, null, { timeout: 15000 });
+  }
+  await page.click('#hero-play');
+  check(await page.evaluate(`${on}.paused`), '첫 화면 영상이 멈추지 않음');
+  await page.click('.hero-tab[data-hero-go="marine"]');
+  check(await pressed() === 'marine' && await page.evaluate(`${on}.paused`), '멈춘 상태에서 서식지를 바꾸면 영상이 다시 재생됨');
+  await page.close();
+  const calm = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await routeLocal(calm);
+  await calm.goto('http://local/index.html');
+  await calm.waitForTimeout(500);
+  check(await calm.evaluate(`${on}.paused`), "'동작 줄이기'인데 첫 화면 영상이 재생됨");
+  await calm.close();
+});
+
 await Promise.all([0, 1, 2].map(async () => {
   for (let job; (job = jobs.shift());) await job().catch(e => fail.push(`${e.message.split('\n')[0]}`));
 }));
