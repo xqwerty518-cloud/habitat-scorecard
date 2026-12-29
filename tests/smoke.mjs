@@ -74,6 +74,9 @@ const freshExpected = await first.evaluate(() => FRESH_SPECIES.length);
 const marineExpected = await first.evaluate(() => MARINE_SPECIES.length);
 const fullCount = await first.evaluate(() => FULL_SPECIES_LIST.length);
 
+// 의견 링크 두 곳: 새 탭으로 열고 입력값이나 주소를 붙이지 않는다
+const feedback = await first.$$eval('.feedback-note a, .site-footer a[target]', e => e.map(a => [a.href.split('/viewform')[1], a.target, a.rel].join('|')));
+check(feedback.length === 2 && feedback.every(v => v === '|_blank|noopener noreferrer'), `의견 보내기 링크가 잘못됨: ${feedback.join(', ')}`);
 check(await first.$$eval('#cards > .card', e => e.length) === landExpected, `육상 카드 수가 ${landExpected}개가 아님`);
 
 // 계산 가능한 종의 이름이 전체 목록과 정확히 일치해야 "적합도 보기" 링크가 생김

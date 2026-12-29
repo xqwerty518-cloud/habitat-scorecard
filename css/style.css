@@ -265,6 +265,8 @@
   .src-text{line-height:1.6;}
   .src-text a{color:var(--sage-deep);}
 
+  .feedback-note{margin:0 0 16px;font-size:13px;line-height:1.6;color:var(--ink-soft);}
+  .feedback-note a{color:var(--sage-deep);font-weight:500;white-space:nowrap;}
   .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
   @media (max-width:640px){ .cards{grid-template-columns:1fr;} }
 
@@ -436,7 +438,7 @@
   }
 
   @media print{
-    .habitat-tabs,.mode-tabs,.panel,.ghost-btn,.season-label,.site-header,.hero,.section:not(.section-tool),.site-footer,.skip-link,button,select,.toast-container{display:none !important;}
+    .habitat-tabs,.mode-tabs,.panel,.ghost-btn,.season-label,.feedback-note,.site-header,.hero,.section:not(.section-tool),.site-footer,.skip-link,button,select,.toast-container{display:none !important;}
     body{padding:0;background:#fff;color:#000;}
     .layout{grid-template-columns:1fr;gap:0;}
     .cards{grid-template-columns:1fr 1fr;}
