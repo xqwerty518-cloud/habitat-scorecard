@@ -242,9 +242,9 @@
 
       <div id="view-coexist" style="display:none">
         <div class="coexist-selectors">
-          <select id="coexist-a"></select>
+          <select id="coexist-a" aria-label="첫 번째 종 선택"></select>
           <span class="coexist-x">×</span>
-          <select id="coexist-b"></select>
+          <select id="coexist-b" aria-label="두 번째 종 선택"></select>
         </div>
         <div id="coexist-result"></div>
       </div>
@@ -288,9 +288,9 @@
 
       <div id="view-directory" style="display:none">
         <div class="directory-controls">
-          <input type="text" id="dir-search" placeholder="종명 검색 (예: 두루미)">
-          <select id="dir-class"></select>
-          <select id="dir-grade">
+          <input type="text" id="dir-search" aria-label="종명 검색" placeholder="종명 검색 (예: 두루미)">
+          <select id="dir-class" aria-label="분류군 선택"></select>
+          <select id="dir-grade" aria-label="등급 선택">
             <option value="all">전체 등급</option>
             <option value="I">I급</option>
             <option value="II">II급</option>
@@ -464,7 +464,7 @@
 <div class="modal-overlay" id="name-modal">
   <div class="modal-box">
     <h3>지점 이름</h3>
-    <input type="text" id="site-name-input" placeholder="예: 지리산 북사면" maxlength="30">
+    <input type="text" id="site-name-input" aria-label="지점 이름" placeholder="예: 지리산 북사면" maxlength="30">
     <div class="modal-actions">
       <button class="modal-cancel" data-action="cancelSiteModal">취소</button>
       <button class="modal-confirm" data-action="confirmSiteModal">저장</button>

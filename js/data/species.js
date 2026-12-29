@@ -68,9 +68,10 @@ const LAND_SPECIES = [
   { id:'cat', name:'삵', latin:'Prionailurus bengalensis', code:'MA-04', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류',
     src:{ text:'오대산 조사: 고도 800~1,100m, 경사 15~24° 선호. 지역차 큼', url:'https://db.koreascholar.com/Article/Detail/302055', level:'수치',
       also:{ text:'농촌 3개체 추적: 넓게 보면 초지와 논을 선호하고 산림을 회피. 행동권 안에서는 논을 회피. 로드킬을 주요 위협으로 봄', url:'https://db.koreascholar.com/Article/Detail/262785', level:'방향',
-      also:{ text:'출현 비율이 도로에서 2.7~3.6km 구간에서 가장 높음. 같은 논문의 회귀 계수는 반대 방향', url:'https://www.mdpi.com/2071-1050/7/4/4668', level:'방향' } } }, factors:{
+      also:{ text:'출현 비율이 도로에서 2.7~3.6km 구간에서 가장 높음. 같은 논문의 회귀 계수는 반대 방향', url:'https://www.mdpi.com/2071-1050/7/4/4668', level:'방향',
+      also:{ text:'충남 1,483곳 조사: 물에서 멀수록 출현이 줄고, 고도 약 300m를 넘으면 빠르게 줄어듦. 고도 결과는 오대산 조사와 다름', url:'https://www.mdpi.com/2076-2615/13/1/122', level:'방향' } } } }, factors:{
     temp:{type:'range',lo:-6,hi:26,softness:15,basis:'없음'}, hum:{type:'range',lo:35,hi:82,softness:30,basis:'없음'},
-    water:{type:'target',target:5,tol:6,weight:0.8,basis:'없음'}, veg:{type:'target',target:7,tol:5,weight:1.4,basis:'경향'},
+    water:{type:'target',target:5,tol:6,weight:0.8,basis:'경향'}, veg:{type:'target',target:7,tol:5,weight:1.4,basis:'경향'},
     food:{type:'target',target:6,tol:5,weight:1.4,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.4,basis:'경향'},
     elev:{type:'target',target:4,tol:6,weight:0.8,basis:'수치'},
     slope:{type:'range',lo:15,hi:24,softness:15,weight:1.5,basis:'수치'} } },
@@ -120,11 +121,11 @@ const LAND_SPECIES = [
     elev:{type:'target',target:1,tol:5,weight:1,basis:'없음'},
     paddy:{type:'range',lo:13,hi:38,softness:60,softLo:13,weight:1.5,basis:'수치'} } }, // veg 근거였던 추적 논문은 논 비율의 근거로 옮겼다(산림 감소는 P=0.09로 유의하지 않음)
   { id:'owl', name:'수리부엉이', latin:'Bubo bubo', code:'AV-04', status:'멸종위기 야생생물 II급 · 천연기념물 제324-2호', habitat:'land', cls:'조류',
-    src:{ text:'중서부 둥지 44곳: 번식쌍당 이소한 새끼 수가 습지 1.9마리, 비습지 1.3마리', url:'https://agris.fao.org/search/en/records/65dfac204c5aef494fe439d7', level:'방향' }, factors:{
+    src:{ text:'중서부 둥지 44곳: 번식쌍당 이소한 새끼 수가 습지 1.9마리, 비습지 1.3마리. 먹이에 꿩류가 많을수록 알에서 이소까지 가는 비율이 높음', url:'https://agris.fao.org/search/en/records/65dfac204c5aef494fe439d7', level:'방향' }, factors:{
     temp:{type:'range',lo:-10,hi:25,softness:15,basis:'없음'}, hum:{type:'range',lo:35,hi:75,softness:30,basis:'없음'},
     // 물: 습지 쪽 번식 성적이 좋다는 경향을 5로 옮김. 척도 환산은 가정
     water:{type:'target',target:5,tol:6,basis:'경향'}, veg:{type:'target',target:5,tol:5,basis:'없음'},
-    food:{type:'target',target:7,tol:5,weight:1.4,basis:'없음'}, dist:{type:'target',target:2,tol:4,weight:2.4,basis:'없음'},
+    food:{type:'target',target:7,tol:5,weight:1.4,basis:'경향'}, dist:{type:'target',target:2,tol:4,weight:2.4,basis:'없음'},
     elev:{type:'target',target:6,tol:6,weight:1,basis:'없음'} } },
   { id:'falcon', name:'매', latin:'Falco peregrinus', code:'AV-05', status:'멸종위기 야생생물 II급 · 천연기념물 제323-7호', habitat:'land', cls:'조류', terrain:'둥지를 틀 해안 절벽',
     src:{ text:'해안 암벽의 움푹 파인 곳을 둥지로 이용', url:'https://koreascience.kr/article/JAKO201627037745234.pdf', level:'약함',
@@ -336,7 +337,9 @@ const MARINE_SPECIES = [
   { id:'porpoise', name:'상괭이', latin:'Neophocaena asiaeorientalis', code:'CE-01', status:'해양수산부 해양보호생물 · IUCN 위기(EN)', habitat:'marine', cls:'포유류',
     src:{ text:'남해 음향 조사: 출현 해역 수온 7.5~23.5℃, 봄에 가장 많이 출현', url:'https://doi.org/10.5657/KFAS.2021.0989', level:'수치',
       also:{ text:'서해 조사: 78%가 수심 20~50m에서 발견. 10m보다 얕거나 60m보다 깊은 곳은 드묾', url:'https://koreascience.kr/article/JAKO200424839370785.page', level:'방향',
-      also:{ text:'양쯔강 항구 음향 조사(해외 자료, 민물 집단): 물고기 밀도가 높을수록 먹이를 찾는 소리가 많음. 표본 22쌍', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC4019666/', level:'방향' } } }, factors:{
+      also:{ text:'양쯔강 항구 음향 조사(해외 자료, 민물 집단): 물고기 밀도가 높을수록 먹이를 찾는 소리가 많음. 표본 22쌍', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC4019666/', level:'방향',
+      also:{ text:'우한 음향 조사(해외 자료, 민물 집단): 배가 다니지 않을 때 활동이 많음', url:'https://doi.org/10.1002/ece3.11247', level:'방향',
+      also:{ text:'일본 미카와만 10년 조사(해외 자료): 선박 소음이 늘어도 출현이 꾸준히 줄지는 않음. 결과가 엇갈려 교란의 근거로 세지 않음', url:'https://doi.org/10.1016/j.ecolind.2026.115847', level:'방향' } } } } }, factors:{
     wtemp:{type:'range',lo:8,hi:26,softness:12,basis:'수치'}, sal:{type:'target',target:28,tol:10,basis:'없음'},
     depth:{type:'target',target:3,tol:4,weight:1.5,basis:'경향'}, oxy:{type:'target',target:6,tol:4,basis:'없음'},
     turb:{type:'target',target:5,tol:5,weight:0.6,basis:'없음'}, mfood:{type:'target',target:7,tol:5,weight:1.8,basis:'경향'},
@@ -352,7 +355,8 @@ const MARINE_SPECIES = [
     src:{ text:'제주 조사: 선박 조사에서 대부분 북쪽 해안 500m 안에서 발견. 수심이 아니라 해안까지의 거리', url:'https://koreascience.kr/article/JAKO201506959397372.pdf', level:'방향',
       also:{ text:'제주 조사: 발견 당시 수온 12.9~25.1℃, 다른 조사 12.6~27.5℃', url:'https://koreascience.kr/article/JAKO201506959397372.page', level:'수치',
       also:{ text:'잔지바르 조사(해외 자료): 관광선이 있으면 먹이활동, 휴식, 사회활동이 줄고 이동이 늘어남', url:'https://www.int-res.com/abstracts/esr/v11/esr00265', level:'방향',
-      also:{ text:'호주 하구 조사(해외 자료): 두 곳 중 한 곳에서만 선박이 많을수록 출현이 줄어듦', url:'https://link.springer.com/article/10.1007/s10750-016-3061-7', level:'방향' } } } }, factors:{
+      also:{ text:'호주 하구 조사(해외 자료): 두 곳 중 한 곳에서만 선박이 많을수록 출현이 줄어듦', url:'https://link.springer.com/article/10.1007/s10750-016-3061-7', level:'방향',
+      also:{ text:'서호주 조사(해외 자료): 봄 7~13m, 가을 7~10m 깊이에서 출현 확률이 높음. 수심 목표값보다 얕아서 근거로 세지 않음', url:'https://doi.org/10.3389/fmars.2021.617518', level:'방향' } } } } }, factors:{
     wtemp:{type:'range',lo:12,hi:28,softness:12,basis:'수치'}, sal:{type:'target',target:32,tol:6,basis:'없음'},
     depth:{type:'target',target:5,tol:4,basis:'없음'}, oxy:{type:'target',target:6.5,tol:4,basis:'없음'},
     turb:{type:'target',target:3,tol:5,basis:'없음'}, mfood:{type:'target',target:8,tol:5,weight:1.8,basis:'없음'},
@@ -846,7 +850,8 @@ const SCALE_ANCHORS = {
       { v: 10, label: '피복률 100%', own: true },
     ] },
   food: { level: 'partial', note: '카메라트랩 촬영률로 먹이 동물의 상대 풍부도를 잴 수 있으나, 공통 점수 기준은 없음',
-    refs: [{ t: '촬영률과 밀도 보정 (2009)', url: 'https://research.usc.edu.au/esploro/outputs/journalArticle/Camera-trapping-photographic-rate-as-an/99450915702621' }] },
+    refs: [{ t: '촬영률이 실제 개체 수와 비례하는지 검증, 남캅카스 산염소 (2026)', url: 'https://doi.org/10.1111/csp2.70364' },
+      { t: '촬영률과 밀도 보정 (2009)', url: 'https://research.usc.edu.au/esploro/outputs/journalArticle/Camera-trapping-photographic-rate-as-an/99450915702621' }] },
   dist: { level: 'paper', note: '인간 발자국 지도의 압력별 점수. 원 논문은 압력을 더해 0~50점으로 쓰지만, 여기서는 가장 큰 압력 하나만 사용',
     refs: [
       { t: '연도별 인간 발자국 지도 2000~2018 (2022)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9018937/' },

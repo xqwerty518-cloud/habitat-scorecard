@@ -593,6 +593,9 @@ async function testSite() {
   await page.evaluate(() => localStorage.setItem('sites', '[{"id":"a","name":"b","habitat":"land","inputs":{}},null]'));
   await page.reload({ waitUntil: 'load' });
   check(await page.evaluate(() => { const n = savedSites.length; localStorage.removeItem('sites'); switchMode('coexist'); switchMode('directory'); return n === 0 && document.getElementById('summary-line').textContent === ''; }), '망가진 지점이 들어오거나 종 목록에 이전 문구가 남음');
+  // 이름 없는 선택 상자와 입력칸이 없어야 화면 낭독기로 쓸 수 있다
+  const unnamed = await page.evaluate(() => [...document.querySelectorAll('select,input')].filter(e => !e.labels?.length && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby')).map(e => e.id));
+  check(unnamed.length === 0, `이름 없는 입력칸: ${unnamed}`);
   // 고른 테마는 새로고침해도 유지
   await page.click('#theme-toggle-header');
   await page.reload();
