@@ -268,6 +268,7 @@
   .feedback-note{margin:0 0 16px;font-size:13px;line-height:1.6;color:var(--ink-soft);}
   .feedback-note a{color:var(--sage-deep);font-weight:500;white-space:nowrap;}
   .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .cards:has(.card-more[open]){align-items:start;} /* 펼친 카드만 길어지고 옆 카드는 그대로 */
   @media (max-width:640px){ .cards{grid-template-columns:1fr;} }
 
   .card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:20px;transition:border-color .2s ease;will-change:transform;}

@@ -74,6 +74,15 @@ const freshExpected = await first.evaluate(() => FRESH_SPECIES.length);
 const marineExpected = await first.evaluate(() => MARINE_SPECIES.length);
 const fullCount = await first.evaluate(() => FULL_SPECIES_LIST.length);
 
+// '자세히 보기'를 펼쳐도 다른 카드는 길어지지 않는다
+const grown = await first.evaluate(() => {
+  const cards = [...document.querySelectorAll('#cards > .card')], size = () => cards.map(c => c.offsetHeight), before = size(), more = cards[0].querySelector('.card-more');
+  more.open = true;
+  const after = size();
+  more.open = false;
+  return [after[0] > before[0], after.slice(1).filter((h, i) => h > before[i + 1]).length].join();
+});
+check(grown === 'true,0', `'자세히 보기'를 펼치면 옆 카드도 길어짐: ${grown}`);
 // 의견 링크 두 곳: 새 탭으로 열고 입력값이나 주소를 붙이지 않는다
 const feedback = await first.$$eval('.feedback-note a, .site-footer a[target]', e => e.map(a => [a.href.split('/viewform')[1], a.target, a.rel].join('|')));
 check(feedback.length === 2 && feedback.every(v => v === '|_blank|noopener noreferrer'), `의견 보내기 링크가 잘못됨: ${feedback.join(', ')}`);
