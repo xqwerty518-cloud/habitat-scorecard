@@ -128,7 +128,8 @@ async function shareLink(){
 // ---- PDF 리포트 내보내기 ----
 function reportFilename(){
   const hab = HABITATS[currentHabitat].label.replace('·','');
-  const date = new Date().toISOString().slice(0,10);
+  const d = new Date(), two = n=>String(n).padStart(2, '0');
+  const date = `${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`; // 기기의 날짜. toISOString은 한국 오전에 어제가 된다
   return `서식지적합도리포트_${hab}_${date}.pdf`;
 }
 
@@ -177,6 +178,21 @@ function buildReportPdfBlob(){
   function heading(text, size){ write(text, size, true, '#2D372A', 8); }
   function body(text, size){ write(text, size || 10.5, false, '#555A4E', 5); }
   function ruleLine(){ ensureSpace(10); g.strokeStyle = '#C8C6B4'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(marginX, y); g.lineTo(pageW - marginX, y); g.stroke(); y += 16; }
+  // 순위, 이름과 학명, 점수 막대, 점수, 평가와 신뢰도를 한 줄에
+  function pdfRow(rank, r, text){
+    ensureSpace(24);
+    const put = (t, x, size, bold, color)=>{ g.font = `${bold ? 700 : 400} ${size}px 'Noto Sans KR', sans-serif`; g.fillStyle = color; g.fillText(t, x, y); };
+    const barX = marginX + 230, barW = 118;
+    put(String(rank), marginX, 9.5, false, '#555A4E');
+    put(r.sp.name, marginX + 20, 10.5, true, '#2D372A');
+    const nameW = g.measureText(r.sp.name).width;
+    put(r.sp.latin, marginX + 20 + nameW + 6, 8.5, false, '#555A4E');
+    g.fillStyle = '#E6EAE1'; g.fillRect(barX, y - 7, barW, 6);
+    g.fillStyle = '#3E5A3E'; g.fillRect(barX, y - 7, barW*r.total/100, 6);
+    put(`${r.total}점`, barX + barW + 12, 10.5, true, '#2D372A');
+    put(`${text} · 신뢰도 ${confidence(r.sp).level}`, barX + barW + 48, 9.5, false, '#555A4E');
+    y += 18;
+  }
   startPage();
 
   const inputs = readInputs();
@@ -188,7 +204,16 @@ function buildReportPdfBlob(){
   ruleLine();
 
   heading('입력한 환경 변수', 12);
-  ACTIVE_KEYS.forEach(k=>{ body(`${LABELS[k]}: ${inputs[k]}`, 10); });
+  // 화면에 보이는 값(단위 포함)을 세 칸으로 나눠 적는다
+  const colW = (pageW - marginX*2)/3;
+  ACTIVE_KEYS.forEach((k,i)=>{
+    const x = marginX + (i%3)*colW, label = LABELS[k] + ' ';
+    if(i%3 === 0 && i) y += 17;
+    g.font = "400 10px 'Noto Sans KR', sans-serif"; g.fillStyle = '#555A4E'; g.fillText(label, x, y);
+    const w = g.measureText(label).width;
+    g.font = "700 10px 'Noto Sans KR', sans-serif"; g.fillStyle = '#2D372A'; g.fillText(document.querySelector(`label[for="${k}"]`).closest('.field').querySelector('.field-value').textContent, x + w, y);
+  });
+  y += 17;
   y += 6;
   ruleLine();
 
@@ -197,7 +222,7 @@ function buildReportPdfBlob(){
     const results = filteredSpecies().map(sp=>({ sp, ...scoreSpecies(sp, inputs) })).sort((a,b)=>b.total-a.total);
     results.forEach((r,i)=>{
       const v = verdict(r.total);
-      body(`${i+1}. ${r.sp.name} (${r.sp.latin}, ${taxOf(r.sp).family} ${taxOf(r.sp).genus}) — ${r.total}점, ${v.text}, 신뢰도 ${confidence(r.sp).level}`, 10.5);
+      pdfRow(i+1, r, v.text);
     });
     if(currentMode === 'twin'){ y += 4; body('(디지털 트윈 탭의 3D 시각화는 PDF에 포함되지 않습니다.)', 9); }
   } else if(currentMode === 'compare'){

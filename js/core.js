@@ -221,8 +221,8 @@ function barColor(score){
 }
 function barColorHex(score){
   if(score>=80) return 0x3E5A3E;
-  if(score>=60) return 0x5F7A5A;
-  if(score>=40) return 0xB4753A;
+  if(score>=60) return 0x536E4E;
+  if(score>=40) return 0x8F5A26;
   return 0x9C4B3D;
 }
 
