@@ -335,7 +335,8 @@ async function confirmSiteModal(){
     }catch(e){ console.warn('site save failed, falling back to session-only', e); }
   }
   savedSites.push(Object.assign({ id:'site-'+Date.now() }, site));
-  toast(`"${name}" 지점을 저장했습니다 (이 세션에만)`);
+  toast(`"${name}" 지점을 저장했습니다`);
+  storeSites();
   if(currentMode==='compare') render();
 }
 document.getElementById('site-name-input').addEventListener('keydown', e=>{
@@ -353,8 +354,21 @@ function removeSite(id){
     return;
   }
   savedSites = savedSites.filter(s=>s.id!==id);
+  storeSites();
   toast('지점을 삭제했습니다');
   render();
+}
+
+// ---- 지점을 이 기기에 남겨 두기: 새로고침해도 유지된다 ----
+function storeSites(){
+  try{ localStorage.setItem('sites', JSON.stringify(savedSites)); }catch(e){ /* 저장이 막혀도 이번 화면에서는 동작한다 */ }
+}
+function loadSites(){
+  try{
+    const list = JSON.parse(localStorage.getItem('sites') || '[]');
+    savedSites = (Array.isArray(list) ? list : []).filter(s=>s && typeof s.id === 'string' && typeof s.name === 'string' && Object.hasOwn(HABITATS, s.habitat)
+      && s.inputs && HABITATS[s.habitat].keys.every(k=>Number.isFinite(s.inputs[k])));
+  }catch(e){ savedSites = []; }
 }
 
 // ---- 백엔드(db 캡ability): 발행된 링크에서 열었을 때만 활성화됨 ----
@@ -429,9 +443,9 @@ function switchMode(m){
   document.getElementById('calc-actions').style.display = m==='calc' ? 'flex' : 'none';
   document.getElementById('results-title').textContent =
     m==='calc' ? '종별 적합도' : m==='compare' ? '지점 비교' : m==='coexist' ? '공존 분석' : m==='twin' ? '디지털 트윈' : '전체 종 목록';
-  setBackendStatus(m==='compare' ? (backendDb ? '계정에 자동 저장됩니다' : '이 브라우저 세션에만 저장됩니다 (발행된 링크에서 열면 계정에 저장돼요)') : '');
+  setBackendStatus(m==='compare' ? (backendDb ? '계정에 자동 저장됩니다' : '지점은 이 기기의 브라우저에만 저장돼요') : '');
   if(m === 'twin'){ startTwin(); }
-  if(m !== 'directory') render();
+  if(m === 'directory') document.getElementById('summary-line').textContent = ''; else render();
 }
 
 // 계절 재생: 달이 바뀔 때 슬라이더를 다음 값으로 부드럽게 옮긴다 (SEASON_TWEEN_MS 동안 보간)
@@ -567,4 +581,5 @@ initCards(activeSpecies());
 initDirectory();
 initSite();
 render();
+loadSites();
 initBackend();

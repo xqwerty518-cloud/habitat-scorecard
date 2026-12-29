@@ -586,6 +586,13 @@ async function testSite() {
   check(fit.out.length === 0, `맞추기 점수가 낮거나 되돌리지 못함: ${fit.out}`);
   check(fit.csv === 22 && fit.safe, `CSV가 다름: ${fit.csv}줄`);
   check(fit.paid > 0, '유료 논문 표시가 없음');
+  // 저장한 지점은 새로고침해도 남고, 망가진 저장값은 무시한다. 종 목록에는 이전 화면 문구가 남지 않는다
+  await page.evaluate(() => { saveSite(); document.getElementById('site-name-input').value = '남는 지점'; return confirmSiteModal(); });
+  await page.reload({ waitUntil: 'load' });
+  check(await page.evaluate(() => savedSites.length === 1 && savedSites[0].name === '남는 지점'), '새로고침 뒤 지점이 사라짐');
+  await page.evaluate(() => localStorage.setItem('sites', '[{"id":"a","name":"b","habitat":"land","inputs":{}},null]'));
+  await page.reload({ waitUntil: 'load' });
+  check(await page.evaluate(() => { const n = savedSites.length; localStorage.removeItem('sites'); switchMode('coexist'); switchMode('directory'); return n === 0 && document.getElementById('summary-line').textContent === ''; }), '망가진 지점이 들어오거나 종 목록에 이전 문구가 남음');
   // 고른 테마는 새로고침해도 유지
   await page.click('#theme-toggle-header');
   await page.reload();

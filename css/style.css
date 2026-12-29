@@ -466,6 +466,10 @@
     .mode-tabs{gap:0;justify-content:space-between;}
     .mode-tabs .tab-btn{font-size:13px;letter-spacing:-.03em;}
     .card{padding:18px;}
+    .directory-table th,.directory-table td{padding:9px 5px;}
+    .directory-table .dir-prey{font-size:11.5px;letter-spacing:-.03em;}
+    .directory-table th{white-space:nowrap;}
+    .dir-link{padding:5px 6px;}
   }
 
   @media print{
