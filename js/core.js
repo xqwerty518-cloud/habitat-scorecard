@@ -647,6 +647,7 @@ function renderCompare(){
   wrap.innerHTML = html;
 }
 
+function pairScore(a, b){ return Math.round(Math.min(a, b)*0.6 + (a+b)/2*0.4); }
 function renderCoexist(inputs){
   const species = activeSpecies();
   const selA = document.getElementById('coexist-a');
@@ -664,12 +665,12 @@ function renderCoexist(inputs){
 
   const rA = scoreSpecies(spA, inputs);
   const rB = scoreSpecies(spB, inputs);
-  const coexistScore = Math.round(Math.min(rA.total, rB.total)*0.6 + (rA.total+rB.total)/2*0.4);
+  const coexistScore = pairScore(rA.total, rB.total);
   const v = verdict(coexistScore);
 
   const keys = Object.keys(spA.factors).filter(k=>k in spB.factors); // 두 종 모두 근거가 있는 변수만 비교
   const conflicts = keys.map(k=>({key:k, diff: Math.abs(rA.perFactor[k]-rB.perFactor[k])}))
-    .sort((a,b)=>b.diff-a.diff).slice(0,3);
+    .sort((a,b)=>b.diff-a.diff);
 
   document.getElementById('summary-line').textContent = `${spA.name} × ${spB.name} 동시 서식 가능성`;
 
@@ -686,7 +687,11 @@ function renderCoexist(inputs){
         <div class="combined-verdict">${v.text} · 신뢰도 ${lowerConfidence(spA, spB)}</div>
         ${[[spA,rA],[spB,rB]].filter(([,r])=>r.limitedBy).map(([sp,r])=>`<div class="combined-limit">${escapeHtml(sp.name)}: ${limitText(r.limitedBy, inputs)}</div>`).join('')}
       </div>
-      <div class="conflict-title">조건 격차가 가장 큰 요소</div>
-      ${conflicts.map(c=>`<div class="conflict-row"><span>${LABELS[c.key]}</span><span>${escapeHtml(spA.name)} ${Math.round(rA.perFactor[c.key]*100)}점 · ${escapeHtml(spB.name)} ${Math.round(rB.perFactor[c.key]*100)}점</span></div>`).join('')}
+      <button type="button" class="save-btn pair-btn" data-action="fitPair">두 종 모두에게 가장 좋은 조건 찾기</button>
+      <div class="conflict-title">변수별로 얼마나 맞는지 (차이가 큰 순서)</div>
+      ${conflicts.map(c=>`<div class="conflict-row"><span>${LABELS[c.key]}</span><div class="pair-bars">${[[spA,rA],[spB,rB]].map(([sp,r])=>{
+        const p = Math.round(r.perFactor[c.key]*100);
+        return `<div><span class="pair-name">${escapeHtml(sp.name)}</span><span class="pair-track"><span style="width:${p}%;background:${barColor(p)}"></span></span><span class="pair-val">${p}점</span></div>`;
+      }).join('')}</div></div>`).join('')}
     </div>`;
 }

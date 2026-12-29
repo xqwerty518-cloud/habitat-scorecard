@@ -596,6 +596,29 @@ async function testSite() {
   // 이름 없는 선택 상자와 입력칸이 없어야 화면 낭독기로 쓸 수 있다
   const unnamed = await page.evaluate(() => [...document.querySelectorAll('select,input')].filter(e => !e.labels?.length && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby')).map(e => e.id));
   check(unnamed.length === 0, `이름 없는 입력칸: ${unnamed}`);
+  // 공존 분석: 함께 맞춘 조건은 한 종에만 맞춘 조건보다 나쁘지 않고, 되돌릴 수 있다
+  const pair = await page.evaluate(() => {
+    const bad = []; let slow = 0;
+    for (const h of Object.keys(HABITATS)) {
+      switchHabitat(h); switchMode('coexist'); render();
+      const list = activeSpecies(), score = (a, b, x) => pairScore(scoreSpecies(a, x).total, scoreSpecies(b, x).total);
+      for (let i = 0; i < 4; i++) {
+        const a = list[i], b = list[list.length - 1 - i], before = JSON.stringify(readInputs());
+        document.getElementById('coexist-a').value = a.id; document.getElementById('coexist-b').value = b.id;
+        fitSpecies(a.id); const one = score(a, b, readInputs()); undoFit();
+        fitSpecies(b.id); const two = score(a, b, readInputs()); undoFit();
+        const t = performance.now(); fitPair(); slow = Math.max(slow, performance.now() - t);
+        if (score(a, b, readInputs()) < Math.max(one, two)) bad.push(a.name + '-' + b.name);
+        undoFit();
+        if (JSON.stringify(readInputs()) !== before) bad.push('되돌리기 ' + a.name);
+      }
+    }
+    const bars = document.querySelectorAll('.pair-track').length;
+    switchHabitat('land'); switchMode('calc');
+    return { bad, slow: Math.round(slow), bars };
+  });
+  check(pair.bad.length === 0 && pair.bars >= 2, `공존 조건 찾기가 다름: ${pair.bad} 막대 ${pair.bars}`);
+  check(pair.slow < 1500, `공존 조건 찾기가 느림: ${pair.slow}ms`);
   // 고른 테마는 새로고침해도 유지
   await page.click('#theme-toggle-header');
   await page.reload();

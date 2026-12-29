@@ -37,6 +37,52 @@ function fitSpecies(id){
   render();
   toast(`${sp.name}에 맞는 조건으로 바꿨어요. 근거가 없는 변수는 자체 기준값이에요`);
 }
+// 공존 분석의 두 종에게 함께 가장 좋은 조건을 찾는다. 각 종의 적정값에서 출발해 변수를 하나씩 바꿔 보며 점수를 올린다.
+function bestPairInputs(spA, spB, start){
+  const spec = [...new Set([spA, spB].flatMap(sp=>[...Object.keys(sp.factors), ...(sp.limits || []).map(l=>l.key)]))].map(k=>{
+    const el = document.getElementById(k);
+    return { k, min:Number(el.min), max:Number(el.max) };
+  });
+  // 점수는 반올림이라 같은 값이 많다. 변수별 점수 합을 아주 작게 더해 더 맞는 쪽을 고른다
+  const value = x=>{
+    const a = scoreSpecies(spA, x), b = scoreSpecies(spB, x), sum = r=>Object.values(r.perFactor).reduce((s,v)=>s+v, 0);
+    return pairScore(a.total, b.total) + (sum(a) + sum(b))/1000;
+  };
+  const from = sps=>{
+    const x = { ...start };
+    spec.forEach(({ k, min, max })=>{
+      const v = sps.filter(sp=>sp.factors[k]).map(sp=>idealOf(sp.factors[k]));
+      if(v.length) x[k] = Math.min(max, Math.max(min, Math.round(v.reduce((s,n)=>s+n, 0)/v.length)));
+    });
+    return x;
+  };
+  let best = null;
+  [from([spA, spB]), from([spA]), from([spB])].forEach(x=>{
+    let cur = value(x);
+    for(let pass = 0, moved = true; moved && pass < 6; pass++){
+      moved = false;
+      spec.forEach(({ k, min, max })=>{
+        for(let v = min; v <= max; v++){
+          const t = value({ ...x, [k]:v });
+          if(t > cur + 1e-9){ cur = t; x[k] = v; moved = true; }
+        }
+      });
+    }
+    if(!best || cur > best.value) best = { x, value:cur };
+  });
+  return best.x;
+}
+function fitPair(){
+  const get = id=>activeSpecies().find(s=>s.id === document.getElementById(id).value);
+  const a = get('coexist-a'), b = get('coexist-b');
+  if(!a || !b) return;
+  stopSeason();
+  beforeFit = { habitat:currentHabitat, inputs:readInputs() };
+  setInputs(bestPairInputs(a, b, beforeFit.inputs));
+  showUndoFit();
+  render();
+  toast(`${a.name}, ${b.name}의 조건을 함께 맞췄어요. 자체 기준값도 섞여 있어요`);
+}
 function undoFit(){
   if(beforeFit && beforeFit.habitat === currentHabitat) setInputs(beforeFit.inputs);
   beforeFit = null;
@@ -248,7 +294,7 @@ function buildReportPdfBlob(){
     const spA = species.find(s=>s.id===selA) || species[0];
     const spB = species.find(s=>s.id===selB) || species[1] || species[0];
     const rA = scoreSpecies(spA, inputs), rB = scoreSpecies(spB, inputs);
-    const coexistScore = Math.round(Math.min(rA.total,rB.total)*0.6 + (rA.total+rB.total)/2*0.4);
+    const coexistScore = pairScore(rA.total, rB.total);
     body(`${spA.name} ${rA.total}점 (신뢰도 ${confidence(spA).level})   ×   ${spB.name} ${rB.total}점 (신뢰도 ${confidence(spB).level})`, 11);
     body(`동시 서식 적합도: ${coexistScore}점 (${verdict(coexistScore).text}, 신뢰도 ${lowerConfidence(spA, spB)})`, 11);
   }
@@ -578,7 +624,7 @@ document.getElementById('twin-filters').addEventListener('click', e=>{
 // CSP가 인라인 onclick을 막으므로 data-action에 적힌 이름을 여기서 찾아 실행한다. 목록에 없는 이름은 무시한다.
 const ACTIONS = {
   switchHabitat, switchMode, toggleTheme, resetAll, saveSite, toggleSeason, shareLink, exportReport,
-  fitSpecies, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
+  fitSpecies, fitPair, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
   resetTax: ()=>onTaxChange('family', ''),
 };
 document.addEventListener('click', e=>{
