@@ -85,10 +85,12 @@ const LAND_SPECIES = [
   { id:'spoonbill', name:'저어새', latin:'Platalea minor', code:'AV-02', status:'멸종위기 야생생물 I급 · IUCN 위기(EN)', habitat:'land', cls:'조류',
     src:{ text:'강화도 논 조사: 물이 없는 논에서는 관찰되지 않음', url:'https://db.koreascholar.com/Article/Detail/370440', level:'방향',
       also:{ text:'인천 무인도 분석: 평균 수심, 갯벌 면적, 논 면적이 번식지 선택에 영향', url:'https://koreascience.kr/article/JAKO202317054288814.page', level:'방향',
-      also:{ text:'중국 월동지 조사(해외 자료): 인구밀도가 높은 곳일수록 개체 수가 적음. 도로 거리를 잰 자료는 아님', url:'https://www.mdpi.com/1424-2818/18/11/704', level:'방향' } } }, factors:{
+      also:{ text:'중국 월동지 조사(해외 자료): 인구밀도가 높은 곳일수록 개체 수가 적음. 도로 거리를 잰 자료는 아님', url:'https://www.mdpi.com/1424-2818/18/11/704', level:'방향',
+      also:{ text:'강화도 논 조사: 논 유형 3가지 중 2가지에서 저어새가 온 논의 먹이 생물량이 유의하게 많음', url:'https://koreascience.kr/article/JAKO201914456458555.page', level:'방향',
+      also:{ text:'고창 갯벌 조사: 식생이나 장애물이 없는 얕은 물을 선호한다고 설명(다른 문헌 인용)', url:'https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0300353', level:'약함' } } } } }, factors:{
     temp:{type:'range',lo:-5,hi:28,softness:15,basis:'없음'}, hum:{type:'range',lo:50,hi:90,softness:30,basis:'없음'},
-    water:{type:'target',target:9,tol:4,weight:2.4,basis:'경향'}, veg:{type:'target',target:2,tol:5,weight:0.8,basis:'없음'},
-    food:{type:'target',target:7,tol:5,weight:1.6,basis:'없음'}, dist:{type:'target',target:1,tol:4,weight:2.4,basis:'경향'},
+    water:{type:'target',target:9,tol:4,weight:2.4,basis:'경향'}, veg:{type:'target',target:2,tol:5,weight:0.8,basis:'경향'},
+    food:{type:'target',target:7,tol:5,weight:1.6,basis:'경향'}, dist:{type:'target',target:1,tol:4,weight:2.4,basis:'경향'},
     elev:{type:'target',target:1,tol:5,weight:0.9,basis:'없음'} },
     limits:[{ key:'water', full:3, zero:0, basis:'제안' }] },
   { id:'marten', name:'담비', latin:'Martes flavigula', code:'MA-06', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류',
@@ -127,18 +129,20 @@ const LAND_SPECIES = [
   { id:'falcon', name:'매', latin:'Falco peregrinus', code:'AV-05', status:'멸종위기 야생생물 II급 · 천연기념물 제323-7호', habitat:'land', cls:'조류', terrain:'둥지를 틀 해안 절벽',
     src:{ text:'해안 암벽의 움푹 파인 곳을 둥지로 이용', url:'https://koreascience.kr/article/JAKO201627037745234.pdf', level:'약함',
       also:{ text:'알프스 번식지 연구(해외 자료): 길고 가파른 절벽을 번식지로 선택', url:'https://link.springer.com/article/10.1007/s10336-005-0028-2', level:'방향',
-      also:{ text:'캐나다 북극권 번식지 모형(해외 자료): 고도가 낮고 물이 가까운 험한 지형을 선택, 둥지 주변은 식생이 적음', url:'https://www.uqar.ca/app/uploads/2024/05/225._2020_galipeau_et_al._as.pdf', level:'방향' } } }, factors:{
+      also:{ text:'캐나다 북극권 번식지 모형(해외 자료): 고도가 낮고 물이 가까운 험한 지형을 선택, 둥지 주변은 식생이 적음', url:'https://www.uqar.ca/app/uploads/2024/05/225._2020_galipeau_et_al._as.pdf', level:'방향',
+      also:{ text:'영국 번식지 80곳 분석(해외 자료): 먹이 밀도와 생물량이 번식 성공의 차이를 설명. 번식은 도시에서 더 잘됨', url:'https://link.springer.com/article/10.1007/s11252-018-0799-x', level:'방향' } } } }, factors:{
     temp:{type:'range',lo:-8,hi:28,softness:15,basis:'없음'}, hum:{type:'range',lo:40,hi:85,softness:30,basis:'없음'},
     water:{type:'target',target:6,tol:5,weight:1.2,basis:'경향'}, veg:{type:'target',target:2,tol:5,weight:0.8,basis:'경향'},
-    food:{type:'target',target:7,tol:5,weight:1.4,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.5,basis:'없음'},
+    food:{type:'target',target:7,tol:5,weight:1.4,basis:'경향'}, dist:{type:'target',target:3,tol:5,weight:1.5,basis:'없음'},
     elev:{type:'target',target:2,tol:5,weight:1,basis:'경향'} } },
   { id:'pondturtle', name:'남생이', latin:'Mauremys reevesii', code:'RE-01', status:'멸종위기 야생생물 II급 · 천연기념물 제453호 · IUCN 위기(EN)', habitat:'land', cls:'파충류',
     src:{ text:'경주 저수지 조사: 수몰나무 지대에서만 발견', url:'https://doi.org/10.13047/KJEE.2019.33.4.402', level:'방향',
-      also:{ text:'중국 후베이 23개체 추적(해외 자료): 은신처가 많은 얕은 물가 선호. 고른 자리의 풀 덮임 78.3%, 무작위 지점 55.8%', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC10177400/', level:'방향' } }, factors:{
+      also:{ text:'중국 후베이 23개체 추적(해외 자료): 은신처가 많은 얕은 물가 선호. 고른 자리의 풀 덮임 78.3%, 무작위 지점 55.8%', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC10177400/', level:'방향',
+      also:{ text:'국내 분포 모형: 숲보다 저지대, 농경지, 물가 쪽에 분포. 남생이만이 아니라 양서·파충류 6종을 묶은 설명', url:'https://www.mdpi.com/2076-2615/15/8/1158', level:'방향' } } }, factors:{
     temp:{type:'range',lo:5,hi:30,softness:12,basis:'없음'}, hum:{type:'range',lo:45,hi:85,softness:30,basis:'없음'},
     water:{type:'target',target:9,tol:4,weight:2.4,basis:'경향'}, veg:{type:'target',target:5,tol:5,basis:'경향'},
     food:{type:'target',target:6,tol:5,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.6,basis:'없음'},
-    elev:{type:'target',target:1,tol:5,weight:1,basis:'없음'} },
+    elev:{type:'target',target:1,tol:5,weight:1,basis:'경향'} },
     limits:[{ key:'water', full:3, zero:0, basis:'제안' }] },
   // 아래 종부터는 근거(src)를 찾은 변수만 factors에 넣는다. 빠진 변수는 점수에 반영되지 않는다.
   // 고도 척도 환산: 100m 미만 0~1, 약 500m 5, 약 1,000m 8, 고산 암벽 10
@@ -149,8 +153,9 @@ const LAND_SPECIES = [
   { id:'ratsnake', name:'구렁이', latin:'Elaphe schrenckii', code:'RE-02', status:'멸종위기 야생생물 II급', habitat:'land', cls:'파충류', terrain:'겨울잠을 잘 암벽·바위·개울둑',
     src:{ text:'인가의 돌담, 방축과 밭둑의 돌틈에 서식', url:'https://encykorea.aks.ac.kr/Article/E0005713', level:'약함',
       also:{ text:'제주도를 제외한 전국에 서식, 남획으로 멸종위기', url:'https://species.nibr.go.kr/species-detail/120000059485', level:'약함',
-      also:{ text:'월악산 7마리 추적: 겨울잠 장소는 산 암벽 3마리, 밭 근처 바위 1마리, 개울둑 3마리', url:'https://www.sciengine.com/doi/pdf/8E0EA2BA580B48229A28B4DE790AB763', level:'수치' } } }, factors:{
-    temp:{type:'range',lo:6,hi:27,softness:12,basis:'없음'}, water:{type:'target',target:5,tol:6,basis:'없음'}, veg:{type:'target',target:5,tol:6,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.8,basis:'없음'} } },
+      also:{ text:'월악산 7마리 추적: 겨울잠 장소는 산 암벽 3마리, 밭 근처 바위 1마리, 개울둑 3마리', url:'https://www.sciengine.com/doi/pdf/8E0EA2BA580B48229A28B4DE790AB763', level:'수치',
+      also:{ text:'월악산 추적 모형: 하천, 침엽수림·혼효림, 농경지, 민가와 가까운 곳을 이용. 농경지와 민가 쪽 결과는 교란 목표값과 방향이 다름', url:'https://pubmed.ncbi.nlm.nih.gov/22559960/', level:'방향' } } } }, factors:{
+    temp:{type:'range',lo:6,hi:27,softness:12,basis:'없음'}, water:{type:'target',target:5,tol:6,basis:'경향'}, veg:{type:'target',target:5,tol:6,basis:'경향'}, dist:{type:'target',target:3,tol:5,weight:1.8,basis:'없음'} } },
   { id:'racerunner', name:'표범장지뱀', latin:'Eremias argus', code:'RE-03', status:'멸종위기 야생생물 II급', habitat:'land', cls:'파충류',
     src:{ text:'서·남해 해안과 섬의 사구 초지. 내륙은 큰 하천의 충적토나 제방 초지에서 드물게 관찰', url:'https://species.nibr.go.kr/species-detail/120000059473', level:'약함',
       also:{ text:'분포 연구: 확인 지점 고도의 가운데 절반이 4~39m', url:'https://koreascience.kr/article/JAKO201726439088160.page?lang=ko', level:'수치' } }, factors:{
@@ -329,10 +334,11 @@ const FRESH_SPECIES = [
 const MARINE_SPECIES = [
   { id:'porpoise', name:'상괭이', latin:'Neophocaena asiaeorientalis', code:'CE-01', status:'해양수산부 해양보호생물 · IUCN 위기(EN)', habitat:'marine', cls:'포유류',
     src:{ text:'남해 음향 조사: 출현 해역 수온 7.5~23.5℃, 봄에 가장 많이 출현', url:'https://doi.org/10.5657/KFAS.2021.0989', level:'수치',
-      also:{ text:'서해 조사: 78%가 수심 20~50m에서 발견. 10m보다 얕거나 60m보다 깊은 곳은 드묾', url:'https://koreascience.kr/article/JAKO200424839370785.page', level:'방향' } }, factors:{
+      also:{ text:'서해 조사: 78%가 수심 20~50m에서 발견. 10m보다 얕거나 60m보다 깊은 곳은 드묾', url:'https://koreascience.kr/article/JAKO200424839370785.page', level:'방향',
+      also:{ text:'양쯔강 항구 음향 조사(해외 자료, 민물 집단): 물고기 밀도가 높을수록 먹이를 찾는 소리가 많음. 표본 22쌍', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC4019666/', level:'방향' } } }, factors:{
     wtemp:{type:'range',lo:8,hi:26,softness:12,basis:'수치'}, sal:{type:'target',target:28,tol:10,basis:'없음'},
     depth:{type:'target',target:3,tol:4,weight:1.5,basis:'경향'}, oxy:{type:'target',target:6,tol:4,basis:'없음'},
-    turb:{type:'target',target:5,tol:5,weight:0.6,basis:'없음'}, mfood:{type:'target',target:7,tol:5,weight:1.8,basis:'없음'},
+    turb:{type:'target',target:5,tol:5,weight:0.6,basis:'없음'}, mfood:{type:'target',target:7,tol:5,weight:1.8,basis:'경향'},
     mdist:{type:'target',target:2,tol:4,weight:2.4,basis:'없음'} } },
   { id:'turtle', name:'붉은바다거북', latin:'Caretta caretta', code:'CE-02', status:'해양수산부 해양보호생물 · IUCN 취약(VU)', habitat:'marine', cls:'파충류',
     src:{ text:'위성추적 먹이터 평균: 수온 22.0℃, 염분 33.2‰', url:'https://doi.org/10.1371/journal.pone.0290202', level:'수치',
@@ -343,11 +349,13 @@ const MARINE_SPECIES = [
     mdist:{type:'target',target:1,tol:4,weight:2.2,basis:'경향'} } },
   { id:'dolphin', name:'남방큰돌고래', latin:'Tursiops aduncus', code:'CE-03', status:'해양수산부 해양보호생물 · 제주 개체군 소수 잔존', habitat:'marine', cls:'포유류',
     src:{ text:'제주 조사: 선박 조사에서 대부분 북쪽 해안 500m 안에서 발견. 수심이 아니라 해안까지의 거리', url:'https://koreascience.kr/article/JAKO201506959397372.pdf', level:'방향',
-      also:{ text:'제주 조사: 발견 당시 수온 12.9~25.1℃, 다른 조사 12.6~27.5℃', url:'https://koreascience.kr/article/JAKO201506959397372.page', level:'수치' } }, factors:{
+      also:{ text:'제주 조사: 발견 당시 수온 12.9~25.1℃, 다른 조사 12.6~27.5℃', url:'https://koreascience.kr/article/JAKO201506959397372.page', level:'수치',
+      also:{ text:'잔지바르 조사(해외 자료): 관광선이 있으면 먹이활동, 휴식, 사회활동이 줄고 이동이 늘어남', url:'https://www.int-res.com/abstracts/esr/v11/esr00265', level:'방향',
+      also:{ text:'호주 하구 조사(해외 자료): 두 곳 중 한 곳에서만 선박이 많을수록 출현이 줄어듦', url:'https://link.springer.com/article/10.1007/s10750-016-3061-7', level:'방향' } } } }, factors:{
     wtemp:{type:'range',lo:12,hi:28,softness:12,basis:'수치'}, sal:{type:'target',target:32,tol:6,basis:'없음'},
     depth:{type:'target',target:5,tol:4,basis:'없음'}, oxy:{type:'target',target:6.5,tol:4,basis:'없음'},
     turb:{type:'target',target:3,tol:5,basis:'없음'}, mfood:{type:'target',target:8,tol:5,weight:1.8,basis:'없음'},
-    mdist:{type:'target',target:2,tol:4,weight:2.4,basis:'없음'} } },
+    mdist:{type:'target',target:2,tol:4,weight:2.4,basis:'경향'} } },
   { id:'seal', name:'물범', latin:'Phoca largha', code:'CE-04', status:'멸종위기 야생생물 I급(2022 상향) · 백령도 서식지 보호', habitat:'marine', cls:'포유류',
     src:{ text:'남부 개체군 분포 모형: 선호 수온 2~15℃', url:'https://doi.org/10.3390/ani13203260', level:'수치',
       also:{ text:'백령도 조사(2016~2021): 물범바위와 연봉바위에서 휴식, 8~9월에 가장 많고 약 200마리', url:'https://koreascience.kr/article/JAKO202433843304950.page', level:'약함',
