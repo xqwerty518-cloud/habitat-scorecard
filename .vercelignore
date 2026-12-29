@@ -1,0 +1,5 @@
+# 배포하지 않을 내부 파일 (작업 문서, 시험)
+/.claude
+/CLAUDE.md
+/README.md
+/tests

@@ -477,6 +477,20 @@ document.getElementById('twin-filters').addEventListener('click', e=>{
   if(btn) toggleTwinClass(btn.dataset.cls);
 });
 
+// ---- 버튼 ----
+// CSP가 인라인 onclick을 막으므로 data-action에 적힌 이름을 여기서 찾아 실행한다. 목록에 없는 이름은 무시한다.
+const ACTIONS = {
+  switchHabitat, switchMode, toggleTheme, resetAll, saveSite, toggleSeason, shareLink, exportReport,
+  toggleTaxGroup, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
+  resetTax: ()=>onTaxChange('family', ''),
+};
+document.addEventListener('click', e=>{
+  const btn = e.target.closest('[data-action]');
+  if(!btn || !Object.prototype.hasOwnProperty.call(ACTIONS, btn.dataset.action)) return;
+  if(btn.dataset.arg === undefined) ACTIONS[btn.dataset.action]();
+  else ACTIONS[btn.dataset.action](btn.dataset.arg);
+});
+
 // ---- 초기화 ----
 updateThemeIcon();
 restoreFromHash();

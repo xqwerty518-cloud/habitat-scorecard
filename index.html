@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://habitat-scorecard.vercel.app/">
 <meta property="og:image" content="https://habitat-scorecard.vercel.app/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<script src="js/theme-init.js"></script>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1A1F18">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,7 +40,7 @@
       <a href="#sources">자료 출처</a>
     </nav>
     <div class="site-tools">
-      <button class="theme-toggle-inline" id="theme-toggle-header" onclick="toggleTheme()" title="테마 전환" aria-label="밝은 화면·어두운 화면 전환"></button>
+      <button class="theme-toggle-inline" id="theme-toggle-header" data-action="toggleTheme" title="테마 전환" aria-label="밝은 화면·어두운 화면 전환"></button>
       <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="site-nav" aria-label="메뉴"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg></button>
     </div>
   </div>
@@ -102,9 +102,9 @@
     <h2 class="section-title">적합도 계산기</h2>
     <p class="section-desc">환경 변수를 움직이면 점수가 바로 바뀝니다. 조건을 지점으로 저장해 서로 비교하거나, 두 종이 함께 살 수 있는지도 볼 수 있어요.</p>
       <div class="habitat-tabs">
-        <button class="tab-btn active" id="tab-land" onclick="switchHabitat('land')"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l4 6H4l4-6z"/><path d="M8 7.5l3.5 5.5h-7L8 7.5z"/><path d="M8 13v1.5"/></svg>육상·습지</button>
-        <button class="tab-btn" id="tab-fresh" onclick="switchHabitat('fresh')"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8c2-2.8 4.4-4 6.8-4 1.6 0 3 .9 3.9 2.1L14.5 4.5v7l-2-1.6C11.6 11.1 10.2 12 8.6 12 6.2 12 3.8 10.8 1.8 8z"/><path d="M5 7.2v.1"/></svg>담수</button>
-        <button class="tab-btn" id="tab-marine" onclick="switchHabitat('marine')"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 6c1.4-1.4 2.8-1.4 4.2 0s2.8 1.4 4.2 0 2.8-1.4 4.2 0"/><path d="M1.5 10c1.4-1.4 2.8-1.4 4.2 0s2.8 1.4 4.2 0 2.8-1.4 4.2 0"/></svg>해양</button>
+        <button class="tab-btn active" id="tab-land" data-action="switchHabitat" data-arg="land"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l4 6H4l4-6z"/><path d="M8 7.5l3.5 5.5h-7L8 7.5z"/><path d="M8 13v1.5"/></svg>육상·습지</button>
+        <button class="tab-btn" id="tab-fresh" data-action="switchHabitat" data-arg="fresh"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8c2-2.8 4.4-4 6.8-4 1.6 0 3 .9 3.9 2.1L14.5 4.5v7l-2-1.6C11.6 11.1 10.2 12 8.6 12 6.2 12 3.8 10.8 1.8 8z"/><path d="M5 7.2v.1"/></svg>담수</button>
+        <button class="tab-btn" id="tab-marine" data-action="switchHabitat" data-arg="marine"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 6c1.4-1.4 2.8-1.4 4.2 0s2.8 1.4 4.2 0 2.8-1.4 4.2 0"/><path d="M1.5 10c1.4-1.4 2.8-1.4 4.2 0s2.8 1.4 4.2 0 2.8-1.4 4.2 0"/></svg>해양</button>
       </div>
     <p class="interpret" id="interpret-line"></p>
 
@@ -182,17 +182,17 @@
           <div class="field-hint">0 = 선박·어업 없음 · 10 = 항로·어장 인접</div></div>
       </div>
 
-      <button class="reset-btn" onclick="resetAll()">기본값으로 초기화</button>
-      <button class="save-btn" onclick="saveSite()">+ 이 조건을 지점으로 저장</button>
+      <button class="reset-btn" data-action="resetAll">기본값으로 초기화</button>
+      <button class="save-btn" data-action="saveSite">+ 이 조건을 지점으로 저장</button>
     </div>
 
     <div class="results">
       <div class="mode-tabs">
-        <button class="tab-btn active" id="mode-calc" onclick="switchMode('calc')"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 13.5V9M6.5 13.5V5M10.5 13.5V7.5M14 13.5V2.5"/></svg>계산기</button>
-        <button class="tab-btn" id="mode-compare" onclick="switchMode('compare')"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M8 2l6 3-6 3-6-3 6-3z"/><path d="M2 8l6 3 6-3"/><path d="M2 11l6 3 6-3"/></svg>지점 비교</button>
-        <button class="tab-btn" id="mode-coexist" onclick="switchMode('coexist')"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="6" cy="8" r="4.3"/><circle cx="10" cy="8" r="4.3"/></svg>공존 분석</button>
-        <button class="tab-btn" id="mode-twin" onclick="switchMode('twin')"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><path d="M8 1.3l6 3.3v6.8L8 14.7l-6-3.3V4.6L8 1.3z"/><path d="M2 4.6L8 8l6-3.4"/><path d="M8 8v6.6"/></svg>디지털 트윈</button>
-        <button class="tab-btn" id="mode-directory" onclick="switchMode('directory')"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5.5 3.5h9M5.5 8h9M5.5 12.5h9"/><circle cx="2" cy="3.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="2" cy="8" r="0.9" fill="currentColor" stroke="none"/><circle cx="2" cy="12.5" r="0.9" fill="currentColor" stroke="none"/></svg>전체 종 목록</button>
+        <button class="tab-btn active" id="mode-calc" data-action="switchMode" data-arg="calc"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 13.5V9M6.5 13.5V5M10.5 13.5V7.5M14 13.5V2.5"/></svg>계산기</button>
+        <button class="tab-btn" id="mode-compare" data-action="switchMode" data-arg="compare"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M8 2l6 3-6 3-6-3 6-3z"/><path d="M2 8l6 3 6-3"/><path d="M2 11l6 3 6-3"/></svg>지점 비교</button>
+        <button class="tab-btn" id="mode-coexist" data-action="switchMode" data-arg="coexist"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="6" cy="8" r="4.3"/><circle cx="10" cy="8" r="4.3"/></svg>공존 분석</button>
+        <button class="tab-btn" id="mode-twin" data-action="switchMode" data-arg="twin"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><path d="M8 1.3l6 3.3v6.8L8 14.7l-6-3.3V4.6L8 1.3z"/><path d="M2 4.6L8 8l6-3.4"/><path d="M8 8v6.6"/></svg>디지털 트윈</button>
+        <button class="tab-btn" id="mode-directory" data-action="switchMode" data-arg="directory"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5.5 3.5h9M5.5 8h9M5.5 12.5h9"/><circle cx="2" cy="3.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="2" cy="8" r="0.9" fill="currentColor" stroke="none"/><circle cx="2" cy="12.5" r="0.9" fill="currentColor" stroke="none"/></svg>전체 종 목록</button>
       </div>
 
       <div class="results-head">
@@ -203,12 +203,12 @@
         </div>
         <div class="results-actions-group">
           <div class="results-actions" id="calc-actions">
-            <button class="ghost-btn" id="season-btn" onclick="toggleSeason()"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.3" width="12" height="10.7" rx="1.2"/><path d="M2 6.3h12M5.3 2v2.6M10.7 2v2.6"/></svg>계절 재생</button>
+            <button class="ghost-btn" id="season-btn" data-action="toggleSeason"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.3" width="12" height="10.7" rx="1.2"/><path d="M2 6.3h12M5.3 2v2.6M10.7 2v2.6"/></svg>계절 재생</button>
             <span class="season-label" id="season-label"></span>
           </div>
           <div class="results-actions">
-            <button class="ghost-btn" onclick="shareLink()"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3"/><path d="M9 4.5h2A2.5 2.5 0 0 1 13.5 7v0A2.5 2.5 0 0 1 11 9.5H9"/><path d="M7 11.5H5A2.5 2.5 0 0 1 2.5 9v0A2.5 2.5 0 0 1 5 6.5h2"/></svg>링크 공유</button>
-            <button class="ghost-btn" onclick="exportReport()"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2h5l3 3v9h-8V2z"/><path d="M8 7v4.3M6.2 9.5L8 11.3l1.8-1.8"/></svg>PDF 저장</button>
+            <button class="ghost-btn" data-action="shareLink"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3"/><path d="M9 4.5h2A2.5 2.5 0 0 1 13.5 7v0A2.5 2.5 0 0 1 11 9.5H9"/><path d="M7 11.5H5A2.5 2.5 0 0 1 2.5 9v0A2.5 2.5 0 0 1 5 6.5h2"/></svg>링크 공유</button>
+            <button class="ghost-btn" data-action="exportReport"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2h5l3 3v9h-8V2z"/><path d="M8 7v4.3M6.2 9.5L8 11.3l1.8-1.8"/></svg>PDF 저장</button>
           </div>
         </div>
       </div>
@@ -218,9 +218,9 @@
         <select id="tax-genus" aria-label="속 선택"></select>
         <select id="tax-species" aria-label="종 선택"></select>
         <div class="tax-actions">
-          <button class="ghost-btn" id="tax-group" aria-pressed="false" onclick="toggleTaxGroup()">과별로 묶기</button>
-          <button class="ghost-btn" id="trust-filter" aria-pressed="false" onclick="toggleTrust()">신뢰도 보통 이상만 보기</button>
-          <button class="ghost-btn" id="tax-reset" onclick="onTaxChange('family','')" disabled>분류 해제</button>
+          <button class="ghost-btn" id="tax-group" aria-pressed="false" data-action="toggleTaxGroup">과별로 묶기</button>
+          <button class="ghost-btn" id="trust-filter" aria-pressed="false" data-action="toggleTrust">신뢰도 보통 이상만 보기</button>
+          <button class="ghost-btn" id="tax-reset" data-action="resetTax" disabled>분류 해제</button>
         </div>
       </div>
 
@@ -244,7 +244,7 @@
           <div class="twin-filters" id="twin-filters"></div>
           <div class="twin-motion" id="twin-motion">
             <span id="twin-motion-text" role="status"></span>
-            <button type="button" class="ghost-btn" onclick="toggleTwinMotion()"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="twin-motion-icon" d="M5 3v10M11 3v10"/></svg><span id="twin-motion-label">움직임 멈추기</span></button>
+            <button type="button" class="ghost-btn" data-action="toggleTwinMotion"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="twin-motion-icon" d="M5 3v10M11 3v10"/></svg><span id="twin-motion-label">움직임 멈추기</span></button>
           </div>
           <div class="twin-stage">
             <div class="twin-canvas-holder">
@@ -267,7 +267,7 @@
                 <div class="twin-info-rec" id="twin-info-rec"></div>
                 <button type="button" class="ghost-btn" id="twin-info-more">자세히 보기</button>
               </div>
-              <button type="button" class="twin-info-close" aria-label="카드 닫기" onclick="hideTwinInfo()">×</button>
+              <button type="button" class="twin-info-close" aria-label="카드 닫기" data-action="hideTwinInfo">×</button>
             </div>
           </div>
           <p class="twin-caption" id="twin-caption"></p>
@@ -330,7 +330,7 @@
         <h3>계산기에 있는 종도 나왔어요</h3>
         <p>멸종위기 야생생물 II급인 한강납줄개, 돌상어, 꾸구리, 묵납자루가 확인됐습니다. 네 종 모두 이 사이트에서 점수를 계산할 수 있습니다.</p>
         <p>한강납줄개는 124개체가 평균 수심 0.71m, 평균 유속 0.02m/s인 곳에 있었습니다. 이 사이트가 다른 하천 조사를 근거로 쓰던 범위(수심 0.3~1.0m, 유속 0~0.2m/s) 안에 듭니다. 돌상어와 꾸구리는 논문에 수심과 유속 값이 실려 있지 않습니다.</p>
-        <button class="btn-primary" onclick="applySeomConditions()">섬강 평균 조건으로 계산하기</button>
+        <button class="btn-primary" data-action="applySeomConditions">섬강 평균 조건으로 계산하기</button>
         <p class="block-note">평균 수심 0.49m, 유속 0.15m/s를 넣습니다. 수온, 하상, 수초, 교란은 논문 값이 아니라 기본값입니다.</p>
       </div>
     </div>
@@ -455,8 +455,8 @@
     <h3>지점 이름</h3>
     <input type="text" id="site-name-input" placeholder="예: 지리산 북사면" maxlength="30">
     <div class="modal-actions">
-      <button class="modal-cancel" onclick="cancelSiteModal()">취소</button>
-      <button class="modal-confirm" onclick="confirmSiteModal()">저장</button>
+      <button class="modal-cancel" data-action="cancelSiteModal">취소</button>
+      <button class="modal-confirm" data-action="confirmSiteModal">저장</button>
     </div>
   </div>
 </div>

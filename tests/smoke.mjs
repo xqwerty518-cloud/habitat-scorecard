@@ -14,6 +14,8 @@ const OFFLINE = process.env.OFFLINE_LIBS;
 
 fs.mkdirSync(SHOTS, { recursive: true });
 
+// 실제 배포와 같은 보안 헤더(CSP)를 붙여서 시험한다
+const HEADERS = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers[0].headers.map(h => [h.key, h.value]));
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const errors = [];
 const fail = [];
@@ -23,6 +25,7 @@ const check = (cond, msg) => { if (!cond) fail.push(msg); };
 async function openPage(viewport = { width: 1300, height: 900 }) {
   const page = await browser.newPage({ viewport });
   page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (/Content Security Policy/i.test(m.text())) errors.push(m.text()); });
   await routeLocal(page);
   await page.goto('http://local/index.html');
   await page.waitForFunction(() => document.querySelectorAll('#cards > .card').length > 0);
@@ -34,7 +37,7 @@ async function routeLocal(page) {
     if (url.startsWith('http://local/')) {
     const rel = decodeURIComponent(url.slice('http://local/'.length).split('#')[0].split('?')[0]) || 'index.html';
     const file = path.join(ROOT, rel);
-      return fs.existsSync(file) ? route.fulfill({ path: file }) : route.fulfill({ status: 404 });
+      return fs.existsSync(file) ? route.fulfill({ path: file, ...(rel.endsWith('.html') && { headers: { ...HEADERS, 'Content-Type': 'text/html; charset=utf-8' } }) }) : route.fulfill({ status: 404 });
     }
     if (OFFLINE && url.includes('three.min.js')) return route.fulfill({ path: path.join(OFFLINE, 'three.min.js'), contentType: 'text/javascript' });
     if (OFFLINE && url.includes('jspdf')) return route.fulfill({ path: path.join(OFFLINE, 'jspdf.umd.min.js'), contentType: 'text/javascript' });
@@ -362,6 +365,30 @@ async function testPlaces() {
   await page.close();
 }
 
+// 보안: 인라인 코드가 없고, 모든 버튼 동작이 연결돼 있고, 끼워 넣은 스크립트가 실행되지 않으며, PDF가 만들어지는지
+async function testSecurity() {
+  const page = await browser.newPage();
+  const jsErrors = [];
+  page.on('pageerror', e => jsErrors.push(e.message));
+  await routeLocal(page);
+  await page.goto('http://local/index.html');
+  await page.waitForSelector('#cards > .card');
+  check(await page.evaluate(() => [...document.querySelectorAll('*')].every(e => [...e.attributes].every(a => !/^on/i.test(a.name))) && [...document.scripts].every(s => s.src)), '인라인 스크립트나 onclick이 남아 있음 (CSP가 막음)');
+  const dead = await page.evaluate(() => [...document.querySelectorAll('[data-action]')].map(e => e.dataset.action).filter(n => typeof ACTIONS[n] !== 'function'));
+  check(dead.length === 0, `연결되지 않은 버튼: ${dead}`);
+  await page.evaluate(() => { const s = document.createElement('script'); s.textContent = 'window.hacked = 1'; document.body.append(s); const d = document.createElement('div'); d.innerHTML = '<img src=x onerror="window.hacked = 1">'; document.body.append(d); });
+  await page.waitForTimeout(300);
+  check(await page.evaluate(() => window.hacked === undefined), 'CSP가 끼워 넣은 스크립트를 막지 못함');
+  const pdf = await page.evaluate(async () => { const b = buildReportPdfBlob(); return { size: b.size, head: await b.slice(0, 5).text() }; });
+  check(pdf.head === '%PDF-' && pdf.size > 5000, `PDF가 만들어지지 않음: ${JSON.stringify(pdf)}`);
+  await page.click('[data-action="saveSite"]');
+  check(await page.isVisible('[data-action="confirmSiteModal"]'), '지점 저장 창이 열리지 않음');
+  await page.click('[data-action="cancelSiteModal"]');
+  await page.goto('http://local/404.html');
+  check(jsErrors.length === 0, `보안 시험 중 오류: ${jsErrors}`);
+  await page.close();
+}
+
 async function testTaxonomy() {
   const page = await openPage();
   // 과·속·종 분류: 모든 종에 분류가 있고, 고르면 카드가 줄어들며, 해제하면 돌아와야 함
@@ -509,19 +536,19 @@ async function testDarkMobile() {
 const jobs = [
   () => testTwin('land'), () => testTwin('fresh'), () => testTwin('marine'),
   () => testModes('land'), () => testModes('fresh'), () => testModes('marine'),
-  testTaxonomy, testTwinCard, testPlaces, testLinkAndSeason, testSite, testDarkMobile,
+  testSecurity, testTaxonomy, testTwinCard, testPlaces, testLinkAndSeason, testSite, testDarkMobile,
 ];
 // 첫 화면 영상: 재생되고, 끝나면 다음 서식지로 넘어가고, 멈춤 버튼과 '동작 줄이기'가 동작하는지
 jobs.push(async () => {
   const page = await openPage();
   const pressed = () => page.evaluate(() => document.querySelector('.hero-tab[aria-pressed="true"]').dataset.heroGo);
   const on = 'document.querySelector(".hero-stage video.on")';
-  await page.waitForFunction(`${on}.currentTime > 0.1`, null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('.hero-stage video.on').currentTime > 0.1, null, { timeout: 15000 });
   for (const next of ['fresh', 'marine', 'land']) {
     await page.evaluate(`(v => { v.currentTime = v.duration - 0.1; })(${on})`);
     await page.waitForFunction(h => document.querySelector('.hero-stage video.on').dataset.hero === h, next, { timeout: 15000 });
     check(await pressed() === next, '첫 화면 서식지 버튼이 영상과 다름');
-    await page.waitForFunction(`${on}.currentTime > 0.1`, null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('.hero-stage video.on').currentTime > 0.1, null, { timeout: 15000 });
   }
   await page.click('#hero-play');
   check(await page.evaluate(`${on}.paused`), '첫 화면 영상이 멈추지 않음');
