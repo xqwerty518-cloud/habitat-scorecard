@@ -33,6 +33,8 @@
 - `img/` — 대표 이미지(디지털 트윈 화면을 찍은 것), 첫 화면 영상 `hero-*`(트윈 녹화, 영상마다 webm·mp4·첫 장면 webp. 생물 모양을 바꿔도 자동으로 바뀌지 않음), 파비콘, 공유용 `og.jpg`. `404.html`, `robots.txt`, `sitemap.xml`은 루트.
 - 외부 라이브러리: three.js r128, jsPDF 2.5.1 (cdnjs). 버전 올리지 말 것 (r128 API 기준으로 작성됨).
 
+스크립트는 모두 `defer`(순서는 유지됨). `theme-init.js`만 화면이 깜빡이지 않게 바로 실행한다. `defer`를 빼면 three.js·jsPDF가 첫 화면을 막는다.
+
 인라인 `<script>`·`onclick`은 CSP(`vercel.json`)가 막는다. 버튼은 `data-action` + `app.js`의 `ACTIONS`로 연결한다.
 
 새 파일을 추가하면 `index.html`의 스크립트 순서에 넣고, 초기화 시점에 실행되는 코드는 `app.js` 맨 아래에만 둔다.
