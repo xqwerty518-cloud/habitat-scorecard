@@ -441,7 +441,7 @@ function updateTwin(inputs){
   ensureCreatures(currentHabitat);
   if(twin.target && twin.target.habitat !== currentHabitat) twin.snap = true; // 서식지를 바꾸면 바로 전환
   const col = hex=>new THREE.Color(hex);
-  const T = { habitat:currentHabitat, num:{ elev:0, pond:0, waterY:0, waterOpacity:0.8, fog:0.006, flow:0, bed:0, plant:0 } };
+  const T = { habitat:currentHabitat, num:{ elev:0, pond:0, waterY:0, waterOpacity:0.8, fog:0.006, flow:0, bed:0, plant:0, cover:0, rays:0 } };
   if(currentHabitat === 'land'){
     const t = (inputs.temp+10)/45;
     T.sky = col(twinDusk(twinLerp3(0x86B4DE, 0x68AEE0, 0x7DB4D2, t), 0x1E2A52, 0.86));
@@ -450,18 +450,19 @@ function updateTwin(inputs){
     T.num.elev = (inputs.elev/10)*1.75;
     T.num.pond = inputs.water > 0 ? 0.5 + (inputs.water/10)*(TWIN_POND_MAX-0.5) : 0;
     T.num.waterY = -0.06;
+    T.num.cover = inputs.veg/10;
     let g = twinLerpHex(0xBFAF7C, 0x5E7F48, inputs.veg/10);
     T.ground = col(twinLerpHex(g, 0x8B8672, (inputs.elev/10)*0.5));
     T.water = col(0x3F8DB8);
     T.shallow = col(0x8FD3D0);
     const base = twinLerpHex(0x7FA05C, 0x35563A, inputs.veg/10);
-    twin.scenery.trees.forEach(o=>{ o.userData.color = col(twinLerpHex(base, o.userData.hueJitter > 0 ? 0xA8B86A : 0x24402A, Math.abs(o.userData.hueJitter)*0.7)); o.userData.size = 0.8 + (inputs.veg/10)*0.45; });
+    twin.scenery.trees.forEach(o=>{ o.userData.color = col(twinLerpHex(base, o.userData.hueJitter > 0 ? 0xA8B86A : 0x24402A, Math.abs(o.userData.hueJitter)*0.7)); o.userData.size = (0.8 + (inputs.veg/10)*0.45)*o.userData.build; });
   } else if(currentHabitat === 'fresh'){
     T.sky = col(twinDusk(twinLerp3(0x7FB4DC, 0x74B8DC, 0x86BCCB, inputs.fwtemp/30), 0x1E2C52, 0.86));
     T.fogColor = col(twinDusk(twinLerp3(0xDCECF0, 0xE9F0E0, 0xF6E3B8, inputs.fwtemp/30), 0x625F80, 0.8));
     T.num.waterY = 0.85 + (inputs.fdepth/200)*1.35;
     T.num.waterOpacity = 0.3 + (inputs.fdepth/200)*0.2;
-    T.num.flow = inputs.flow/150; T.num.bed = inputs.bed/10; T.num.plant = inputs.plant/10;
+    T.num.flow = inputs.flow/150; T.num.bed = inputs.bed/10; T.num.plant = inputs.plant/10; T.num.cover = 1;
     T.ground = col(inputs.bed < 2 ? twinLerpHex(0x6E5C44, 0xCDB98A, inputs.bed/2) : twinLerpHex(0xCDB98A, 0x8F8B7C, (inputs.bed-2)/8));
     T.water = col(twinLerpHex(0x3B8DB4, 0x5FA08C, inputs.plant/10));
     T.shallow = col(twinLerpHex(0x9ADAD8, 0xA8D8B4, inputs.plant/10));
@@ -472,6 +473,7 @@ function updateTwin(inputs){
     T.num.fog = 0.026 + (inputs.turb/10)*0.036; // 맑아도 먼 곳은 푸르게 흐려진다
     T.num.waterY = 2.3 + (inputs.depth/10)*1.3;
     T.num.waterOpacity = 0.24 + (inputs.turb/10)*0.3;
+    T.num.rays = Math.pow(1 - inputs.turb/10, 1.5)*(twinIsDark() ? 0.16 : 0.42);
     T.ground = col(twinLerpHex(0xFFE0A6, 0xC4A878, inputs.turb/10));
     T.water = col(twinLerpHex(0x2C86C8, 0x6F8A7C, inputs.turb/10));
     T.shallow = col(twinLerpHex(0x9ADCEB, 0xC6B68E, inputs.turb/10));
@@ -618,6 +620,7 @@ function animateTwinFrame(now){
   updateTwinCamera(dt, snapCamera);
   fadeTwinBlockers(dt, snapCamera || still);
   animateTwinAtmos(dt, still);
+  animateTwinDecor(terrainMoved);
   if(!still) animateTwinRipples(dt);
 
   // 그림자는 두 프레임에 한 번만 다시 그린다
@@ -640,6 +643,7 @@ function setTwinQuality(level){
   const q = TWIN_QUALITY[level], sun = twin.sun;
   twin.level = level;
   setTwinAtmosQuality(level);
+  setTwinDecorQuality(level);
   twin.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.ratio));
   sun.castShadow = q.shadow > 0;
   if(q.shadow && sun.shadow.mapSize.x !== q.shadow){

@@ -335,9 +335,9 @@ async function testTwin(habitat) {
   check(changed(s1, on).length === on.length, `트윈(${habitat}) '움직임 켜기'를 눌러도 움직이지 않음`);
   await page.click('#twin-motion button');
   await step(page, 6);
-  const off = await pose(page), wave = () => page.evaluate(() => [twin.waterMesh.material.uniforms.uTime.value, twin.waterMesh.material.uniforms.uDrift.value, twin.clouds.rotation.y].join()), still = await wave();
+  const off = await pose(page), wave = () => page.evaluate(() => [twin.waterMesh.material.uniforms.uTime.value, twin.waterMesh.material.uniforms.uDrift.value, twin.clouds.rotation.y, twinDecorTime.value].join()), still = await wave();
   await step(page, 1);
-  check(still === await wave(), `트윈(${habitat}) '움직임 멈추기'를 눌러도 물결이나 구름이 움직임`);
+  check(still === await wave(), `트윈(${habitat}) '움직임 멈추기'를 눌러도 물결·구름·풀이 움직임`);
   check(changed(off, await pose(page)).length === 0, `트윈(${habitat}) '움직임 멈추기'를 눌러도 움직임`);
   await page.close();
 }

@@ -5,8 +5,8 @@ const TWIN_POND_MAX = 3.8;     // 육상 연못의 최대 반지름
 const TWIN_CRAG = { x:6.23, z:-4.53, r:3.3, h:1.5 }; // 육상 바위 비탈의 꼭대기, 반지름, 높이
 
 // 슬라이더 값에서 나온 목표 환경(target)으로 현재 환경(env)이 매 프레임 조금씩 다가간다
-const twinEnv = { habitat:'land', elev:0, pond:0, waterY:0, waterOpacity:0.8, fog:0.01, flow:0, bed:0, plant:0 };
-const TWIN_ENV_NUM = ['elev','pond','waterY','waterOpacity','fog','flow','bed','plant'];
+const twinEnv = { habitat:'land', elev:0, pond:0, waterY:0, waterOpacity:0.8, fog:0.01, flow:0, bed:0, plant:0, cover:0, rays:0 };
+const TWIN_ENV_NUM = ['elev','pond','waterY','waterOpacity','fog','flow','bed','plant','cover','rays']; // cover: 풀이 난 정도, rays: 빛줄기 세기
 
 function twinSmooth(a, b, x){ const t = Math.max(0, Math.min(1, (x-a)/(b-a))); return t*t*(3-2*t); }
 
@@ -362,16 +362,18 @@ function buildTwinScenery(scene){
   const fieldPos = twinScatter(10, 7040, p=>!inForest(p) && treeOk(p), 1.3);
   const treePos = [perchPos, ...Array.from({ length:TWIN_TREE_POOL }, (_,k)=>[forestPos[k], k%2 ? fieldPos[k >> 1] : null]).flat().filter(Boolean)];
   const trees = pool('land', 'veg', treePos.map((p,k)=>{
-    const big = k === 0, g = at(big ? buildPerchTree() : new THREE.Group(), p, big ? -perchDir : k), round = k%3 === 0;
-    if(!big) g.add(sceneMesh(new THREE.CylinderGeometry(0.05,0.08,0.45,6), 0x6B5A3E, 0,0.2,0));
-    const canopy = round
-      ? (big ? [[0,1.75,0,0.46],[0.34,1.72,0.12,0.3],[-0.32,1.66,-0.1,0.34],[0.05,2.08,-0.04,0.33],[-0.1,1.7,0.32,0.3]] : [[0,0.72,0,0.31],[0.2,0.66,0.08,0.21],[-0.18,0.68,-0.1,0.22],[0.05,0.95,-0.04,0.23],[-0.04,0.7,0.2,0.2]]).map(([x,y,z,r],i)=>sceneMesh(leafBlob(r, k*9+i), 0x3E5A3E, x,y,z, { flatShading:false, vertexColors:true }))
-      : [0,1,2,3,4].map(i=>sceneMesh(needleTier(0.42 - i*0.07, 0.42 - i*0.025, k*9+i), 0x3E5A3E, 0,0.45 + i*0.2,0, { flatShading:false, vertexColors:true, side:THREE.DoubleSide }));
-    canopy.forEach(m=>{ m.material.color.set(0xffffff); g.add(m); });
+    const big = k === 0, g = at(big ? buildPerchTree() : new THREE.Group(), p, big ? -perchDir : k), kind = [0,1,2,3,4,1,0,2,4,3,1][k%11], round = kind !== 1 && kind !== 4;
+    const parts = big ? null : buildTreeParts(kind, k);
+    if(!big) g.add(...parts.trunk);
+    const canopy = big
+      ? [[0,1.75,0,0.46],[0.34,1.72,0.12,0.3],[-0.32,1.66,-0.1,0.34],[0.05,2.08,-0.04,0.33],[-0.1,1.7,0.32,0.3]].map(([x,y,z,r],i)=>sceneMesh(leafBlob(r, i), 0xffffff, x,y,z, { flatShading:false, vertexColors:true }))
+      : parts.leaves;
+    g.add(...canopy);
     // 잎은 나무마다 색이 달라져야 해서 재질을 따로 쓴다
     const leaves = mergeMeshes(canopy, g, twinSharedMat({ color:0x3E5A3E, side:round ? THREE.FrontSide : THREE.DoubleSide }));
     leaves.receiveShadow = true; leaves.userData.keep = true;
     g.userData.canopy = [leaves]; g.userData.hueJitter = twinSeeded(k*7+3) - 0.5; g.userData.sway = k;
+    g.userData.build = big ? 1 : 0.72 + twinSeeded(k*13 + 5)*0.5; // 나무마다 다른 크기
     return g;
   }), v=>Math.round(v/10*treePos.length), onGround);
   // 갈대는 물가 종 바로 앞을 비켜서 난다
@@ -393,7 +395,7 @@ function buildTwinScenery(scene){
   const trash = pool('marine', 'mdist', trashPos.map((p,k)=>{ const o = at(buildTrash(k%4), p, k); o.userData.home = p; return o; }), v=>Math.round(Math.max(0, v-1)/9*trashPos.length), null);
   const school = pool('marine', 'mfood', Array.from({length:24}, (_,k)=>buildSmallFish([0xC9D3D6,0x9FB6C4,0xD8C08A][k%3], 1.15)), v=>Math.round(v/10*24), null);
   const weedPos = twinScatter(16, 1300, p=>Math.hypot(p.x,p.z) > 2.9 && twinFar(p, mslots, 2.3) && twinFar(p, [sealRockPos], 1.4), 1.1);
-  const kelp = pool('marine', 'always', weedPos.map((p,k)=>{ const g = at(buildReed(0.7, 0x4F6B3E), p); g.userData.sway = k; return g; }), v=>v, onGround);
+  pool('marine', 'always', weedPos.map((p,k)=>{ const g = at(buildSeaweed(k), p, k*1.3); return g; }), v=>v, onGround);
 
   // 담수: 강둑에 집과 나무, 강바닥에 바위와 수초
   const fslots = twinSlots('fresh');
@@ -404,7 +406,10 @@ function buildTwinScenery(scene){
   const bankTrees = twinScatter(14, 2500, p=>Math.abs(p.z) > 8 && twinFar(p, bankHouses, 1.5), 1.1);
   pool('fresh', 'always', bankTrees.map((p,k)=>{
     const g = at(new THREE.Group(), p, k);
-    g.add(sceneMesh(new THREE.CylinderGeometry(0.05,0.08,0.4,6), 0x6B5A3E, 0,0.2,0), ...[[0,0.68,0,0.3],[0.17,0.62,0.09,0.2],[-0.16,0.64,-0.08,0.21],[0.02,0.88,0,0.2]].map(([x,y,z,r],i)=>sceneMesh(leafBlob(r, k*7+i), [0x6F8F55,0x5B7F48][k%2], x,y,z, { flatShading:false, vertexColors:true })));
+    const parts = buildTreeParts([0,3,2,0,1,3][k%6], k + 50), leaf = [0x6F8F55,0x5B7F48,0x86A05A][k%3];
+    parts.leaves.forEach(m=>m.material.color.set(leaf));
+    g.add(...parts.trunk, ...parts.leaves);
+    g.userData.size = 0.8 + twinSeeded(k*13 + 9)*0.45;
     return g;
   }), v=>v, onGround);
   // 수초 곁에 사는 종 옆의 수초가 먼저 나타난다
@@ -421,7 +426,8 @@ function buildTwinScenery(scene){
     return m;
   });
 
-  return { env, pools, crag, perchTree:trees[0], perchDir, sealRock, houses:[...houses, ...fhouses], trees, reeds, pondFish, boats, trash, ftrash, school, swaying:[...reeds, ...kelp, ...weeds], rocks, streaks };
+  const decor = buildTwinDecor(env, { land:slots, houses:housePos, fresh:fslots, fhouses:bankHouses, marine:mslots, rock:sealRockPos });
+  return { env, pools, decor, crag, perchTree:trees[0], perchDir, sealRock, houses:[...houses, ...fhouses], trees, reeds, pondFish, boats, trash, ftrash, school, swaying:[...reeds, ...weeds], rocks, streaks };
 }
 
 // 슬라이더 값 → 묶음별 목표 개수

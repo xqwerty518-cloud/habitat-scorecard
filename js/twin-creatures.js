@@ -94,7 +94,7 @@ const TWIN_FISH = {
   brevicorpus:  { len:0.62,h:0.17,w:0.145,back:0x4E3C1A,color:0x9A7A36,mark:0x3E2F14,bands:3,wide:true,barbel:0.16,bottom:true,form:'big',tail:'fork',adipose:true },
   obesus:       { len:0.62,h:0.13,w:0.125,back:0x8E6420,color:0xC4943C,fin:0xE8C878,barbel:0.15,bottom:true,form:'big',adipose:true },
   lenok:        { len:1.02,h:0.21,w:0.15,back:0x4E4E36,color:0xA8A07A,mark:0x7A2E22,rows:4,spots:13,fin:0xA05E48,adipose:true },
-  kawamebari:   { len:0.62,h:0.23,w:0.125,back:0x4A3622,color:0x8E6A44,mark:0x3E2418,bands:7,eye:0.03,fin:0xA8643E,form:'deep',tail:'round',spiny:true },
+  kawamebari:   { gill:0x1F5E70,len:0.62,h:0.23,w:0.125,back:0x4A3622,color:0x8E6A44,mark:0x3E2418,bands:7,eye:0.03,fin:0xA8643E,form:'deep',tail:'round',spiny:true },
   cottus:       { len:0.56,h:0.13,w:0.15,back:0x45432A,color:0x8A845A,mark:0x2E2B1A,bands:4,wide:true,eye:0.024,bottom:true,form:'big',tail:'round',spiny:true },
   phoxinus:     { len:0.46,h:0.105,w:0.09,back:0x4A4A2A,color:0x9A9460,mark:0x35331E,bands:11,line:true,belly:0xEFE9CE },
   signifer:     { len:0.50,h:0.215,w:0.09,back:0x3A3E34,color:0x6E7460,mark:0x1E3A40,line:true,belly:0xB0A878,fin:0xD8B23C,finMark:0x2A2A22,form:'deep' },
@@ -151,15 +151,15 @@ function buildCreature(id){
 
   // 네발짐승. torso/head/tail은 loft 조절점, legs: {f:앞다리x, b:뒷다리x, z, hip, r, color, hoof, foot}
   function quad(s){
-    loft(s.torso, s.paint, { rings:s.fine ? 64 : 34, sides:s.fine ? 32 : 20, grain:s.grain || 0.1 });
-    const head = [loft(s.head, s.headPaint || s.paint, { rings:26, sides:18, grain:s.grain || 0.1 })];
+    loft(s.torso, s.paint, { rings:s.fine ? 64 : 34, sides:s.fine ? 40 : 20, grain:s.grain || 0.1 });
+    const head = [loft(s.head, s.headPaint || s.paint, { rings:s.sharp ? 60 : 26, sides:s.sharp ? 40 : 18, grain:s.grain || 0.1 })];
     const n = s.nose, e = s.eye, r = s.ear;
     head.push(dot(n[0],n[1],0,n[2],s.noseColor || 0x1A1614,0.8,0.75,1.15), ...eyes(e[0],e[1],e[2],e[3],s.iris));
     both(sd=>{
       const [x,y,z,h,wd,lean] = r, c = s.earColor;
       const cup = s.roundEar ? 1 : 0;
       head.push(loft([[x,y-h*0.15,wd*0.32,wd*0.5,sd*z],[x+lean*0.3,y+h*0.4,wd*0.28,wd*(0.56+cup*0.1),sd*(z+h*0.14)],[x+lean*0.8,y+h*0.85,wd*0.16,wd*(0.3+cup*0.22),sd*(z+h*0.24)],[x+lean,y+h,0.003,wd*(0.04+cup*0.2),sd*(z+h*0.26)]],
-        q=>q.up < -0.2 && q.u > 0.2 && q.u < 0.9 ? (s.earIn || 0xB89A84) : c, { rings:10, sides:10 }));
+        q=>q.up < -0.2 && q.u > 0.2 && q.u < 0.9 ? (s.earIn || 0xB89A84) : s.earSpot && q.up > 0.55 && q.u > 0.36 && q.u < 0.62 ? s.earSpot : c, { rings:s.earSpot ? 16 : 10, sides:10 }));
     });
     if(s.extra) head.push(...s.extra());
     joint('head', s.pivot[0],s.pivot[1],0, head);
@@ -241,6 +241,7 @@ function buildCreature(id){
       }
       if(f.stripe && Math.abs(q.up - 0.08) < 0.24) c = mixHex(c, f.mark, 0.85);
       if(f.line && x < 0 && Math.abs(q.up) < 0.16) c = mixHex(c, f.mark, 0.8);
+      if(f.gill){ const d = Math.hypot((x - 0.292)/0.026, (q.up - 0.3)/0.22); if(d < 1) return d < 0.62 ? f.gill : 0xE8D9A8; } // 아가미덮개의 눈 모양 점
       if(!eel && Math.abs(x - 0.27) < 0.012 && Math.abs(q.up) < 0.75) c = mixHex(c, f.back, 0.75); // 아가미덮개
       if(x > 0.455 && Math.abs(q.up + 0.35) < 0.12) c = mixHex(c, 0x2A1E18, 0.6);               // 입
       return c;
@@ -310,7 +311,8 @@ function buildCreature(id){
     }
     case 'muskdeer': {
       const spot = q=>q.up > 0.15 && q.up < 0.85 && patch(q.x,q.y,3,0.045,0.04) > 0.8;
-      quad({ paint:q=>spot(q) ? 0x8E7354 : q.up < -0.6 ? 0x8E7A64 : 0x54402F, headPaint:q=>q.up < -0.55 && q.u < 0.7 ? 0xD8C8AC : 0x5E4836, grain:0.14,
+      // 턱에서 앞가슴으로 내려오는 흰 줄 두 개
+      quad({ sharp:true, paint:q=>spot(q) ? 0x8E7354 : q.up < -0.6 ? 0x8E7A64 : 0x54402F, headPaint:q=>q.up < 0 && q.u < 0.66 && Math.abs(Math.abs(q.side) - 0.52) < 0.2 ? 0xF2E8D2 : q.up < -0.55 && q.u < 0.8 && q.u > 0.6 ? 0xE4D6BC : 0x5E4836, grain:0.14,
         torso:[[-0.24,0.39,0.03,0.03],[-0.19,0.395,0.092,0.07],[-0.08,0.385,0.095,0.078],[0.05,0.355,0.086,0.072],[0.14,0.35,0.074,0.058],[0.2,0.37,0.04,0.034]],
         head:[[0.11,0.36,0.062,0.046],[0.18,0.43,0.044,0.034],[0.225,0.495,0.037,0.033],[0.27,0.507,0.035,0.031],[0.315,0.487,0.025,0.022],[0.345,0.474,0.009,0.011]],
         pivot:[0.13,0.38], nose:[0.345,0.48,0.011], eye:[0.277,0.518,0.028,0.009], ear:[0.215,0.53,0.026,0.095,0.036,-0.02], earColor:0x5E4836,
@@ -320,7 +322,9 @@ function buildCreature(id){
     }
     case 'bear': {
       const c = 0x24201E;
-      quad({ paint:c, headPaint:q=>q.u > 0.8 ? 0x8C6E50 : (q.up < -0.45 && q.u > 0.12 && q.u < 0.3) ? 0xEFE8D6 : c, grain:0.22, noseColor:0x100E0C,
+      // 앞가슴의 흰 반달무늬: 앞에서 보면 양 끝이 어깨 쪽으로 올라간다
+      const moon = q=>{ const z = Math.abs(q.z); return q.x > 0.17 && z < 0.14 && Math.abs(q.y - 0.25 - z*1.05) < 0.036*(1 - z*3.6); };
+      quad({ fine:true, sharp:true, paint:q=>moon(q) ? 0xF6F0DE : c, headPaint:q=>q.u > 0.8 ? 0x8C6E50 : moon(q) ? 0xF6F0DE : c, grain:0.22, noseColor:0x100E0C,
         torso:[[-0.27,0.3,0.05,0.05],[-0.21,0.31,0.14,0.13],[-0.08,0.32,0.16,0.155],[0.06,0.33,0.16,0.15],[0.17,0.34,0.14,0.125],[0.25,0.35,0.08,0.075]],
         head:[[0.12,0.34,0.125,0.115],[0.22,0.37,0.1,0.095],[0.3,0.395,0.085,0.088],[0.36,0.39,0.062,0.062],[0.41,0.372,0.04,0.037],[0.445,0.366,0.016,0.018]],
         pivot:[0.18,0.35], nose:[0.443,0.38,0.016], eye:[0.373,0.415,0.044,0.009], ear:[0.29,0.45,0.062,0.052,0.056,-0.004], roundEar:true, earColor:c, earIn:0x3A332E,
@@ -328,11 +332,11 @@ function buildCreature(id){
         legs:{ f:0.16, b:-0.17, z:0.092, hip:0.24, r:0.047, color:c, foot:0.085 } });
       break;
     }
-    case 'cat': {
+    case 'cat': { // 이마의 흰 세로줄과 귀 뒤 흰 점
       const base = 0xB99058, sp = q=>q.up > -0.45 && patch(q.x,q.y+q.z*0.5,1,0.032,0.026) > 0.6;
       const fine = true;
-      quad({ fine, paint:q=>q.up < -0.6 ? 0xEDE2CC : sp(q) ? 0x4E3820 : base, grain:0.1,
-        headPaint:q=>q.up < -0.3 && q.u > 0.3 ? 0xF0E7D6 : (q.up > 0.55 && q.u > 0.3 && q.u < 0.72 && Math.abs(Math.abs(q.side)-0.4) < 0.13) ? 0x4E3820 : q.u < 0.35 && sp(q) ? 0x4E3820 : base,
+      quad({ fine, sharp:true, earSpot:0xF4EEDF, paint:q=>q.up < -0.6 ? 0xEDE2CC : sp(q) ? 0x4E3820 : base, grain:0.1,
+        headPaint:q=>q.up < -0.3 && q.u > 0.3 ? 0xF0E7D6 : (q.up > 0.5 && q.u > 0.3 && q.u < 0.76) ? [0x4E3820,0xF6F0E2,0x4E3820,base,base][Math.min(4, Math.floor((Math.abs(q.side) + 0.03)/0.19))] : q.u < 0.35 && sp(q) ? 0x4E3820 : base,
         torso:[[-0.22,0.255,0.03,0.03],[-0.17,0.255,0.075,0.062],[-0.06,0.25,0.078,0.066],[0.07,0.25,0.075,0.064],[0.15,0.258,0.064,0.054],[0.21,0.275,0.035,0.034]],
         head:[[0.11,0.265,0.054,0.046],[0.18,0.3,0.046,0.042],[0.235,0.332,0.05,0.054],[0.275,0.328,0.042,0.045],[0.303,0.315,0.027,0.029],[0.318,0.31,0.01,0.012]],
         pivot:[0.14,0.275], nose:[0.317,0.322,0.0085], noseColor:0x8A5048, iris:0xB8A03A, eye:[0.283,0.343,0.026,0.0105], ear:[0.228,0.365,0.034,0.048,0.036,-0.003], earColor:0x4A3826, earIn:0xD8BFA6,
@@ -356,7 +360,7 @@ function buildCreature(id){
         torso:[[-0.23,0.285,0.03,0.03],[-0.18,0.285,0.074,0.06],[-0.06,0.28,0.076,0.066],[0.07,0.28,0.078,0.066],[0.15,0.29,0.068,0.056],[0.21,0.31,0.036,0.034]],
         head:[[0.1,0.295,0.064,0.054],[0.175,0.34,0.052,0.046],[0.23,0.375,0.047,0.052],[0.275,0.368,0.036,0.038],[0.325,0.346,0.02,0.02],[0.362,0.336,0.008,0.009]],
         pivot:[0.13,0.305], nose:[0.363,0.342,0.0105], iris:0xB87A2A, eye:[0.283,0.385,0.029,0.0085], ear:[0.215,0.408,0.035,0.078,0.05,0.004], earColor:0x2E211A, earIn:0xE8D4BE,
-        tail:[[-0.21,0.29,0.024,0.024],[-0.3,0.25,0.045,0.045],[-0.41,0.195,0.056,0.056],[-0.51,0.165,0.04,0.04],[-0.57,0.155,0.004,0.004]], tailPaint:q=>q.u > 0.78 ? 0xF6F0E4 : mixHex(c, 0x7E4424, q.u*0.5),
+        tail:[[-0.21,0.29,0.024,0.024],[-0.3,0.25,0.045,0.045],[-0.41,0.195,0.056,0.056],[-0.51,0.165,0.04,0.04],[-0.57,0.155,0.004,0.004]], tailPaint:q=>q.u > 0.64 ? 0xF6F0E4 : mixHex(c, 0x7E4424, q.u*0.5),
         legs:{ f:0.13, b:-0.15, z:0.042, hip:0.225, r:0.019, color:q=>q.u > 0.38 ? 0x2A211C : c, foot:0.042 } });
       break;
     }
@@ -606,10 +610,15 @@ function buildCreature(id){
     }
     case 'seal': {
       rough = 0.4;
-      const sp = q=>twinNoise(Math.floor(q.x*46 + Math.floor(q.up*4)*0.5), Math.floor(q.up*4), Math.sign(q.side)) > 0.62;
-      const paint = q=>q.up < -0.55 ? 0xC9C6BC : sp(q) ? 0x4A4A48 : 0x9A9A94;
-      loft([[0.24,0.02,0.05,0.05],[0.17,0.006,0.082,0.086],[0.05,0,0.108,0.115],[-0.08,-0.002,0.09,0.095],[-0.2,-0.004,0.05,0.052],[-0.27,-0.004,0.022,0.03]], paint, { rings:60, sides:28, grain:0.06 });
-      const head = [loft([[0.18,0.012,0.066,0.066],[0.25,0.03,0.055,0.056],[0.305,0.04,0.056,0.058],[0.345,0.03,0.04,0.044],[0.372,0.02,0.018,0.024]], paint, { rings:26, sides:20, grain:0.06 }), ...eyes(0.342,0.052,0.036,0.0135), dot(0.374,0.034,0,0.011,0x1A1816,0.7,0.8,1.2)];
+      // 크기가 제각각인 둥근 점
+      const sp = q=>{
+        const a = Math.atan2(q.up, q.side)/Math.PI*7, row = Math.floor(a), s = q.x/0.058 + (row&1)*0.5, i = Math.floor(s);
+        const r = twinNoise(i, row, 3), dx = s - i - 0.5 + (twinNoise(i, row, 5) - 0.5)*0.3, dy = a - row - 0.5;
+        return r > 0.25 && Math.hypot(dx, dy) < 0.2 + r*0.22;
+      };
+      const paint = q=>q.up < -0.55 ? 0xC9C6BC : sp(q) ? 0x3E3E3E : 0xAAA9A2;
+      loft([[0.24,0.02,0.05,0.05],[0.17,0.006,0.082,0.086],[0.05,0,0.108,0.115],[-0.08,-0.002,0.09,0.095],[-0.2,-0.004,0.05,0.052],[-0.27,-0.004,0.022,0.03]], paint, { rings:84, sides:56, grain:0.06 });
+      const head = [loft([[0.18,0.012,0.066,0.066],[0.25,0.03,0.055,0.056],[0.305,0.04,0.056,0.058],[0.345,0.03,0.04,0.044],[0.372,0.02,0.018,0.024]], paint, { rings:34, sides:40, grain:0.06 }), ...eyes(0.342,0.052,0.036,0.0135), dot(0.374,0.034,0,0.011,0x1A1816,0.7,0.8,1.2)];
       both(sd=>{ head.push(loft([[0.35,0.014,0.017,0.017,sd*0.015],[0.374,0.014,0.01,0.012,sd*0.013]], 0xBDBAB0, { rings:4, sides:10 })); [0,1,2].forEach(k=>head.push(loft([[0.367,0.015-k*0.006,0.0015,0.0015,sd*0.02],[0.375,0.01-k*0.013,0.0007,0.0007,sd*0.085]], 0xEDE8DA, { rings:2, sides:4 }))); });
       joint('head', 0.2,0.014,0, head);
       both(sd=>loft([[0.12,-0.05,0.04,0.014,sd*0.085],[0.07,-0.075,0.034,0.01,sd*0.14],[0.01,-0.09,0.01,0.004,sd*0.165]], 0x8A8A84, { rings:12, sides:12 }));
