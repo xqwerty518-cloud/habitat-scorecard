@@ -190,7 +190,7 @@ const LAND_SPECIES = [
 // 출처가 수치 없이 "느리다/완만하다"고만 쓴 경우 0~20cm/s, "빠르다"는 40~120cm/s로 옮겼다
 // (같은 표현을 쓰면서 실측값도 준 버들가지 6~10, 꼬치동자개 0~12, 꾸구리 40~120 기준).
 // 교란(fdist)은 멸종위기종 공통 위협(하천공사·수질오염)을 같은 값으로 넣은 가정이다.
-// basis가 '경향'인 종은 논문이 위협요인으로 적은 것이고, 교란 정도와 개체 수를 직접 잰 값은 아니다.
+// basis가 '경향'인 종은 논문이 위협요인으로 적었거나 오염·서식지 파괴에 민감한 종으로 분류한 것이고, 교란 정도와 개체 수를 직접 잰 값은 아니다.
 const FRESH_SPECIES = [
   { id:'macrocephala', name:'꾸구리', latin:'Gobiobotia macrocephala', code:'PI-01', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
     src:{ text:'섬강 조사: 수심 10~40cm, 유속 40~120cm/s, 하상 입자 8~20cm', url:'https://koreascience.kr/article/JAKO201113742749744.page?lang=ko', level:'수치',
@@ -219,8 +219,9 @@ const FRESH_SPECIES = [
   { id:'tenuicorpa', name:'가는돌고기', latin:'Pseudopungtungia tenuicorpa', code:'PI-05', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
     src:{ text:'홍천 중방대천 조사: 1~2년생 수심 30~100cm, 3년생 이상 100~200cm, 유속 0~0.5m/s', url:'https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=DIKO0012486580&dbt=DIKO', level:'수치',
       also:{ text:'맑은 물의 암반과 큰 돌이 깔린 소나 약한 여울', url:'https://encykorea.aks.ac.kr/Article/E0000070', level:'약함',
-      also:{ text:'국립환경과학원 HSI 자료집 174쪽(문헌 10건): 수심 0.3~0.5m, 유속 0.2~0.5m/s, 굵은자갈~호박돌', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } } }, factors:{
-    fdepth:{type:'range',lo:30,hi:200,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:0,hi:50,softness:40,weight:2,basis:'수치'}, bed:{type:'range',lo:6,hi:9,softness:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+      also:{ text:'국립환경과학원 HSI 자료집 174쪽(문헌 10건): 수심 0.3~0.5m, 유속 0.2~0.5m/s, 굵은자갈~호박돌', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치',
+      also:{ text:'평창강 조사: 서식지 파괴와 오염에 쉽게 줄어드는 민감종으로 분류', url:'https://koreascience.kr/article/JAKO200118317177573.page', level:'방향' } } } }, factors:{
+    fdepth:{type:'range',lo:30,hi:200,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:0,hi:50,softness:40,weight:2,basis:'수치'}, bed:{type:'range',lo:6,hi:9,softness:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }, { key:'fwtemp', full:28, zero:31, basis:'full' }] },
   { id:'koreensis', name:'모래주사', latin:'Microphysogobio koreensis', code:'PI-06', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
     src:{ text:'섬진강 조사: 수심 0.3~1.0m, 유속 0.5±0.2m/s, 돌과 자갈', url:'https://koreascience.kr/article/JAKO201333959964274.page?lang=ko', level:'수치' }, factors:{
@@ -229,8 +230,9 @@ const FRESH_SPECIES = [
   { id:'mylodon', name:'어름치', latin:'Hemibarbus mylodon', code:'PI-07', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
     src:{ text:'맑고 자갈이 많은 곳, 산란 수심 30~70cm', url:'https://encykorea.aks.ac.kr/Article/E0036202', level:'약함',
       also:{ text:'금강 상류와 무주남대천 조사(2021~2024): 재도입 개체군이 정착해 개체 수 증가', url:'https://koreascience.or.kr/article/JAKO202427157670967.page', level:'수치',
-      also:{ text:'국립환경과학원 HSI 자료집 180쪽(운곡천 한 곳, 문헌 9건): 수심 0.4~0.5m, 유속 0.3~0.5m/s, 굵은자갈~호박돌', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } } }, factors:{
-    fdepth:{type:'range',lo:30,hi:70,softness:60,softLo:30,weight:1.6,basis:'경향'}, flow:{type:'range',lo:30,hi:50,softness:40,weight:2,basis:'수치'}, bed:{type:'range',lo:6,hi:8,softness:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+      also:{ text:'국립환경과학원 HSI 자료집 180쪽(운곡천 한 곳, 문헌 9건): 수심 0.4~0.5m, 유속 0.3~0.5m/s, 굵은자갈~호박돌', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치',
+      also:{ text:'평창강 조사: 서식지 파괴와 오염에 쉽게 줄어드는 민감종으로 분류', url:'https://koreascience.kr/article/JAKO200118317177573.page', level:'방향' } } } }, factors:{
+    fdepth:{type:'range',lo:30,hi:70,softness:60,softLo:30,weight:1.6,basis:'경향'}, flow:{type:'range',lo:30,hi:50,softness:40,weight:2,basis:'수치'}, bed:{type:'range',lo:6,hi:8,softness:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }, { key:'fwtemp', full:28, zero:31, basis:'full' }] },
   { id:'somjinensis', name:'임실납자루', latin:'Acheilognathus somjinensis', code:'PI-08', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
     src:{ text:'수심 1m 이하의 얕은 곳, 진흙 바닥, 수초가 많은 정수역', url:'https://encykorea.aks.ac.kr/Article/E0047531', level:'약함' }, factors:{
@@ -307,8 +309,9 @@ const FRESH_SPECIES = [
   { id:'signifer', name:'묵납자루', latin:'Acheilognathus signifer', code:'PI-22', status:'멸종위기 야생생물 II급', habitat:'fresh', confCap:{ level:'낮음', why:'조사한 하천마다 하상과 수심이 달라요' }, cls:'어류',
     src:{ text:'양평 흑천 조사: 수심 0.4~1.2m, 큰돌과 돌이 많은 곳에 집단 서식', url:'https://doi.org/10.35399/ISK.31.2.1', level:'수치',
       also:{ text:'홍천 내촌천 조사: 산란하려면 작은말조개가 있어야 함. 이 점수에는 반영되지 않음', url:'https://koreascience.kr/article/JAKO200518317185057.page?lang=ko', level:'방향',
-      also:{ text:'국립환경과학원 HSI 자료집 159쪽(달천 문헌 5건): 수심 0.2~0.5m, 유속 0.1~0.4m/s, 모래~굵은자갈. 흑천 조사와 하상이 달라 두 범위를 합침', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } } }, factors:{
-    fdepth:{type:'range',lo:20,hi:120,softness:60,softLo:20,weight:1.6,basis:'수치'}, flow:{type:'range',lo:10,hi:40,softness:40,weight:2,basis:'수치'}, bed:{type:'range',lo:2,hi:8,softness:6,weight:1.4,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+      also:{ text:'국립환경과학원 HSI 자료집 159쪽(달천 문헌 5건): 수심 0.2~0.5m, 유속 0.1~0.4m/s, 모래~굵은자갈. 흑천 조사와 하상이 달라 두 범위를 합침', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치',
+      also:{ text:'평창강 조사: 서식지 파괴와 오염에 쉽게 줄어드는 민감종으로 분류', url:'https://koreascience.kr/article/JAKO200118317177573.page', level:'방향' } } } }, factors:{
+    fdepth:{type:'range',lo:20,hi:120,softness:60,softLo:20,weight:1.6,basis:'수치'}, flow:{type:'range',lo:10,hi:40,softness:40,weight:2,basis:'수치'}, bed:{type:'range',lo:2,hi:8,softness:6,weight:1.4,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:10, zero:0, basis:'제안' }, { key:'fwtemp', full:28, zero:31, basis:'full' }] },
   // 학명은 국립생태원 표기를 따른다(논문은 Lamprotula coreana)
   { id:'lamprotula', name:'두드럭조개', latin:'Aculamprotula coreana', code:'BI-01', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'무척추동물',

@@ -3,7 +3,7 @@
 멸종위기 야생생물의 서식지 적합도를 계산하고 시각화하는 웹 앱입니다.
 https://habitat-scorecard.vercel.app
 
-- 육상·습지, 담수, 해양의 멸종위기 야생생물과 해양보호생물 적합도 계산기(과·속·종 분류), 지점 비교, 공존 분석, 3D 디지털 트윈(Three.js), 멸종위기 야생생물 282종 전체 목록
+- 육상·습지, 담수, 해양의 멸종위기 야생생물과 해양보호생물 적합도 계산기(과·속·종 분류), 지점 비교(CSV 저장), 공존 분석(두 종에게 가장 좋은 조건 찾기), 온도 상승 표, 3D 디지털 트윈(Three.js), 멸종위기 야생생물 282종 전체 목록
 - 빌드 과정 없는 정적 사이트 (HTML + CSS + 일반 JS)
 - 데이터 출처: 국립생태원, 기후에너지환경부, 해양수산부, IUCN, 관련 논문
 
@@ -23,7 +23,9 @@ js/twin-decor.js      풀·꽃·자갈·해초·빛줄기, 나무 모양
 js/twin.js            디지털 트윈 장면·동작
 js/app.js             렌더링, 테마, 공유, PDF, 초기화
 tests/check-syntax.mjs  JS 문법 검사
+tests/score.mjs       점수 계산 시험
 tests/smoke.mjs       헤드리스 브라우저 스모크 테스트
+tests/check-links.mjs 출처 링크 점검 (npm run links)
 CLAUDE.md             Claude Code용 프로젝트 규칙
 .claude/skills/       Claude Code 스킬 (목록은 CLAUDE.md)
 ```
@@ -36,7 +38,8 @@ cd habitat-scorecard
 npm install
 npx playwright install chromium   # 테스트용, 처음 한 번만
 npm run dev                        # http://localhost:3000
-npm test                           # 문법 검사 + 스모크 테스트
+npm test                           # 문법 검사 + 점수 시험 + 스모크 테스트
+npm run links                      # 출처 링크 점검 (오래 걸림, 인터넷 필요)
 ```
 
 Claude Code로 작업하려면 이 폴더에서 `claude`를 실행하세요. `CLAUDE.md`와 스킬을 자동으로 읽습니다.

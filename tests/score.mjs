@@ -85,7 +85,7 @@ ALL_SPECIES.forEach(sp => {
   Object.entries(sp.factors).forEach(([k, d]) => { if (!['수치', '경향', '없음'].includes(d.basis)) fail.push(`${sp.name} ${k}: basis가 없음`); });
   (sp.limits || []).forEach(l => { if (!['full', 'zero', '제안'].includes(l.basis)) fail.push(`${sp.name} ${l.key}: 한계의 basis가 없음`); });
 });
-same('신뢰도 높음/보통/낮음', [levels['높음'], levels['보통'], levels['낮음']], [17, 27, 9]);
+same('신뢰도 높음/보통/낮음', [levels['높음'], levels['보통'], levels['낮음']], [18, 26, 9]);
 same('금개구리는 근거 변수가 2개라 보통', confidence(by('금개구리')).level, '보통');
 
 if (fail.length) { console.error('점수 시험 실패:\n- ' + fail.join('\n- ')); process.exit(1); }
