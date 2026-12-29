@@ -4,7 +4,9 @@ function render(){
   updateLabels(inputs);
   document.getElementById('interpret-line').textContent = interpret(inputs);
   updateSeomLive();
-  if(currentMode==='calc') renderCalc(inputs);
+  // 좁은 화면에서는 결과가 슬라이더 아래로 멀리 있어, 움직이는 동안 최고 종을 여기에도 보여준다
+  document.getElementById('panel-top').textContent = topLine(filteredSpecies().map(sp=>({ sp, total:scoreSpecies(sp, inputs).total })).sort((a,b)=>b.total-a.total)[0]);
+  if(currentMode==='calc'){ renderCalc(inputs); renderWarm(inputs); }
   else if(currentMode==='compare') renderCompare();
   else if(currentMode==='coexist') renderCoexist(inputs);
   else if(currentMode==='twin'){
@@ -15,6 +17,32 @@ function render(){
 }
 
 
+
+// 한 종의 적정값으로 슬라이더를 맞춘다. 그 종이 쓰지 않는 변수는 그대로 두고, 한 번은 되돌릴 수 있다
+let beforeFit = null;
+function setInputs(values){
+  Object.keys(values).forEach(k=>{ document.getElementById(k).value = values[k]; });
+}
+function showUndoFit(){ document.getElementById('undo-fit').hidden = !(beforeFit && beforeFit.habitat === currentHabitat); }
+function fitSpecies(id){
+  const sp = activeSpecies().find(s=>s.id === id);
+  if(!sp) return;
+  stopSeason();
+  beforeFit = { habitat:currentHabitat, inputs:readInputs() };
+  const next = {};
+  (sp.limits || []).forEach(l=>{ next[l.key] = l.full; });
+  Object.keys(sp.factors).forEach(k=>{ next[k] = idealOf(sp.factors[k]); });
+  setInputs(next);
+  showUndoFit();
+  render();
+  toast(`${sp.name}에 맞는 조건으로 바꿨어요. 근거가 없는 변수는 자체 기준값이에요`);
+}
+function undoFit(){
+  if(beforeFit && beforeFit.habitat === currentHabitat) setInputs(beforeFit.inputs);
+  beforeFit = null;
+  showUndoFit();
+  render();
+}
 
 function resetAll(){
   const defaults = HABITATS[currentHabitat].defaults;
@@ -254,6 +282,30 @@ async function exportReport(){
   toast('PDF 저장을 시작했습니다.');
 }
 
+// ---- 지점 비교 CSV ----
+// 엑셀에서 한글이 깨지지 않게 BOM을 붙이고, 지점 이름이 수식으로 실행되지 않게 막는다
+function csvCell(v){
+  const s = String(v);
+  return '"' + (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"';
+}
+function compareCsv(){
+  const sites = savedSites.filter(s=>s.habitat === currentHabitat);
+  const rows = [['종', '학명', '신뢰도', ...sites.map(s=>s.name)]];
+  filteredSpecies().forEach(sp=>rows.push([sp.name, sp.latin, confidence(sp).level, ...sites.map(s=>scoreSpecies(sp, s.inputs).total)]));
+  return '\uFEFF' + rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+}
+function exportCompareCsv(){
+  const url = URL.createObjectURL(new Blob([compareCsv()], { type:'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = reportFilename().replace('리포트', '지점비교').replace('.pdf', '.csv');
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 60000);
+  toast('CSV 저장을 시작했습니다');
+}
+
 // ---- 지점 저장 모달 (native prompt() 대신 자체 UI 사용) ----
 let pendingSite = null;
 function saveSite(){
@@ -359,6 +411,7 @@ function switchHabitat(h){
   showHabitatFields();
   setTaxFilter({});
   initCards(activeSpecies());
+  showUndoFit();
   render();
 }
 
@@ -455,6 +508,7 @@ function stopSeason(){
 Object.values(HABITATS).flatMap(h=>h.keys).forEach(f=>{
   document.getElementById(f).addEventListener('input', render);
 });
+document.getElementById('warm-box').addEventListener('toggle', ()=>renderWarm(readInputs()));
 document.getElementById('coexist-a').addEventListener('change', render);
 document.getElementById('coexist-b').addEventListener('change', render);
 
@@ -485,7 +539,7 @@ document.getElementById('twin-filters').addEventListener('click', e=>{
 // CSP가 인라인 onclick을 막으므로 data-action에 적힌 이름을 여기서 찾아 실행한다. 목록에 없는 이름은 무시한다.
 const ACTIONS = {
   switchHabitat, switchMode, toggleTheme, resetAll, saveSite, toggleSeason, shareLink, exportReport,
-  toggleTaxGroup, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
+  fitSpecies, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
   resetTax: ()=>onTaxChange('family', ''),
 };
 document.addEventListener('click', e=>{

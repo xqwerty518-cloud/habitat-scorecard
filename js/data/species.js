@@ -278,7 +278,8 @@ const FRESH_SPECIES = [
   { id:'lenok', name:'열목어', latin:'Brachymystax lenok tsinlingensis', code:'PI-17', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
     src:{ text:'수온 20℃ 이하, 계방천 최적 수심 0.45~0.55m와 1m 이상, 유속 0.55~0.65m/s, 큰바위', url:'https://koreascience.kr/article/JAKO202122558827266.page?lang=ko', level:'수치',
       also:{ text:'국립환경과학원 HSI 자료집 211쪽(원주천 등 문헌 6건): 수심 0.3~0.9m, 유속 0.3~0.8m/s', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치',
-      also:{ text:'분포 조사: 위협요인은 하천정비공사, 저수지와 교량 건설, 오염수, 피서객, 보', url:'https://koreascience.kr/article/JAKO202123258341413.page', level:'방향' } } }, factors:{
+      also:{ text:'분포 조사: 위협요인은 하천정비공사, 저수지와 교량 건설, 오염수, 피서객, 보', url:'https://koreascience.kr/article/JAKO202123258341413.page', level:'방향',
+      also:{ text:'기후변화 예측(2026): 찬물 어류 5종의 서식지가 모든 시나리오에서 계속 줄어듦', url:'https://link.springer.com/article/10.1007/s11355-026-00717-5', level:'방향' } } } }, factors:{
     fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:2.6,basis:'수치'}, fdepth:{type:'range',lo:30,hi:200,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:30,hi:80,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:10,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }, { key:'fwtemp', full:25, zero:30, basis:'제안' }] },
   { id:'kawamebari', name:'꺽저기', latin:'Coreoperca kawamebari', code:'PI-18', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
@@ -755,14 +756,68 @@ const SEOM_STUDY = {
   ]
 };
 
+// 본문을 보려면 구독이나 결제가 필요한 논문(2026-12 OpenAlex 조회). 링크 옆에 표시해 누르기 전에 알 수 있게 한다
+const PAID_SOURCES = new Set([
+  'https://doi.org/10.1007/s10228-012-0300-4',
+  'https://doi.org/10.1007/s10336-020-01806-4',
+  'https://doi.org/10.1007/s10344-006-0052-4',
+  'https://doi.org/10.1007/s12526-011-0093-0',
+  'https://doi.org/10.1016/j.mambio.2011.06.007',
+  'https://doi.org/10.1046/j.1523-1739.2003.02177.x',
+  'https://doi.org/10.1071/mu9860155',
+  'https://doi.org/10.1080/00222933.2012.724721',
+  'https://doi.org/10.1080/09397140.2005.10638112',
+  'https://doi.org/10.1080/09397140.2010.10638436',
+  'https://doi.org/10.1111/1748-5967.12345',
+  'https://doi.org/10.1111/1749-4877.12135',
+  'https://doi.org/10.1111/eff.12234',
+  'https://doi.org/10.1111/ibi.12039',
+  'https://doi.org/10.1111/j.1095-8649.1980.tb02803.x',
+  'https://doi.org/10.1111/j.1365-2419.2008.00475.x',
+  'https://doi.org/10.1111/j.1469-7998.1978.tb03927.x',
+  'https://doi.org/10.1111/j.1469-7998.2006.00139.x',
+  'https://doi.org/10.1111/j.1474-919x.1985.tb05037.x',
+  'https://doi.org/10.1111/j.1474-919x.2004.00377.x',
+  'https://doi.org/10.1111/j.1474-919x.2005.00443.x',
+  'https://doi.org/10.1111/j.1474-919x.2006.00495.x',
+  'https://doi.org/10.1111/j.1479-8298.2007.00236.x',
+  'https://doi.org/10.1111/j.1600-0587.1992.tb00027.x',
+  'https://doi.org/10.1111/j.1748-5967.2003.tb00070.x',
+  'https://doi.org/10.1134/s0032945223020029',
+  'https://doi.org/10.1139/z11-117',
+  'https://doi.org/10.1163/15707563-bja10063',
+  'https://doi.org/10.1578/am.46.6.2020.531',
+  'https://doi.org/10.1649/0010-065x-77.4.527',
+  'https://doi.org/10.1675/063.041.0306',
+  'https://doi.org/10.1675/063.044.0301',
+  'https://doi.org/10.2108/zs180043',
+  'https://doi.org/10.2307/1521960',
+  'https://doi.org/10.2307/3543510',
+  'https://doi.org/10.2326/osj.19.81',
+  'https://doi.org/10.2326/osj.4.173',
+  'https://doi.org/10.25225/fozo.v60.i4.a5.2011',
+  'https://doi.org/10.3106/041.039.0107',
+  'https://doi.org/10.3106/ms2022-0036',
+  'https://doi.org/10.3356/jrr-12-33.1',
+  'https://doi.org/10.5735/086.053.0401',
+  'https://publish.csiro.au/wr/wr21185',
+  'https://www.publish.csiro.au/WR/WR11048',
+]);
+
 // 환경변수 기준점. level: paper = 논문 근거, partial = 일부만 근거 있음, none = 근거 없음(임시값).
 // own:true인 기준점은 논문 값이 아니라 이 사이트가 정한 값이다. 점수 계산에는 쓰지 않는다.
 const SCALE_ANCHORS = {
   // ── 육상·습지 ──
-  temp: { level: 'paper', note: '월별 기온 격자 자료(1970~2000년, 약 1㎢)를 지점의 기준값으로 사용',
-    refs: [{ t: 'WorldClim 2 (2017)', url: 'https://doi.org/10.1002/joc.5086' }] },
-  hum: { level: 'paper', note: '같은 자료의 수증기압과 기온으로 상대습도를 계산해 사용',
-    refs: [{ t: 'WorldClim 2 (2017)', url: 'https://doi.org/10.1002/joc.5086' }] },
+  temp: { level: 'paper', note: '우리나라 평년값(1991~2020년) 연평균 12.5℃, 지점별 7.1~16.9℃. 이전 평년(1981~2010년)보다 0.2℃ 오름',
+    refs: [
+      { t: '우리나라 새 평년값 1991~2020 (2023)', url: 'https://www.koreascience.kr/article/JAKO202333535430955.pdf' },
+      { t: '1km 격자 기온·습도, 현재 기준 2000~2019 (2023)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10487949/' },
+    ] },
+  hum: { level: 'paper', note: '우리나라 평년값(1991~2020년) 연평균 67.8%. 기온이 오르면서 이전 평년보다 1.1% 줄어듦',
+    refs: [
+      { t: '우리나라 새 평년값 1991~2020 (2023)', url: 'https://www.koreascience.kr/article/JAKO202333535430955.pdf' },
+      { t: '1km 격자 기온·습도, 현재 기준 2000~2019 (2023)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10487949/' },
+    ] },
   water: { level: 'paper', note: '습지 주변 핵심 서식지: 양서류 159~290m, 파충류 127~289m',
     refs: [{ t: '습지 완충구역 리뷰 (2003)', url: 'https://doi.org/10.1046/j.1523-1739.2003.02177.x' }],
     anchors: [
@@ -784,6 +839,8 @@ const SCALE_ANCHORS = {
     refs: [{ t: '촬영률과 밀도 보정 (2009)', url: 'https://research.usc.edu.au/esploro/outputs/journalArticle/Camera-trapping-photographic-rate-as-an/99450915702621' }] },
   dist: { level: 'paper', note: '인간 발자국 지도의 압력별 점수. 원 논문은 압력을 더해 0~50점으로 쓰지만, 여기서는 가장 큰 압력 하나만 사용',
     refs: [
+      { t: '연도별 인간 발자국 지도 2000~2018 (2022)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9018937/' },
+      { t: '도로·송전선 영향 메타분석 (2022): 닫힌 서식지의 비육식성 새 1km 이상, 양서류 30m 미만', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9827953/' },
       { t: 'Human Footprint (2016)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5127486' },
       { t: '도로 영향 메타분석 (2010): 새 약 1km, 포유류 약 5km', url: 'https://tethys.pnnl.gov/publications/impacts-roads-other-infrastructure-mammal-bird-populations-meta-analysis' },
     ],
@@ -818,7 +875,10 @@ const SCALE_ANCHORS = {
 
   // ── 담수 ──
   fwtemp: { level: 'paper', note: '국내 하천 어류 51종의 내성 상한 25~31℃. 둑중개 25℃, 어름치·가는돌고기 28℃, 꾸구리·돌상어 29℃',
-    refs: [{ t: '국내 어류 내성 온도 (2011)', url: 'https://koreascience.kr/article/JAKO201107665107094.pdf' }] },
+    refs: [
+      { t: '국내 어류 내성 온도 (2011)', url: 'https://koreascience.kr/article/JAKO201107665107094.pdf' },
+      { t: '기후변화와 찬물 어류 서식지 예측 (2026)', url: 'https://link.springer.com/article/10.1007/s11355-026-00717-5' },
+    ] },
   fdepth: { level: 'paper', note: '실측 단위(cm)라 환산하지 않음. 하천마다 적합 범위가 다름',
     refs: [{ t: '한강·금강 물리서식처 적합도 비교 (2012)', url: 'https://koreascience.kr/article/JAKO201201660926613.page' }] },
   flow: { level: 'paper', note: '실측 단위(cm/s)라 환산하지 않음. 하천마다 적합 범위가 다름',
@@ -845,10 +905,10 @@ const SCALE_ANCHORS = {
     refs: [{ t: 'HRI 구조 분석', url: 'https://db.koreascholar.com/Article/Detail/449424' }] },
 
   // ── 해양 ──
-  wtemp: { level: 'paper', note: '표층·저층 수온 격자 자료를 지점의 기준값으로 사용',
-    refs: [{ t: 'Bio-ORACLE v2.0 (2018)', url: 'https://doi.org/10.1111/geb.12693' }] },
-  sal: { level: 'paper', note: '표층·저층 염도 격자 자료를 지점의 기준값으로 사용',
-    refs: [{ t: 'Bio-ORACLE v2.0 (2018)', url: 'https://doi.org/10.1111/geb.12693' }] },
+  wtemp: { level: 'paper', note: '표층·저층 수온 격자 자료(현재 조건 2000~2020년, 약 5.5km)를 지점의 기준값으로 사용',
+    refs: [{ t: 'Bio-ORACLE v3.0 (2024)', url: 'https://doi.org/10.1111/geb.13813' }] },
+  sal: { level: 'paper', note: '표층·저층 염도 격자 자료(현재 조건 2000~2020년, 약 5.5km)를 지점의 기준값으로 사용',
+    refs: [{ t: 'Bio-ORACLE v3.0 (2024)', url: 'https://doi.org/10.1111/geb.13813' }] },
   depth: { level: 'none', note: '임시 환산. 근거 논문 없음',
     refs: [],
     anchors: [
@@ -859,13 +919,19 @@ const SCALE_ANCHORS = {
       { v: 10, label: '수심 1,000m 이상', own: true },
     ] },
   oxy: { level: 'paper', note: '통상 저산소 기준은 2mg/L. 다만 조사한 저서생물 절반은 그보다 높은 농도에서도 피해',
-    refs: [{ t: '저산소 임계값 (2008)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2556360' }] },
-  turb: { level: 'partial', note: '부유물질은 연안에서 높고 황해 중앙에서 낮음. 생물 영향 기준은 없음',
-    refs: [{ t: '황해·동중국해 부유물질 (2014)', url: 'https://modarch.gsfc.nasa.gov/sci_team/pubs/abstract_new.php?id=10248' }] },
+    refs: [
+      { t: '저산소 임계값 (2008)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2556360' },
+      { t: '바다 동물의 저산소 스트레스 지표 리뷰 (2024)', url: 'https://bg.copernicus.org/articles/21/4975/2024/' },
+    ] },
+  turb: { level: 'partial', note: '황허·양쯔강 하구와 연안에서 탁도가 높고, 동중국해 먼바다는 1NTU 미만. 생물 영향 기준은 없음',
+    refs: [{ t: '위성으로 본 황해·동중국해 탁도 (2020)', url: 'https://www.mdpi.com/2072-4292/12/22/3770' }] },
   mfood: { level: 'partial', note: '위성 엽록소를 대체값으로 쓰지만, 실제 먹이터와 어긋날 수 있음',
-    refs: [{ t: '해양 포식자 먹이터 (2010)', url: 'https://digital.csic.es/bitstream/10261/75259/4/Scott_et_al_2010.pdf' }] },
+    refs: [{ t: '해양 포식자 먹이터 (2010)', url: 'https://doi.org/10.3354/meps08552' }] },
   mdist: { level: 'paper', note: '남방큰돌고래는 보트가 50m까지 접근하면 150m일 때보다 먹이 활동과 휴식이 감소(호주). 0~10점 환산은 아직 정하지 않음',
-    refs: [{ t: '보트 접근 거리 실험', url: 'https://www.publish.csiro.au/WR/WR11048' }] },
+    refs: [
+      { t: '보트 접근 거리 실험 (2011)', url: 'https://www.publish.csiro.au/WR/WR11048' },
+      { t: '관광선과 남방큰돌고래 행동 (2010)', url: 'https://www.int-res.com/abstracts/esr/v11/esr00265' },
+    ] },
 };
 
 // 점수(0~1) 방식 자체의 참고 자료. "점수는 이렇게 계산해요" 섹션 끝에 링크로 추가

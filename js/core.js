@@ -389,8 +389,13 @@ function basisHtml(sp){
     return names.length ? `${names.join(', ')}: ${label}` : '';
   }).filter(Boolean).join('<br>');
 }
+// 링크를 누르기 전에 본문을 볼 수 있는지 알려 준다
+function accessTag(url){
+  const t = PAID_SOURCES.has(url) ? '본문 유료' : url.startsWith('https://openalex.org/') ? '서지 정보만' : '';
+  return t && ` <span class="src-level">${t}</span>`;
+}
 function srcHtml(src){
-  const one = s=>`${escapeHtml(s.text)} <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">출처</a>${s.level ? ` <span class="src-level">${escapeHtml(SRC_LEVELS[s.level])}</span>` : ''}`;
+  const one = s=>`${escapeHtml(s.text)} <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">출처</a>${accessTag(s.url)}${s.level ? ` <span class="src-level">${escapeHtml(SRC_LEVELS[s.level])}</span>` : ''}`;
   return one(src) + (src.also ? '<br>' + srcHtml(src.also) : '');
 }
 // ---- 먹이원 (데이터: PREY_BY_NAME, PREY_GUILDS) ----
@@ -404,7 +409,7 @@ function preyInfoHtml(name){
   const p = PREY_BY_NAME[name], r = p.ref, sp = MODELED_MAP[name];
   return [
     `${escapeHtml(p.note)} <span class="src-level">${PREY_LEVELS[p.level]}</span>`,
-    r && `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a> (${r.year}, ${escapeHtml(r.region)})`,
+    r && `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a> (${r.year}, ${escapeHtml(r.region)})${accessTag(r.url)}`,
     p.level && `풍부도 지표: ${escapeHtml(PREY_GUILDS[p.guild].metric)} <span class="src-level">자체 기준</span>`,
     sp && !hasPreyFactor(sp) && '먹이원은 이 종의 점수에 반영되지 않습니다.',
   ].filter(Boolean).map(t=>`<div>${t}</div>`).join('');
@@ -448,6 +453,7 @@ function buildCard(sp){
       </dl>
       <div class="sens-title">점수에 영향이 큰 변수</div>
       <div class="sens-list"></div>
+      <button type="button" class="ghost-btn fit-btn" data-action="fitSpecies" data-arg="${escapeHtml(sp.id)}">이 종에 맞는 조건으로 맞추기</button>
     </details>
   `;
   cardsEl.appendChild(card);
@@ -582,6 +588,32 @@ function renderCalc(inputs){
   });
 }
 
+// ---- 온도가 더 오르면 ----
+// 지금 조건에서 온도 하나만 올려 다시 계산한다. 온도 근거 논문이 있는 종만 넣고, 언제 그렇게 되는지는 예측하지 않는다
+const WARM_KEY = { land:'temp', fresh:'fwtemp', marine:'wtemp' };
+const WARM_STEPS = [1.5, 2, 3];
+function warmRows(inputs){
+  const k = WARM_KEY[currentHabitat];
+  return filteredSpecies()
+    .filter(sp=>(sp.factors[k] && sp.factors[k].basis !== '없음') || (sp.limits || []).some(l=>l.key === k))
+    .map(sp=>({ sp, now:scoreSpecies(sp, inputs).total, next:WARM_STEPS.map(d=>scoreSpecies(sp, Object.assign({}, inputs, {[k]:inputs[k]+d})).total) }))
+    .sort((a,b)=>(a.next[2]-a.now) - (b.next[2]-b.now) || b.now - a.now);
+}
+function renderWarm(inputs){
+  const box = document.getElementById('warm-box'), body = document.getElementById('warm-body');
+  if(!box.open) return;
+  const rows = warmRows(inputs), k = WARM_KEY[currentHabitat];
+  if(!rows.length){
+    body.innerHTML = `<p class="warm-note">${currentHabitat === 'land' ? '육상 종은 온도 범위를 뒷받침하는 논문을 아직 찾지 못해 계산하지 않아요.' : '지금 고른 종 가운데 온도 근거가 있는 종이 없어요.'}</p>`;
+    return;
+  }
+  const cell = (v, now)=>`<td>${v}<span class="warm-diff ${v < now ? 'down' : v > now ? 'up' : ''}">${v === now ? '그대로' : (v > now ? '+' : '−') + Math.abs(v-now)}</span></td>`;
+  const moved = rows.filter(r=>r.next.some(v=>v !== r.now)), same = rows.filter(r=>!moved.includes(r));
+  body.innerHTML = `<p class="warm-note">지금 수온 ${Math.round(inputs[k])}℃에서 수온만 올린 가정이에요. 온도 근거가 있는 ${rows.length}종만 보여주고, 실제 미래 예측은 아니에요.</p>${moved.length ? `
+    <div class="compare-scroll" tabindex="0" role="region" aria-label="온도가 오를 때 점수"><table class="compare-table warm-table"><thead><tr><th scope="col">종</th><th scope="col">지금</th>${WARM_STEPS.map(d=>`<th scope="col">+${d}℃</th>`).join('')}</tr></thead>
+    <tbody>${moved.map(r=>`<tr><th scope="row" class="sp-cell">${escapeHtml(r.sp.name)}</th><td>${r.now}</td>${r.next.map(v=>cell(v, r.now)).join('')}</tr>`).join('')}</tbody></table></div>` : ''}${same.length ? `<p class="warm-note warm-same">3℃ 올라도 그대로: ${same.map(r=>`${escapeHtml(r.sp.name)} ${r.now}점`).join(', ')}</p>` : ''}`;
+}
+
 function renderCompare(){
   const sites = savedSites.filter(s=>s.habitat===currentHabitat);
   const species = filteredSpecies();
@@ -592,7 +624,7 @@ function renderCompare(){
     wrap.innerHTML = `<p class="empty-note">저장된 지점이 없습니다. 왼쪽 패널에서 조건을 조정한 뒤 “이 조건을 지점으로 저장”을 눌러보세요. 여러 지점을 저장하면 종별 점수를 나란히 비교할 수 있습니다.</p>`;
     return;
   }
-  let html = '<div class="compare-scroll"><table class="compare-table"><thead><tr><th>종</th>';
+  let html = '<div class="compare-tools"><button type="button" class="ghost-btn" data-action="exportCompareCsv">표를 CSV로 저장</button></div><div class="compare-scroll"><table class="compare-table"><thead><tr><th>종</th>';
   sites.forEach(s=>{
     html += `<th>${escapeHtml(s.name)}<button class="site-x" data-id="${escapeHtml(s.id)}" title="삭제" aria-label="${escapeHtml(s.name)} 지점 삭제">×</button></th>`;
   });

@@ -236,10 +236,17 @@
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--sage);border:2px solid var(--paper);box-shadow:0 0 0 1px var(--sage);cursor:pointer;}
   input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--sage);border:2px solid var(--paper);box-shadow:0 0 0 1px var(--sage);cursor:pointer;}
   input[type=range]:focus-visible{outline:2px solid var(--sage);outline-offset:4px;}
+  @media (max-width:860px){
+    input[type=range]{height:4px;}
+    input[type=range]::-webkit-slider-thumb{width:22px;height:22px;}
+    input[type=range]::-moz-range-thumb{width:22px;height:22px;}
+  }
   .marine-fields input[type=range]::-webkit-slider-thumb{background:var(--ocean);box-shadow:0 0 0 1px var(--ocean);}
   .marine-fields input[type=range]::-moz-range-thumb{background:var(--ocean);box-shadow:0 0 0 1px var(--ocean);}
 
   .reset-btn, .save-btn{width:100%;background:transparent;border:1px solid var(--line);color:var(--ink-soft);font-family:'Noto Sans KR',sans-serif;font-size:12.5px;padding:9px;border-radius:3px;cursor:pointer;margin-top:10px;}
+  .panel-top{display:none;margin:16px 0 4px;padding:10px 12px;border-radius:6px;background:var(--track);font-size:13px;}
+  @media (max-width:860px){ .panel-top{display:block;} }
   .reset-btn:hover{border-color:var(--sage);color:var(--sage-deep);}
   .save-btn{border-color:var(--sage);color:var(--sage-deep);}
   .save-btn:hover{background:var(--sage-deep);color:var(--paper);}
@@ -267,11 +274,29 @@
 
   .feedback-note{margin:0 0 16px;font-size:13px;line-height:1.6;color:var(--ink-soft);}
   .feedback-note a{color:var(--sage-deep);font-weight:500;white-space:nowrap;}
+  .warm-box{margin:0 0 16px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:0 20px;}
+  .warm-box summary{cursor:pointer;padding:14px 0;font-size:14px;font-weight:600;color:var(--sage-deep);}
+  .warm-box[open]{padding-bottom:16px;}
+  .warm-note{margin:0 0 10px;font-size:13px;color:var(--ink-soft);}
+  .warm-same{margin:12px 0 0;}
+  .compare-table.warm-table{min-width:0;}
+  .compare-table.warm-table th,.compare-table.warm-table td{padding:9px 6px;}
+  .warm-table .sp-cell{font-size:13px;color:var(--ink);}
+  .warm-diff{display:block;font-size:11.5px;font-weight:400;color:var(--ink-soft);white-space:nowrap;}
+  .warm-diff.down{color:var(--rust);}
+  .warm-diff.up{color:var(--sage-deep);}
+  .bar-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 14px;font-size:12.5px;color:var(--ink-soft);}
+  .bar-legend span{display:inline-flex;align-items:center;gap:6px;}
+  .bar-key{width:18px;height:12px;border-radius:3px;background:var(--sage);}
+  .bar-key.none{background:none;border:1px dashed var(--ink-soft);}
+  .fit-btn{margin-top:16px;}
+  .compare-tools{display:flex;justify-content:flex-end;margin:0 0 12px;}
   .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
   .cards:has(.card-more[open]){align-items:start;} /* 펼친 카드만 길어지고 옆 카드는 그대로 */
   @media (max-width:640px){ .cards{grid-template-columns:1fr;} }
 
-  .card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:20px;transition:border-color .2s ease;will-change:transform;}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:20px;transition:border-color .2s ease,box-shadow .2s ease;will-change:transform;}
+  @media (hover:hover){ .card:hover{box-shadow:0 6px 18px var(--shadow);} }
   .card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;}
   .card-name{min-width:0;}
   .card-score{text-align:right;flex-shrink:0;}
@@ -281,7 +306,7 @@
 
   .score-num{font-family:'Noto Sans KR',sans-serif;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);line-height:1;letter-spacing:-.02em;}
   .score-max{font-size:13px;color:var(--ink-soft);margin-left:2px;}
-  .verdict{font-size:12.5px;font-weight:600;margin-top:5px;transition:color .3s ease;}
+  .verdict{width:fit-content;margin:7px 0 0 auto;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:600;background:color-mix(in srgb, currentColor 11%, transparent);transition:color .3s ease;}
 
   .score-bar{height:5px;background:var(--track);border-radius:3px;overflow:hidden;margin-bottom:14px;}
   .score-bar-fill{height:100%;border-radius:3px;transition:width .4s ease, background-color .4s ease;}

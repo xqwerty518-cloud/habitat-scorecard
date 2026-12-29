@@ -553,6 +553,38 @@ async function testSite() {
   check(scale.noLevel.length === 0, `근거 수준이 없는 종: ${scale.noLevel}`);
   check(scale.missing.length === 0 && scale.rows === 22, `환경변수 기준점이 빠짐: ${scale.missing} (${scale.rows}개)`);
   check(scale.text === '물까지 300m|약 물까지 300m|약 해발 1,000m|16~64mm', `기준점 설명이 다름: ${scale.text}`);
+  // 온도 상승 표, 한 종에 맞추기, 지점 비교 CSV, 유료 논문 표시
+  await page.click('#mode-calc');
+  await page.evaluate(() => { document.getElementById('warm-box').open = true; });
+  await page.waitForTimeout(100);
+  for (const [h, n] of [['land', 0], ['fresh', 6], ['marine', 5]]) {
+    await page.click('#tab-' + h);
+    const w = await page.evaluate(() => ({ rows: warmRows(readInputs()).length, shown: document.querySelectorAll('.warm-table tbody tr').length, moved: warmRows(readInputs()).filter(r => r.next.some(v => v !== r.now)).length, note: !!document.querySelector('.warm-note')?.textContent, bad: warmRows(readInputs()).filter(r => r.next.some(v => !Number.isInteger(v))).length }));
+    check(h === 'land' ? w.rows === 0 : w.rows >= n, `${h} 온도 상승 표의 종 수가 다름: ${w.rows}`);
+    check(w.shown === w.moved && w.note && w.bad === 0, `${h} 온도 상승 표 오류`);
+  }
+  const fit = await page.evaluate(() => {
+    const out = [];
+    for (const h of Object.keys(HABITATS)) {
+      switchHabitat(h);
+      const before = JSON.stringify(readInputs());
+      activeSpecies().forEach(sp => {
+        fitSpecies(sp.id);
+        const t = scoreSpecies(sp, readInputs()).total;
+        if (t < 90) out.push(`${sp.name} ${t}`);
+        undoFit();
+        if (JSON.stringify(readInputs()) !== before) out.push(`${sp.name} 되돌리기`);
+      });
+    }
+    switchHabitat('land');
+    savedSites.push({ id: 't1', name: '=1+1', habitat: 'land', inputs: readInputs() });
+    const csv = compareCsv();
+    savedSites.pop();
+    return { out, csv: csv.split('\r\n').length, safe: csv.includes('"\'=1+1"'), paid: [...document.querySelectorAll('.src-level')].filter(e => e.textContent === '본문 유료').length };
+  });
+  check(fit.out.length === 0, `맞추기 점수가 낮거나 되돌리지 못함: ${fit.out}`);
+  check(fit.csv === 22 && fit.safe, `CSV가 다름: ${fit.csv}줄`);
+  check(fit.paid > 0, '유료 논문 표시가 없음');
   // 고른 테마는 새로고침해도 유지
   await page.click('#theme-toggle-header');
   await page.reload();

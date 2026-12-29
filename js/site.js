@@ -135,7 +135,7 @@ function renderScales(){
     `<details class="source-group"><summary>${escapeHtml(h.label)} <span>변수 ${h.keys.length}개</span></summary><ul>${h.keys.map(k=>{
       const s = SCALE_ANCHORS[k];
       return `<li><strong>${escapeHtml(document.querySelector(`label[for="${k}"]`).textContent)}</strong><div><span class="src-level">${SCALE_LEVELS[s.level]}</span> <span>${escapeHtml(s.note)}</span>${s.refs.map(r=>
-        `<br><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.t)}</a>`).join('')}</div></li>`;
+        `<br><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.t)}</a>${accessTag(r.url)}`).join('')}</div></li>`;
     }).join('')}</ul></details>`).join('');
   const ref = document.getElementById('method-ref');
   ref.href = METHOD_REF.url;
