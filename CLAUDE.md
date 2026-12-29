@@ -23,6 +23,7 @@
   4. `js/twin-scene.js` — 트윈 배경: 지형·물·집·선박·쓰레기·먹이 (`twinGroundHeight`, `buildTwinScenery`)
   5. `js/twin-creatures.js` — 생물 모양 (`buildCreature`, `TWIN_FISH`)
   6. `js/twin-life.js` — 행동: 이동·충돌 피하기·숨쉬기·종별 몸짓(`TWIN_ACTS`)·따라가는 카메라
+  - `js/twin-atmos.js` — 하늘·구름·빛·물 표면·가짜 그림자, 가까이 볼 때 가리는 물체 비우기. 물 셰이더의 수심 식은 `twinGroundHeight()`와 같아야 한다
   7. `js/twin.js` — 장면·동작 (`TWIN_MOTION`, `initTwin`, `updateTwin`)
   8. `js/site.js` — 사이트 틀: 상단 메뉴, 첫 화면 영상(`initHero`), 연구 사례(`SEOM_STUDY`, `CASE_STUDIES`), 자료 출처 목록 (`initSite`, `updateSeomLive`)
   9. `js/app.js` — `render()` 디스패처, 테마, 공유 링크, PDF, 지점 저장, **맨 아래 초기화 코드**

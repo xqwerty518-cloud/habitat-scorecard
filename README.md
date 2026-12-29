@@ -18,6 +18,7 @@ js/data/twin-places.js 디지털 트윈에서 종마다 두는 자리
 js/twin-scene.js      디지털 트윈 배경 (지형·물·집·선박·먹이)
 js/twin-creatures.js  생물 모양
 js/twin-life.js       생물 행동·따라가는 카메라
+js/twin-atmos.js      하늘·구름·빛·물 표면·가짜 그림자
 js/twin.js            디지털 트윈 장면·동작
 js/app.js             렌더링, 테마, 공유, PDF, 초기화
 tests/check-syntax.mjs  JS 문법 검사

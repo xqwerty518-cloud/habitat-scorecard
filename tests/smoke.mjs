@@ -278,6 +278,50 @@ async function testTwin(habitat) {
   check(hidden.length === 0, `트윈(${habitat}) 고른 동물이 화면 밖이거나 카드에 가림: ${hidden.join(', ')}`);
   check(cardDiff.length === 0, `트윈(${habitat}) 카드가 계산기와 다름: ${cardDiff.join(', ')}`);
 
+  // 고른 동물과 카메라 사이의 나무·덤불·집·바위는 투명해지고, 전체 보기로 돌아오면 되돌아온다
+  const blocked = await page.evaluate(() => {
+    const bad = [], raf = window.requestAnimationFrame, rd = twin.renderer, draw = rd.render, ray = new THREE.Raycaster();
+    stopTwin();
+    window.requestAnimationFrame = () => 0;
+    rd.render = () => {};
+    let now = performance.now();
+    activeSpecies().forEach(sp => {
+      const c = twin.creatures[sp.id];
+      if (!c.group.visible) return;
+      focusTwinSpecies(sp.id);
+      for (let i = 0; i < 80; i++) animateTwinFrame(now += 50);
+      twin.scene.updateMatrixWorld(true);
+      const from = twin.camera.position, to = c.group.position.clone();
+      to.y += 0.25 * c.group.scale.x;
+      ray.set(from, to.clone().sub(from).normalize());
+      ray.far = from.distanceTo(to) - 0.3 * c.group.scale.x;
+      const items = twin.scenery.pools.filter(p => p.habitat === currentHabitat && p.place).flatMap(p => p.items).filter(o => o.visible && !(c.perched && o === twin.scenery.perchTree) && !(c.id === 'seal' && o === twin.scenery.sealRock));
+      const hit = ray.intersectObjects(items, true).find(h => !h.object.material.transparent || h.object.material.opacity > 0.4);
+      if (hit) bad.push(sp.name);
+    });
+    hideTwinInfo();
+    for (let i = 0; i < 60; i++) animateTwinFrame(now += 50);
+    if (twin.fading) bad.push('물체가 되돌아오지 않음');
+    rd.render = draw;
+    window.requestAnimationFrame = raf;
+    animateTwinFrame(now);
+    return bad;
+  });
+  check(blocked.length === 0, `트윈(${habitat}) 물체가 고른 동물을 가림: ${blocked.join(', ')}`);
+  // 그림자를 끄는 화질에서만 가짜 그림자가 보이고, 화면 테마를 바꾸면 하늘과 빛도 바뀐다
+  const atmos = await page.evaluate(() => {
+    const lv = twin.level, out = TWIN_QUALITY.map((q, i) => { setTwinQuality(i); updateTwinBlobs(); return twin.blobs.visible === !q.shadow && (q.shadow > 0 || twin.blobs.count > 0); });
+    setTwinQuality(lv);
+    return out.every(Boolean);
+  });
+  check(atmos, `트윈(${habitat}) 화질 단계와 가짜 그림자가 맞지 않음`);
+  const skyTop = () => page.evaluate(() => twin.sky.material.uniforms.uTop.value.getHex());
+  const day = await skyTop();
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  await step(page, 3);
+  check(day !== await skyTop(), `트윈(${habitat}) 어두운 화면에서 하늘이 바뀌지 않음`);
+  await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await step(page, 6); // 쉬는 자세로 가는 보간이 끝날 때까지
   const s1 = await pose(page);
@@ -291,8 +335,9 @@ async function testTwin(habitat) {
   check(changed(s1, on).length === on.length, `트윈(${habitat}) '움직임 켜기'를 눌러도 움직이지 않음`);
   await page.click('#twin-motion button');
   await step(page, 6);
-  const off = await pose(page);
+  const off = await pose(page), wave = () => page.evaluate(() => [twin.waterMesh.material.uniforms.uTime.value, twin.waterMesh.material.uniforms.uDrift.value, twin.clouds.rotation.y].join()), still = await wave();
   await step(page, 1);
+  check(still === await wave(), `트윈(${habitat}) '움직임 멈추기'를 눌러도 물결이나 구름이 움직임`);
   check(changed(off, await pose(page)).length === 0, `트윈(${habitat}) '움직임 멈추기'를 눌러도 움직임`);
   await page.close();
 }

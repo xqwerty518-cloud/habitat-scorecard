@@ -246,9 +246,8 @@ function initTwin(){
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
   camera.position.set(0, 5.5, 10);
 
-  const ambient = new THREE.AmbientLight(0xffffff, 0.3);
-  const hemi = new THREE.HemisphereLight(0xBFD9E8, 0x7A7A62, 0.35);
-  const sun = new THREE.DirectionalLight(0xFFF4E0, 0.62);
+  // 색과 세기는 applyTwinLight에서 정한다 (따뜻한 햇빛, 푸른 그늘)
+  const ambient = new THREE.AmbientLight(), hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight();
   sun.position.set(6, 10, 4);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048,2048);
@@ -278,20 +277,18 @@ function initTwin(){
   const skirt = new THREE.Mesh(skirtGeo, new THREE.MeshStandardMaterial({ color:0x8A7454, roughness:1, side:THREE.DoubleSide }));
   scene.add(skirt);
 
-  const waterMat = new THREE.MeshStandardMaterial({ color:0x5C88A0, roughness:0.12, metalness:0.15, transparent:true, opacity:0.85, depthWrite:false });
-  const waterMesh = new THREE.Mesh(new THREE.CircleGeometry(1, 72), waterMat);
-  waterMesh.geometry.rotateX(-Math.PI/2);
-  scene.add(waterMesh);
-  const waterWall = new THREE.Mesh(new THREE.CylinderGeometry(TWIN_RADIUS-0.02, TWIN_RADIUS-0.02, 1, 84, 1, true), waterMat);
-  scene.add(waterWall);
+  const waterMesh = buildTwinWater();
+  const waterWall = new THREE.Mesh(new THREE.CylinderGeometry(TWIN_RADIUS-0.02, TWIN_RADIUS-0.02, 1, 84, 1, true), new THREE.MeshBasicMaterial({ color:0x5C88A0, transparent:true, depthWrite:false }));
+  const sky = buildTwinSky(), clouds = buildTwinClouds(), blobs = buildTwinBlobs();
+  scene.add(waterMesh, waterWall, sky, clouds, blobs);
 
   const scenery = buildTwinScenery(scene);
 
   const creatures = {}; // ensureCreatures가 서식지를 처음 열 때 채운다
 
-  twin = { renderer, scene, camera, ambient, hemi, sun, groundMesh, skirt, waterMesh, waterWall, scenery, creatures, target:null, snap:true, angle:0, clock:0, last:0 };
-  scene.background = new THREE.Color(0x8FB6D9);
+  twin = { renderer, scene, camera, ambient, hemi, sun, groundMesh, skirt, waterMesh, waterWall, sky, clouds, blobs, scenery, creatures, target:null, snap:true, angle:0, clock:0, last:0 };
   scene.fog = new THREE.FogExp2(0x8FB6D9, 0.01);
+  applyTwinLight();
   setTwinQuality(initialTwinQuality(renderer));
   resizeTwin();
   document.getElementById('twin-loading').style.display = 'none';
@@ -419,12 +416,20 @@ function stepTwinEnv(dt){
     twinEnv[n] = Math.abs(d) < 0.002 ? T.num[n] : twinEnv[n] + d*k;
     moved = true;
   });
-  twin.scene.background.lerp(T.sky, k);
-  twin.scene.fog.color.lerp(T.fogColor, k);
+  const su = twin.sky.material.uniforms, wu = twin.waterMesh.material.uniforms;
+  su.uTop.value.lerp(T.sky, k);
+  su.uHorizon.value.lerp(T.fogColor, k); // 안개는 지평선과 같은 색
+  twin.scene.fog.color.copy(su.uHorizon.value);
+  twin.clouds.material.color.lerp(T.cloud, k);
+  twin.skirt.material.color.lerp(T.skirt, k);
   twin.scene.fog.density = twinEnv.fog;
   twin.groundMesh.material.color.lerp(T.ground, k);
-  twin.waterMesh.material.color.lerp(T.water, k);
-  twin.waterMesh.material.opacity = twinEnv.waterOpacity;
+  wu.uDeep.value.lerp(T.water, k);
+  wu.uShallow.value.lerp(T.shallow, k);
+  wu.uFoam.value.lerp(T.foam, k);
+  wu.uOpacity.value = twinEnv.waterOpacity;
+  twin.waterWall.material.color.copy(wu.uDeep.value);
+  twin.waterWall.material.opacity = twinEnv.waterOpacity*0.3; // 앞쪽 물벽이 장면 전체를 덮으므로 옅게
   twin.scenery.trees.forEach(g=>g.userData.canopy.forEach(m=>m.material.color.lerp(g.userData.color || T.ground, k)));
   if(moved) updateTwinTerrain();
   return moved;
@@ -439,35 +444,44 @@ function updateTwin(inputs){
   const T = { habitat:currentHabitat, num:{ elev:0, pond:0, waterY:0, waterOpacity:0.8, fog:0.006, flow:0, bed:0, plant:0 } };
   if(currentHabitat === 'land'){
     const t = (inputs.temp+10)/45;
-    T.sky = col(twinLerpHex(0x8FB6D9, 0xE9C08A, t));
-    T.fogColor = T.sky;
+    T.sky = col(twinDusk(twinLerp3(0x86B4DE, 0x68AEE0, 0x7DB4D2, t), 0x1E2A52, 0.86));
+    T.fogColor = col(twinDusk(twinLerp3(0xDCEAF2, 0xF1EEDC, 0xFBDDB0, t), 0x6B5F7E, 0.8));
     T.num.fog = 0.004 + (inputs.hum/100)*0.02;
     T.num.elev = (inputs.elev/10)*1.75;
     T.num.pond = inputs.water > 0 ? 0.5 + (inputs.water/10)*(TWIN_POND_MAX-0.5) : 0;
     T.num.waterY = -0.06;
     let g = twinLerpHex(0xBFAF7C, 0x5E7F48, inputs.veg/10);
     T.ground = col(twinLerpHex(g, 0x8B8672, (inputs.elev/10)*0.5));
-    T.water = col(0x4E86A4);
+    T.water = col(0x3F8DB8);
+    T.shallow = col(0x8FD3D0);
     const base = twinLerpHex(0x7FA05C, 0x35563A, inputs.veg/10);
     twin.scenery.trees.forEach(o=>{ o.userData.color = col(twinLerpHex(base, o.userData.hueJitter > 0 ? 0xA8B86A : 0x24402A, Math.abs(o.userData.hueJitter)*0.7)); o.userData.size = 0.8 + (inputs.veg/10)*0.45; });
   } else if(currentHabitat === 'fresh'){
-    T.sky = col(twinLerpHex(0x9CC0D6, 0xDCCFA0, inputs.fwtemp/30));
-    T.fogColor = T.sky;
+    T.sky = col(twinDusk(twinLerp3(0x7FB4DC, 0x74B8DC, 0x86BCCB, inputs.fwtemp/30), 0x1E2C52, 0.86));
+    T.fogColor = col(twinDusk(twinLerp3(0xDCECF0, 0xE9F0E0, 0xF6E3B8, inputs.fwtemp/30), 0x625F80, 0.8));
     T.num.waterY = 0.85 + (inputs.fdepth/200)*1.35;
-    T.num.waterOpacity = 0.22 + (inputs.fdepth/200)*0.14;
+    T.num.waterOpacity = 0.3 + (inputs.fdepth/200)*0.2;
     T.num.flow = inputs.flow/150; T.num.bed = inputs.bed/10; T.num.plant = inputs.plant/10;
     T.ground = col(inputs.bed < 2 ? twinLerpHex(0x6E5C44, 0xCDB98A, inputs.bed/2) : twinLerpHex(0xCDB98A, 0x8F8B7C, (inputs.bed-2)/8));
-    T.water = col(twinLerpHex(0x4C8FA8, 0x6FA58C, inputs.plant/10));
+    T.water = col(twinLerpHex(0x3B8DB4, 0x5FA08C, inputs.plant/10));
+    T.shallow = col(twinLerpHex(0x9ADAD8, 0xA8D8B4, inputs.plant/10));
   } else {
     const t = (inputs.wtemp+2)/32;
-    T.sky = col(twinLerpHex(0x6F9DB8, 0xA8D3DA, t));
-    T.fogColor = col(twinLerpHex(0x7FAFC0, 0x8B9C84, inputs.turb/10));
-    T.num.fog = 0.006 + (inputs.turb/10)*0.045;
+    T.sky = col(twinDusk(twinLerpHex(0x5E9CCB, 0x62B7DB, t), 0x1A2A50, 0.86));
+    T.fogColor = col(twinDusk(twinLerpHex(0xA8D2F0, 0xBEBBA2, inputs.turb/10), 0x3F5478, 0.78));
+    T.num.fog = 0.026 + (inputs.turb/10)*0.036; // 맑아도 먼 곳은 푸르게 흐려진다
     T.num.waterY = 2.3 + (inputs.depth/10)*1.3;
     T.num.waterOpacity = 0.24 + (inputs.turb/10)*0.3;
-    T.ground = col(twinLerpHex(0xCDBD8E, 0x7C7F66, inputs.turb/10));
-    T.water = col(twinLerpHex(0x3F88A8, 0x6B8A74, inputs.turb/10));
+    T.ground = col(twinLerpHex(0xFFE0A6, 0xC4A878, inputs.turb/10));
+    T.water = col(twinLerpHex(0x2C86C8, 0x6F8A7C, inputs.turb/10));
+    T.shallow = col(twinLerpHex(0x9ADCEB, 0xC6B68E, inputs.turb/10));
+    T.skirt = col(0xC9AE78);
   }
+  if(twinIsDark()){ T.water.lerp(col(0x24406A), 0.5); T.shallow.lerp(col(0x4A6A94), 0.5); }
+  T.cloud = col(TWIN_LIGHT[twinIsDark() ? 'dusk' : 'day'].cloud);
+  T.foam = col(twinDusk(0xFFFFFF, 0xA9B6D8, 0.8));
+  T.skirt = T.skirt || col(0x8A7454);
+  applyTwinLight();
   twin.target = T;
   setSceneryTargets(twin.scenery, inputs);
   refreshTwinObstacles();
@@ -525,7 +539,8 @@ function animateTwinFrame(now){
   if(!twin || currentMode !== 'twin'){ twinRafId = null; if(twin) twin.last = 0; return; }
   const dt = (now && twin.last) ? Math.min(0.12, Math.max(0, (now - twin.last)/1000)) : 0.016;
   twin.last = now || 0;
-    // 멈춘 상태에서는 화면이 자리 잡은 뒤 다시 그리지 않는다
+  if(twin.dark !== twinIsDark()) updateTwin(readInputs()); // 화면 테마가 바뀌면 하늘과 빛도 바꾼다
+  // 멈춘 상태에서는 화면이 자리 잡은 뒤 다시 그리지 않는다
   twin.settle = twinReducedMotion.matches ? (twin.settle || 0) + dt : 0;
   if(twin.settle > 4){ twinRafId = requestAnimationFrame(animateTwinFrame); return; }
   const still = twinReducedMotion.matches; // 동작 줄이기: 카메라·생물을 멈추고 위치·크기 변화만 반영
@@ -601,6 +616,8 @@ function animateTwinFrame(now){
   else twin.waterMesh.position.y = twinEnv.waterY;
 
   updateTwinCamera(dt, snapCamera);
+  fadeTwinBlockers(dt, snapCamera || still);
+  animateTwinAtmos(dt, still);
   if(!still) animateTwinRipples(dt);
 
   // 그림자는 두 프레임에 한 번만 다시 그린다
@@ -622,6 +639,7 @@ const TWIN_QUALITY = [
 function setTwinQuality(level){
   const q = TWIN_QUALITY[level], sun = twin.sun;
   twin.level = level;
+  setTwinAtmosQuality(level);
   twin.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.ratio));
   sun.castShadow = q.shadow > 0;
   if(q.shadow && sun.shadow.mapSize.x !== q.shadow){
