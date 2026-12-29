@@ -287,13 +287,15 @@ const FRESH_SPECIES = [
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }, { key:'fwtemp', full:25, zero:30, basis:'제안' }] },
   { id:'kawamebari', name:'꺽저기', latin:'Coreoperca kawamebari', code:'PI-18', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
     src:{ text:'보성강 조사: 정체 수역에 서식. 느린 흐름, 자갈과 돌, 수초가 있는 곳', url:'https://koreascience.kr/article/JAKO201333958959631.page?lang=ko', level:'방향',
-      also:{ text:'국립환경과학원 HSI 자료집 214쪽(보성강 문헌 3건): 수심 0.4~0.8m, 유속 0~0.2m/s, 모래~굵은자갈', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } }, factors:{
-    fdepth:{type:'range',lo:40,hi:80,softness:60,softLo:40,weight:1.6,basis:'수치'}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2,basis:'경향'}, bed:{type:'range',lo:2,hi:7,softness:5,weight:1.4,basis:'경향'}, plant:{type:'target',target:7,tol:6,weight:2,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+      also:{ text:'국립환경과학원 HSI 자료집 214쪽(보성강 문헌 3건): 수심 0.4~0.8m, 유속 0~0.2m/s, 모래~굵은자갈', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치',
+      also:{ text:'금강 조사: 수질오염과 사람에 의한 서식지 훼손으로 분포가 더 줄 수 있음', url:'https://www.mdpi.com/2073-4441/12/6/1690', level:'방향' } } }, factors:{
+    fdepth:{type:'range',lo:40,hi:80,softness:60,softLo:40,weight:1.6,basis:'수치'}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2,basis:'경향'}, bed:{type:'range',lo:2,hi:7,softness:5,weight:1.4,basis:'경향'}, plant:{type:'target',target:7,tol:6,weight:2,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:20, zero:0, basis:'제안' }] },
   { id:'cottus', name:'둑중개', latin:'Cottus koreanus', code:'PI-19', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
     src:{ text:'수심 1m 미만, 10~20cm 크기 돌 이용, 찬물에 사는 냉수성', url:'https://www.tandfonline.com/doi/full/10.1080/19768354.2016.1165286', level:'수치',
-      also:{ text:'국립환경과학원 HSI 자료집 208쪽(문헌 6건): 수심 0.2~0.5m, 유속 0.3~0.8m/s. 유속은 점수에 반영하지 않음', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치' } }, factors:{
-    fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:2.2,basis:'경향'}, fdepth:{type:'range',lo:0,hi:100,softness:60,weight:1.6,basis:'수치'}, bed:{type:'target',target:8,tol:5,weight:1.8,basis:'수치'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+      also:{ text:'국립환경과학원 HSI 자료집 208쪽(문헌 6건): 수심 0.2~0.5m, 유속 0.3~0.8m/s. 유속은 점수에 반영하지 않음', url:'https://water.nier.go.kr/web/board/2/1791/', level:'수치',
+      also:{ text:'상류 저수지·골프장 건설, 하천 정비, 수질오염으로 개체군이 크게 줄었음', url:'https://link.springer.com/article/10.1007/s13258-024-01600-z', level:'방향' } } }, factors:{
+    fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:2.2,basis:'경향'}, fdepth:{type:'range',lo:0,hi:100,softness:60,weight:1.6,basis:'수치'}, bed:{type:'target',target:8,tol:5,weight:1.8,basis:'수치'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:5, zero:0, basis:'제안' }, { key:'fwtemp', full:25, zero:28, basis:'full' }] },
   { id:'lamprey', name:'다묵장어', latin:'Lethenteron reissneri', code:'PI-20', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
     src:{ text:'출현 지점 수심 8~100cm, 수생식물이 많은 하천, 유생은 펄·모래·잔자갈 70:20:10 선호', url:'https://koreascience.kr/article/JAKO201307659096760.page?lang=ko', level:'수치',
@@ -302,8 +304,9 @@ const FRESH_SPECIES = [
     limits:[{ key:'fdepth', full:5, zero:0, basis:'제안' }] },
   // 아래 종의 가중치·허용폭·감쇠폭은 제안값(가정)이다.
   { id:'phoxinus', name:'연준모치', latin:'Phoxinus phoxinus', code:'PI-21', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
-    src:{ text:'어천 용천수 조사: 수온 9.7~14.3℃, 수심 0.3~1.5m, 유속 0.24~1.28m/s, 바위 40%와 큰돌 20%. 급여울보다 소에 많음', url:'https://doi.org/10.13047/KJEE.2019.33.3.256', level:'수치' }, factors:{
-    fwtemp:{type:'range',lo:9,hi:15,softness:10,weight:2.2,basis:'수치'}, fdepth:{type:'range',lo:30,hi:150,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:25,hi:130,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:8,tol:5,weight:1.8,basis:'수치'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+    src:{ text:'어천 용천수 조사: 수온 9.7~14.3℃, 수심 0.3~1.5m, 유속 0.24~1.28m/s, 바위 40%와 큰돌 20%. 급여울보다 소에 많음', url:'https://doi.org/10.13047/KJEE.2019.33.3.256', level:'수치',
+      also:{ text:'해외 자료(스페인 라라운강): 하천을 곧게 정비한 구간에서 밀도가 더 낮음', url:'https://link.springer.com/article/10.1007/s10750-004-7422-2', level:'방향' } }, factors:{
+    fwtemp:{type:'range',lo:9,hi:15,softness:10,weight:2.2,basis:'수치'}, fdepth:{type:'range',lo:30,hi:150,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:25,hi:130,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:8,tol:5,weight:1.8,basis:'수치'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }, { key:'fwtemp', full:26.2, zero:29.2, basis:'full' }] },
   // 흑천(큰돌)과 달천(모래~굵은자갈)의 하상이 어긋나 두 범위를 합치고 confCap으로 신뢰도를 낮춘다
   { id:'signifer', name:'묵납자루', latin:'Acheilognathus signifer', code:'PI-22', status:'멸종위기 야생생물 II급', habitat:'fresh', confCap:{ level:'낮음', why:'조사한 하천마다 하상과 수심이 달라요' }, cls:'어류',
@@ -321,8 +324,9 @@ const FRESH_SPECIES = [
   // 수심은 넣지 않는다: 논문에서 수심에 대한 선택성이 크지 않았다
   { id:'obscura', name:'남방동사리', latin:'Odontobutis obscura', code:'PI-23', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
     src:{ text:'거제 산양천 조사: 채집된 모든 지점에서 작은돌(cobble) 이상의 하상이 50% 이상', url:'https://doi.org/10.11614/KSL.2021.54.2.079', level:'수치',
-      also:{ text:'국립생태원: 유속이 매우 느리고 하상이 자갈 또는 진흙인 곳. 논문의 하상과 다름', url:'https://www.nie.re.kr/nie/pgm/edSpecies/view.do?menuNo=200121&speciesSn=94', level:'약함' } }, factors:{
-    bed:{type:'target',target:8,tol:5,weight:2.2,basis:'수치'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+      also:{ text:'국립생태원: 유속이 매우 느리고 하상이 자갈 또는 진흙인 곳. 논문의 하상과 다름', url:'https://www.nie.re.kr/nie/pgm/edSpecies/view.do?menuNo=200121&speciesSn=94', level:'약함',
+      also:{ text:'산양천 제방 공사가 하나뿐인 서식지를 위협할 수 있음', url:'https://www.mdpi.com/2076-2615/14/21/3083', level:'방향' } } }, factors:{
+    bed:{type:'target',target:8,tol:5,weight:2.2,basis:'수치'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:5, zero:0, basis:'제안' }] },
   // 유속은 "빠른 여울"을 위 환산 규칙(40~120cm/s)으로 옮긴 가정
   { id:'hangiongensis', name:'한둑중개', latin:'Cottus hangiongensis', code:'PI-24', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
