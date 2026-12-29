@@ -477,6 +477,8 @@ function showHabitatFields(){
 }
 // 분류 막대는 종 단위 결과가 나오는 화면에만, 묶어 보기는 계산기에만 쓴다
 function showTaxBar(){
+  // 종 목록은 환경 변수를 쓰지 않으므로 패널을 접고 표를 넓게 쓴다
+  document.querySelector('.layout').classList.toggle('no-panel', currentMode==='directory');
   document.getElementById('tax-bar').style.display = ['calc','compare','twin'].includes(currentMode) ? '' : 'none';
   document.getElementById('tax-group').style.display = currentMode==='calc' ? '' : 'none';
 }
@@ -506,6 +508,8 @@ function switchMode(m){
   if(currentMode === 'twin') stopTwin();
   hideTwinInfo();
   currentMode = m;
+  // 휴대폰에서는 패널이 탭 위에 있어, 패널이 사라지거나 나타나도 누른 탭이 제자리에 있게 한다
+  const tabs = document.querySelector('.mode-tabs'), tabsTop = tabs.getBoundingClientRect().top;
   ['calc','compare','coexist','twin','directory'].forEach(k=>{
     document.getElementById('mode-'+k).classList.toggle('active', k===m);
     document.getElementById('view-'+k).style.display = k===m ? '' : 'none';
@@ -517,6 +521,8 @@ function switchMode(m){
   setBackendStatus(m==='compare' ? (backendDb ? '계정에 자동 저장됩니다' : '지점은 이 기기의 브라우저에만 저장돼요') : '');
   if(m === 'twin'){ startTwin(); }
   if(m === 'directory') document.getElementById('summary-line').textContent = ''; else render();
+  const moved = tabs.getBoundingClientRect().top - tabsTop;
+  if(Math.abs(moved) > 1) window.scrollBy({ top:moved, behavior:'instant' });
 }
 
 // 계절 재생: 달이 바뀔 때 슬라이더를 다음 값으로 부드럽게 옮긴다 (SEASON_TWEEN_MS 동안 보간)
@@ -624,7 +630,7 @@ document.getElementById('twin-filters').addEventListener('click', e=>{
 // CSP가 인라인 onclick을 막으므로 data-action에 적힌 이름을 여기서 찾아 실행한다. 목록에 없는 이름은 무시한다.
 const ACTIONS = {
   switchHabitat, switchMode, toggleTheme, resetAll, saveSite, toggleSeason, shareLink, exportReport,
-  fitSpecies, fitPair, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
+  toggleModeledOnly, fitSpecies, fitPair, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
   resetTax: ()=>onTaxChange('family', ''),
 };
 document.addEventListener('click', e=>{

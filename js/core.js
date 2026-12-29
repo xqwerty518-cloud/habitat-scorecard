@@ -24,12 +24,21 @@ function initDirectory(){
 }
 
 // 화면의 목록과 PDF가 같은 조건을 쓴다
+let modeledOnly = false; // 적합도를 계산할 수 있는 종만 보기
+function toggleModeledOnly(){
+  modeledOnly = !modeledOnly;
+  const btn = document.getElementById('dir-modeled');
+  btn.classList.toggle('active', modeledOnly);
+  btn.setAttribute('aria-pressed', String(modeledOnly));
+  renderDirectory();
+}
 function directoryRows(){
   const q = document.getElementById('dir-search').value.trim();
   const cls = document.getElementById('dir-class').value;
   const grade = document.getElementById('dir-grade').value;
   const guild = document.getElementById('dir-guild').value;
   return FULL_SPECIES_LIST.filter(r=>{
+    if(modeledOnly && !MODELED_MAP[r.n]) return false;
     if(q && !r.n.includes(q)) return false;
     if(cls!=='all' && r.c!==cls) return false;
     if(grade!=='all' && r.g!==grade) return false;
@@ -626,7 +635,7 @@ function renderCompare(){
   document.getElementById('summary-line').textContent = sites.length ? `${sites.length}개 지점 비교 중` : '';
 
   if(sites.length===0){
-    wrap.innerHTML = `<p class="empty-note">저장된 지점이 없습니다. 왼쪽 패널에서 조건을 조정한 뒤 “이 조건을 지점으로 저장”을 눌러보세요. 여러 지점을 저장하면 종별 점수를 나란히 비교할 수 있습니다.</p>`;
+    wrap.innerHTML = `<p class="empty-note">저장된 지점이 없습니다. 환경 변수를 조정하고 저장하면 여러 지점의 종별 점수를 나란히 비교할 수 있습니다.<button type="button" class="save-btn" data-action="saveSite">지금 조건을 지점으로 저장</button></p>`;
     return;
   }
   let html = '<div class="compare-tools"><button type="button" class="ghost-btn" data-action="exportCompareCsv">표를 CSV로 저장</button></div><div class="compare-scroll"><table class="compare-table"><thead><tr><th>종</th>';

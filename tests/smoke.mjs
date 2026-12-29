@@ -146,6 +146,17 @@ async function testModes(habitat) {
     check(await page.evaluate(() => { const w = document.querySelector('.directory-table-wrap'); return document.documentElement.scrollWidth <= window.innerWidth + 1 && w.scrollWidth <= w.clientWidth + 1; }), '모바일 폭 종 목록에서 가로 스크롤이 생김');
     await page.setViewportSize({ width: 1300, height: 900 });
     await page.selectOption('#dir-guild', 'all');
+    // 계산 가능한 종만 보기, 패널 접기, 탭 자리 유지
+    const dir = await page.evaluate(() => {
+      const rows = () => document.querySelectorAll('#dir-tbody tr').length, hidden = () => getComputedStyle(document.querySelector('.panel')).display === 'none';
+      const all = rows(); toggleModeledOnly();
+      const only = rows(), links = document.querySelectorAll('#dir-tbody .dir-link').length; toggleModeledOnly();
+      const wide = hidden(), top = () => document.querySelector('.mode-tabs').getBoundingClientRect().top;
+      switchMode('calc'); document.querySelector('.mode-tabs').scrollIntoView({ block: 'center', behavior: 'instant' });
+      const before = top(); switchMode('directory'); const shift = Math.abs(top() - before); switchMode('calc'); const back = hidden(); switchMode('directory');
+      return { ok: only === links && only === MODELED_COUNT && rows() === all, wide, back, shift: Math.round(shift) };
+    });
+    check(dir.ok && dir.wide && !dir.back && dir.shift <= 2, `종 목록 보기 방식이 다름: ${JSON.stringify(dir)}`);
     await page.click('#dir-tbody .dir-link');
     await page.waitForTimeout(300);
     check(await page.$eval('#mode-calc', el => el.classList.contains('active')), '"적합도 보기" 클릭 후 계산기로 이동하지 않음');

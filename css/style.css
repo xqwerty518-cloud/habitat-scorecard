@@ -214,6 +214,9 @@
 
   .layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start;margin-top:26px;}
   .layout > *{min-width:0;}
+  .layout.no-panel{grid-template-columns:minmax(0,1fr);}
+  .layout.no-panel .panel{display:none;}
+  .empty-note .save-btn{margin-top:16px;}
   @media (max-width:860px){ .layout{grid-template-columns:minmax(0,1fr);} }
 
   .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:22px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;}
@@ -478,6 +481,9 @@
     .directory-table th,.directory-table td{padding:9px 5px;}
     .directory-table .dir-prey{font-size:11.5px;letter-spacing:-.03em;}
     .directory-table th{white-space:nowrap;}
+    .directory-controls{display:grid;grid-template-columns:1fr 1fr;}
+    .directory-controls input{grid-column:1/-1;}
+    .directory-controls > *{min-width:0;width:100%;}
     .dir-link{padding:5px 6px;}
   }
 
