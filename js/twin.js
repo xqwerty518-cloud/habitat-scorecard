@@ -444,38 +444,38 @@ function updateTwin(inputs){
   const T = { habitat:currentHabitat, num:{ elev:0, pond:0, waterY:0, waterOpacity:0.8, fog:0.006, flow:0, bed:0, plant:0, cover:0, rays:0 } };
   if(currentHabitat === 'land'){
     const t = (inputs.temp+10)/45;
-    T.sky = col(twinDusk(twinLerp3(0x86B4DE, 0x68AEE0, 0x7DB4D2, t), 0x1E2A52, 0.86));
+    T.sky = col(twinDusk(twinLerp3(0x74ACE4, 0x4FA3E6, 0x69AEDC, t), 0x1E2A52, 0.86));
     T.fogColor = col(twinDusk(twinLerp3(0xDCEAF2, 0xF1EEDC, 0xFBDDB0, t), 0x6B5F7E, 0.8));
-    T.num.fog = 0.004 + (inputs.hum/100)*0.02;
+    T.num.fog = 0.002 + Math.pow(inputs.hum/100, 2)*0.018;
     T.num.elev = (inputs.elev/10)*1.75;
     T.num.pond = inputs.water > 0 ? 0.5 + (inputs.water/10)*(TWIN_POND_MAX-0.5) : 0;
     T.num.waterY = -0.06;
     T.num.cover = inputs.veg/10;
-    let g = twinLerpHex(0xBFAF7C, 0x5E7F48, inputs.veg/10);
+    let g = twinLerpHex(0xCDB56E, 0x488A42, inputs.veg/10);
     T.ground = col(twinLerpHex(g, 0x8B8672, (inputs.elev/10)*0.5));
-    T.water = col(0x3F8DB8);
-    T.shallow = col(0x8FD3D0);
-    const base = twinLerpHex(0x7FA05C, 0x35563A, inputs.veg/10);
+    T.water = col(0x2585C4);
+    T.shallow = col(0x7FDBD6);
+    const base = twinLerpHex(0x7DAE4C, 0x2F6636, inputs.veg/10);
     twin.scenery.trees.forEach(o=>{ o.userData.color = col(twinLerpHex(base, o.userData.hueJitter > 0 ? 0xA8B86A : 0x24402A, Math.abs(o.userData.hueJitter)*0.7)); o.userData.size = (0.8 + (inputs.veg/10)*0.45)*o.userData.build; });
   } else if(currentHabitat === 'fresh'){
-    T.sky = col(twinDusk(twinLerp3(0x7FB4DC, 0x74B8DC, 0x86BCCB, inputs.fwtemp/30), 0x1E2C52, 0.86));
+    T.sky = col(twinDusk(twinLerp3(0x6CACE2, 0x57ACE2, 0x72B8D2, inputs.fwtemp/30), 0x1E2C52, 0.86));
     T.fogColor = col(twinDusk(twinLerp3(0xDCECF0, 0xE9F0E0, 0xF6E3B8, inputs.fwtemp/30), 0x625F80, 0.8));
     T.num.waterY = 0.85 + (inputs.fdepth/200)*1.35;
-    T.num.waterOpacity = 0.3 + (inputs.fdepth/200)*0.2;
+    T.num.waterOpacity = 0.26 + (inputs.fdepth/200)*0.2;
     T.num.flow = inputs.flow/150; T.num.bed = inputs.bed/10; T.num.plant = inputs.plant/10; T.num.cover = 1;
-    T.ground = col(inputs.bed < 2 ? twinLerpHex(0x6E5C44, 0xCDB98A, inputs.bed/2) : twinLerpHex(0xCDB98A, 0x8F8B7C, (inputs.bed-2)/8));
-    T.water = col(twinLerpHex(0x3B8DB4, 0x5FA08C, inputs.plant/10));
+    T.ground = col(inputs.bed < 2 ? twinLerpHex(0x6E5C44, 0xCDB98A, inputs.bed/2) : twinLerpHex(0xDEC68C, 0xB4AA8C, (inputs.bed-2)/8));
+    T.water = col(twinLerpHex(0x10A0CC, 0x2FA88C, inputs.plant/10));
     T.shallow = col(twinLerpHex(0x9ADAD8, 0xA8D8B4, inputs.plant/10));
   } else {
     const t = (inputs.wtemp+2)/32;
-    T.sky = col(twinDusk(twinLerpHex(0x5E9CCB, 0x62B7DB, t), 0x1A2A50, 0.86));
-    T.fogColor = col(twinDusk(twinLerpHex(0xA8D2F0, 0xBEBBA2, inputs.turb/10), 0x3F5478, 0.78));
-    T.num.fog = 0.026 + (inputs.turb/10)*0.036; // 맑아도 먼 곳은 푸르게 흐려진다
+    T.sky = col(twinDusk(twinLerpHex(0x3F8ED0, 0x3FAEE2, t), 0x1A2A50, 0.86));
+    T.fogColor = col(twinDusk(twinLerpHex(0x8CCBF4, 0xBCB996, inputs.turb/10), 0x3F5478, 0.78));
+    T.num.fog = 0.016 + Math.pow(inputs.turb/10, 1.6)*0.046; // 맑아도 먼 곳은 푸르게 흐려진다
     T.num.waterY = 2.3 + (inputs.depth/10)*1.3;
-    T.num.waterOpacity = 0.24 + (inputs.turb/10)*0.3;
-    T.num.rays = Math.pow(1 - inputs.turb/10, 1.5)*(twinIsDark() ? 0.16 : 0.42);
-    T.ground = col(twinLerpHex(0xFFE0A6, 0xC4A878, inputs.turb/10));
-    T.water = col(twinLerpHex(0x2C86C8, 0x6F8A7C, inputs.turb/10));
+    T.num.waterOpacity = 0.14 + Math.pow(inputs.turb/10, 1.6)*0.4;
+    T.num.rays = Math.pow(1 - inputs.turb/10, 1.5)*(twinIsDark() ? 0.16 : 0.34);
+    T.ground = col(twinLerpHex(0xE6C68E, 0xC4A878, inputs.turb/10));
+    T.water = col(twinLerpHex(0x1478CC, 0x6F8A72, inputs.turb/10));
     T.shallow = col(twinLerpHex(0x9ADCEB, 0xC6B68E, inputs.turb/10));
     T.skirt = col(0xC9AE78);
   }
@@ -634,9 +634,9 @@ function animateTwinFrame(now){
 // ---- 화질 단계 ----
 // 느린 기기에서는 단계를 올려 가볍게 그린다. 그림자가 가장 무겁고 그다음이 해상도다.
 const TWIN_QUALITY = [
-  { ratio:2,    shadow:2048 },
-  { ratio:1.25, shadow:1024 },
-  { ratio:1,    shadow:0 },
+  { ratio:2,    shadow:2048, least:1.5 }, // least: 화소가 성긴 모니터에서도 이 배율로 그려 줄여 보여준다
+  { ratio:1.75, shadow:1024 },
+  { ratio:1.25, shadow:0 },
   { ratio:0.7,  shadow:0 },
 ];
 function setTwinQuality(level){
@@ -644,7 +644,7 @@ function setTwinQuality(level){
   twin.level = level;
   setTwinAtmosQuality(level);
   setTwinDecorQuality(level);
-  twin.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.ratio));
+  twin.renderer.setPixelRatio(Math.max(q.least || 0, Math.min(window.devicePixelRatio || 1, q.ratio)));
   sun.castShadow = q.shadow > 0;
   if(q.shadow && sun.shadow.mapSize.x !== q.shadow){
     sun.shadow.mapSize.set(q.shadow, q.shadow);
@@ -662,14 +662,14 @@ function initialTwinQuality(renderer){
 // 약 1초마다 평균 프레임 시간을 보고 느리면 한 단계 낮춘다.
 // 낮춰도 빨라지지 않으면(절전 모드의 30fps 제한 등) 되돌리고 멈춘다.
 function tuneTwinQuality(now){
-  const q = twin.tune || (twin.tune = { from:0, n:0, prev:0, done:false });
+  const q = twin.tune || (twin.tune = { from:0, n:0, prev:0, done:false, skip:true });
   if(!now || q.done) return;
   if(!q.from || now - q.last > 1500){ q.from = q.last = now; q.n = 0; return; } // 탭 전환 등으로 끊긴 구간은 제외
   q.last = now; q.n++;
   if(now - q.from < 1000 || q.n < 4) return;
   const avg = (now - q.from)/q.n;
   q.from = 0;
-  if(q.skip){ q.skip = false; return; }   // 단계를 바꾼 직후에는 셰이더 준비 시간이 섞인다
+  if(q.skip){ q.skip = false; return; }   // 처음 열 때와 단계를 바꾼 직후에는 준비 시간이 섞인다
   if(q.prev && avg > q.prev*0.9){ setTwinQuality(twin.level - 1); q.done = true; return; }
   q.prev = 0;
   if(avg > 24 && twin.level < TWIN_QUALITY.length - 1){ q.prev = avg; q.skip = true; setTwinQuality(twin.level + 1); }

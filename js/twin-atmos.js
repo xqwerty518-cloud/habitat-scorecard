@@ -9,8 +9,8 @@ function twinIsDark(){
 }
 // 어두운 화면은 해 질 녘으로 그린다. 동물 색이 보일 만큼은 밝게 둔다.
 const TWIN_LIGHT = {
-  day:  { sun:0xFFE6BC, sunK:0.74, sky:0xA9CBF5, ground:0x8C8A68, hemiK:0.42, amb:0xB9CBF2, ambK:0.22, cloud:0xFFFFFF },
-  dusk: { sun:0xFFC79A, sunK:0.5,  sky:0x7E96D6, ground:0x5A5668, hemiK:0.42, amb:0x8FA0D8, ambK:0.24, cloud:0x7F86AE },
+  day:  { sun:0xFFE8C0, sunK:1.0, sky:0xA4C8FF, ground:0x86845A, hemiK:0.34, amb:0xAFC4F5, ambK:0.15, cloud:0xFFFFFF },
+  dusk: { sun:0xFFC58E, sunK:0.7,  sky:0x7E98E2, ground:0x524E66, hemiK:0.38, amb:0x8398DC, ambK:0.2, cloud:0x7F86AE },
 };
 // 세 가지 색 사이를 잇는다 (0: 첫 색, 0.5: 가운데, 1: 끝 색)
 function twinLerp3(a, b, c, t){ return t < 0.5 ? twinLerpHex(a, b, t*2) : twinLerpHex(b, c, t*2 - 1); }
