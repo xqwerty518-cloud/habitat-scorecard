@@ -77,7 +77,8 @@ const LAND_SPECIES = [
     slope:{type:'range',lo:15,hi:24,softness:15,weight:1.5,basis:'수치'} } },
   { id:'squirrel', name:'하늘다람쥐', latin:'Pteromys volans', code:'MA-05', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류',
     src:{ text:'배설 흔적 411건: 평균 고도 483m, 하천까지 평균 236m', url:'https://link.springer.com/article/10.1186/s41610-021-00190-1', level:'수치',
-      also:{ text:'원주 조사: 둥지는 주로 조림지 침엽수, 배설 흔적은 주로 활엽수에서 확인', url:'https://koreascience.kr/article/JAKO201336049119162.page', level:'방향' } }, factors:{
+      also:{ text:'원주 조사: 둥지는 주로 조림지 침엽수, 배설 흔적은 주로 활엽수에서 확인', url:'https://koreascience.kr/article/JAKO201336049119162.page', level:'방향',
+      also:{ text:'핀란드 조사(해외 자료): 도시 구간을 더 빨리 지나감. 출현에는 영향이 없다는 핀란드의 다른 연구도 있어 교란 근거로 세지 않음', url:'https://doi.org/10.1186/s40462-016-0071-z', level:'방향' } } }, factors:{
     temp:{type:'range',lo:-10,hi:20,softness:15,basis:'없음'}, hum:{type:'range',lo:40,hi:80,softness:30,basis:'없음'},
     water:{type:'target',target:3,tol:6,basis:'수치'}, veg:{type:'target',target:9,tol:4,weight:2.4,basis:'경향'},
     food:{type:'target',target:6,tol:5,basis:'없음'}, dist:{type:'target',target:1,tol:4,weight:2.4,basis:'없음'},
@@ -97,10 +98,12 @@ const LAND_SPECIES = [
   { id:'marten', name:'담비', latin:'Martes flavigula', code:'MA-06', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류',
     src:{ text:'9개체 추적: 평균 행동권 32.2㎢, 활엽수림 선호', url:'https://s-space.snu.ac.kr/handle/10371/124971', level:'방향',
       also:{ text:'서식지 연구: 고도와 식생 피복이 가장 중요한 변수', url:'https://publish.csiro.au/wr/wr21185', level:'방향',
-      also:{ text:'헤이룽장성 라오예링 모형(해외 자료): 고도 600~700m에서 출현 확률이 가장 높고 마을에서 멀수록 높음. 도로는 3km까지는 멀수록 낮아지다가 그 뒤 높아짐', url:'https://www.ecologica.cn/html/2023/23/stxb202211013120.htm', level:'수치' } } }, factors:{
+      also:{ text:'헤이룽장성 라오예링 모형(해외 자료): 고도 600~700m에서 출현 확률이 가장 높고 마을에서 멀수록 높음. 도로는 3km까지는 멀수록 낮아지다가 그 뒤 높아짐', url:'https://www.ecologica.cn/html/2023/23/stxb202211013120.htm', level:'수치',
+      also:{ text:'오대산 조사: 흔적의 96%가 물에서 600m 안, 주거지와 경작지에서 1,400m 넘게 떨어진 곳에 많음', url:'https://doi.org/10.7747/jfes.2015.31.4.261', level:'수치',
+      also:{ text:'해외 자료(러시아 연해주): 벌목으로 서식지가 줄고 먹이가 고갈되어 개체수가 꾸준히 감소', url:'https://doi.org/10.37102/2782-1978_2022_2_4', level:'방향' } } } } }, factors:{
     temp:{type:'range',lo:-8,hi:25,softness:15,basis:'없음'}, hum:{type:'range',lo:35,hi:80,softness:30,basis:'없음'},
     water:{type:'target',target:4,tol:6,basis:'없음'}, veg:{type:'target',target:7,tol:5,weight:1.4,basis:'경향'},
-    food:{type:'target',target:7,tol:5,weight:1.5,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.3,basis:'경향'},
+    food:{type:'target',target:7,tol:5,weight:1.5,basis:'경향'}, dist:{type:'target',target:3,tol:5,weight:1.3,basis:'경향'},
     elev:{type:'target',target:5,tol:6,weight:0.8,basis:'수치'} } },
   { id:'fox', name:'여우', latin:'Vulpes vulpes peculiosa', code:'MA-07', status:'멸종위기 야생생물 I급 · 소백산 복원사업(2012~) 진행 중', habitat:'land', cls:'포유류',
     src:{ text:'HSI 모델: 경사 0~15°는 1점, 45°를 넘으면 0점. 임상(가중치 2배), 향, 수계와 도로로부터의 거리도 평가', url:'https://koreascience.kr/article/JAKO202225851589266.pub?lang=ko', level:'수치' }, factors:{
@@ -158,10 +161,11 @@ const LAND_SPECIES = [
       also:{ text:'월악산 7마리 추적: 겨울잠 장소는 산 암벽 3마리, 밭 근처 바위 1마리, 개울둑 3마리', url:'https://www.sciengine.com/doi/pdf/8E0EA2BA580B48229A28B4DE790AB763', level:'수치',
       also:{ text:'월악산 추적 모형: 하천, 침엽수림·혼효림, 농경지, 민가와 가까운 곳을 이용. 농경지와 민가 쪽 결과는 교란 목표값과 방향이 다름', url:'https://pubmed.ncbi.nlm.nih.gov/22559960/', level:'방향' } } } }, factors:{
     temp:{type:'range',lo:6,hi:27,softness:12,basis:'없음'}, water:{type:'target',target:5,tol:6,basis:'경향'}, veg:{type:'target',target:5,tol:6,basis:'경향'}, dist:{type:'target',target:3,tol:5,weight:1.8,basis:'없음'} } },
-  { id:'racerunner', name:'표범장지뱀', latin:'Eremias argus', code:'RE-03', status:'멸종위기 야생생물 II급', habitat:'land', cls:'파충류',
+  { id:'racerunner', name:'표범장지뱀', latin:'Eremias argus', code:'RE-03', status:'멸종위기 야생생물 II급', habitat:'land', confCap:{ level:'보통', why:'조사마다 알맞은 고도가 달라요' }, cls:'파충류',
     src:{ text:'서·남해 해안과 섬의 사구 초지. 내륙은 큰 하천의 충적토나 제방 초지에서 드물게 관찰', url:'https://species.nibr.go.kr/species-detail/120000059473', level:'약함',
-      also:{ text:'분포 연구: 확인 지점 고도의 가운데 절반이 4~39m', url:'https://koreascience.kr/article/JAKO201726439088160.page?lang=ko', level:'수치' } }, factors:{
-    veg:{type:'target',target:3,tol:4,weight:2,basis:'경향'}, dist:{type:'target',target:2,tol:4,weight:1.5,basis:'없음'}, elev:{type:'target',target:0,tol:4,weight:2.4,basis:'수치'} } },
+      also:{ text:'분포 연구: 확인 지점 고도의 가운데 절반이 4~39m', url:'https://koreascience.kr/article/JAKO201726439088160.page?lang=ko', level:'수치',
+      also:{ text:'국내 분포 모형(2026): 도시화와 농경으로 분포가 조각남. 현재 적합한 곳은 강원·경북 북부 산지로 나와 위 고도 조사와 다름', url:'https://doi.org/10.11628/ksppe.2026.29.1.117', level:'방향' } } }, factors:{
+    veg:{type:'target',target:3,tol:4,weight:2,basis:'경향'}, dist:{type:'target',target:2,tol:4,weight:1.5,basis:'경향'}, elev:{type:'target',target:0,tol:4,weight:2.4,basis:'수치'} } },
   { id:'woodpecker', name:'까막딱다구리', latin:'Dryocopus martius', code:'AV-06', status:'멸종위기 야생생물 II급', habitat:'land', cls:'조류',
     src:{ text:'오래된 참나무·소나무 같은 고목이 있는 울창한 숲', url:'https://species.nibr.go.kr/species-detail/120000001916', level:'약함',
       also:{ text:'노거수가 있는 침엽수림이나 혼효림에 서식, 산림 벌채와 함께 수가 급감', url:'https://encykorea.aks.ac.kr/Article/E0011210', level:'약함',
@@ -365,10 +369,11 @@ const MARINE_SPECIES = [
       also:{ text:'제주 조사: 발견 당시 수온 12.9~25.1℃, 다른 조사 12.6~27.5℃', url:'https://koreascience.kr/article/JAKO201506959397372.page', level:'수치',
       also:{ text:'잔지바르 조사(해외 자료): 관광선이 있으면 먹이활동, 휴식, 사회활동이 줄고 이동이 늘어남', url:'https://www.int-res.com/abstracts/esr/v11/esr00265', level:'방향',
       also:{ text:'호주 하구 조사(해외 자료): 두 곳 중 한 곳에서만 선박이 많을수록 출현이 줄어듦', url:'https://link.springer.com/article/10.1007/s10750-016-3061-7', level:'방향',
-      also:{ text:'서호주 조사(해외 자료): 봄 7~13m, 가을 7~10m 깊이에서 출현 확률이 높음. 수심 목표값보다 얕아서 근거로 세지 않음', url:'https://doi.org/10.3389/fmars.2021.617518', level:'방향' } } } } }, factors:{
+      also:{ text:'서호주 조사(해외 자료): 봄 7~13m, 가을 7~10m 깊이에서 출현 확률이 높음. 수심 목표값보다 얕아서 근거로 세지 않음', url:'https://doi.org/10.3389/fmars.2021.617518', level:'방향',
+      also:{ text:'서호주 샤크만 조사(해외 자료): 상어가 적을 때는 먹이 밀도에 비례해 분포', url:'https://doi.org/10.1111/j.2006.0030-1299.14443.x', level:'방향' } } } } } }, factors:{
     wtemp:{type:'range',lo:12,hi:28,softness:12,basis:'수치'}, sal:{type:'target',target:32,tol:6,basis:'없음'},
     depth:{type:'target',target:5,tol:4,basis:'없음'}, oxy:{type:'target',target:6.5,tol:4,basis:'없음'},
-    turb:{type:'target',target:3,tol:5,basis:'없음'}, mfood:{type:'target',target:8,tol:5,weight:1.8,basis:'없음'},
+    turb:{type:'target',target:3,tol:5,basis:'없음'}, mfood:{type:'target',target:8,tol:5,weight:1.8,basis:'경향'},
     mdist:{type:'target',target:2,tol:4,weight:2.4,basis:'경향'} } },
   { id:'seal', name:'물범', latin:'Phoca largha', code:'CE-04', status:'멸종위기 야생생물 I급(2022 상향) · 백령도 서식지 보호', habitat:'marine', cls:'포유류',
     src:{ text:'남부 개체군 분포 모형: 선호 수온 2~15℃', url:'https://doi.org/10.3390/ani13203260', level:'수치',
