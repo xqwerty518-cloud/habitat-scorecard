@@ -52,7 +52,7 @@ function renderDirectory(){
   document.getElementById('dir-tbody').innerHTML = rows.length ? rows.map(r=>{
     const modeled = MODELED_MAP[r.n];
     const link = modeled
-      ? `<button class="dir-link" data-id="${escapeHtml(modeled.id)}">적합도 보기 →</button>`
+      ? `<button class="dir-link" data-id="${escapeHtml(modeled.id)}" aria-label="${escapeHtml(r.n)} 적합도 보기"><span class="dir-link-long">적합도 </span>보기 →</button>`
       : `<span class="dir-none">–</span>`;
     return `<tr><td class="sp-cell">${escapeHtml(r.n)}${preyDetailsHtml(r.n)}</td><td>${escapeHtml(r.c)}</td><td><span class="grade-badge grade-${escapeHtml(r.g)}">${escapeHtml(r.g)}급</span></td><td>${link}</td></tr>`;
   }).join('') : `<tr><td colspan="4" style="text-align:center;color:var(--ink-soft);">검색 결과가 없습니다.</td></tr>`;

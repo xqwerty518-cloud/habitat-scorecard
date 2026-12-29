@@ -143,7 +143,12 @@ async function testModes(habitat) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.$eval('#dir-search', e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await page.screenshot({ path: path.join(SHOTS, 'mobile-directory-prey.png') });
-    check(await page.evaluate(() => { const w = document.querySelector('.directory-table-wrap'); return document.documentElement.scrollWidth <= window.innerWidth + 1 && w.scrollWidth <= w.clientWidth + 1; }), '모바일 폭 종 목록에서 가로 스크롤이 생김');
+    const phoneSize = page.viewportSize();
+    for (const width of [360, phoneSize.width]) {
+      await page.selectOption('#dir-guild', width === 360 ? 'all' : '어류·양서류');
+      await page.setViewportSize({ width, height: phoneSize.height });
+      check(await page.evaluate(() => { const w = document.querySelector('.directory-table-wrap'); return document.documentElement.scrollWidth <= window.innerWidth + 1 && w.scrollWidth <= w.clientWidth + 1; }), '모바일 폭 종 목록에서 가로 스크롤이 생김');
+    }
     await page.setViewportSize({ width: 1300, height: 900 });
     await page.selectOption('#dir-guild', 'all');
     // 계산 가능한 종만 보기, 패널 접기, 탭 자리 유지

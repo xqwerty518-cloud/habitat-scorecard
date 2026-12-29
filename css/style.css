@@ -484,7 +484,13 @@
     .directory-controls{display:grid;grid-template-columns:1fr 1fr;}
     .directory-controls input{grid-column:1/-1;}
     .directory-controls > *{min-width:0;width:100%;}
-    .dir-link{padding:5px 6px;}
+    .dir-link{padding:8px 6px;white-space:nowrap;}
+    .dir-link-long{display:none;}
+    .directory-table .sp-cell{overflow-wrap:anywhere;min-width:120px;}
+    .dir-prey{margin-top:0;}
+    .dir-prey summary{padding:7px 0;}
+    .twin-legend{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;}
+    .twin-legend-item{padding:8px 0;}
   }
 
   @media print{
