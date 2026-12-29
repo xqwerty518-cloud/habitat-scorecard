@@ -242,12 +242,16 @@ async function exportReport(){
     }
   }
 
-  try{
-    window.print();
-    toast('이 화면에서는 인쇄 대화상자로 내보냅니다.');
-  }catch(e){
-    toast('이 화면에서는 내보내기가 지원되지 않아요. 발행된 링크에서 열어보세요.', 'error');
-  }
+  // 일반 브라우저: 파일로 바로 내려받는다
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = reportFilename();
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 60000); // 내려받기가 끝나기 전에 지우면 실패하는 브라우저가 있다
+  toast('PDF 저장을 시작했습니다.');
 }
 
 // ---- 지점 저장 모달 (native prompt() 대신 자체 UI 사용) ----

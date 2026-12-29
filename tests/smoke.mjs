@@ -16,7 +16,8 @@ fs.mkdirSync(SHOTS, { recursive: true });
 
 // 실제 배포와 같은 보안 헤더(CSP)를 붙여서 시험한다
 const HEADERS = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers[0].headers.map(h => [h.key, h.value]));
-const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+// 언어 설정이 없는 서버에서는 한글 파일 이름이 'download'로 바뀌므로 UTF-8로 맞춘다
+const browser = await chromium.launch({ env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' }, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const errors = [];
 const fail = [];
 const check = (cond, msg) => { if (!cond) fail.push(msg); };
@@ -365,7 +366,7 @@ async function testPlaces() {
   await page.close();
 }
 
-// 보안: 인라인 코드가 없고, 모든 버튼 동작이 연결돼 있고, 끼워 넣은 스크립트가 실행되지 않으며, PDF가 만들어지는지
+// 보안: 인라인 코드가 없고, 모든 버튼 동작이 연결돼 있고, 끼워 넣은 스크립트가 실행되지 않으며, PDF가 파일로 저장되는지
 async function testSecurity() {
   const page = await browser.newPage();
   const jsErrors = [];
@@ -379,8 +380,13 @@ async function testSecurity() {
   await page.evaluate(() => { const s = document.createElement('script'); s.textContent = 'window.hacked = 1'; document.body.append(s); const d = document.createElement('div'); d.innerHTML = '<img src=x onerror="window.hacked = 1">'; document.body.append(d); });
   await page.waitForTimeout(300);
   check(await page.evaluate(() => window.hacked === undefined), 'CSP가 끼워 넣은 스크립트를 막지 못함');
-  const pdf = await page.evaluate(async () => { const b = buildReportPdfBlob(); return { size: b.size, head: await b.slice(0, 5).text() }; });
-  check(pdf.head === '%PDF-' && pdf.size > 5000, `PDF가 만들어지지 않음: ${JSON.stringify(pdf)}`);
+  for (const h of ['land', 'fresh', 'marine']) {
+    await page.click('#tab-' + h);
+    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('[data-action="exportReport"]')]);
+    const pdf = fs.readFileSync(await file.path());
+    check(/^서식지적합도리포트_.+\.pdf$/.test(file.suggestedFilename()) && pdf.subarray(0, 5).toString() === '%PDF-' && pdf.length > 5000, `${h}: PDF가 저장되지 않음 (${file.suggestedFilename()}, ${pdf.length}바이트)`);
+    await file.saveAs(path.join(SHOTS, `report-${h}.pdf`));
+  }
   await page.click('[data-action="saveSite"]');
   check(await page.isVisible('[data-action="confirmSiteModal"]'), '지점 저장 창이 열리지 않음');
   await page.click('[data-action="cancelSiteModal"]');
