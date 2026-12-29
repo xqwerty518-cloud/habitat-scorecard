@@ -561,6 +561,7 @@ async function testSite() {
     await page.click('#tab-' + h);
     const w = await page.evaluate(() => ({ rows: warmRows(readInputs()).length, shown: document.querySelectorAll('.warm-table tbody tr').length, moved: warmRows(readInputs()).filter(r => r.next.some(v => v !== r.now)).length, note: !!document.querySelector('.warm-note')?.textContent, bad: warmRows(readInputs()).filter(r => r.next.some(v => !Number.isInteger(v))).length }));
     check(h === 'land' ? w.rows === 0 : w.rows >= n, `${h} 온도 상승 표의 종 수가 다름: ${w.rows}`);
+    check(await page.locator('.outlook li').count() === (h === 'land' ? 5 : 0), `${h} 온난화 전망 수가 다름`);
     check(w.shown === w.moved && w.note && w.bad === 0, `${h} 온도 상승 표 오류`);
   }
   const fit = await page.evaluate(() => {

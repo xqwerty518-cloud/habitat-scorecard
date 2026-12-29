@@ -599,12 +599,17 @@ function warmRows(inputs){
     .map(sp=>({ sp, now:scoreSpecies(sp, inputs).total, next:WARM_STEPS.map(d=>scoreSpecies(sp, Object.assign({}, inputs, {[k]:inputs[k]+d})).total) }))
     .sort((a,b)=>(a.next[2]-a.now) - (b.next[2]-b.now) || b.now - a.now);
 }
+function outlookHtml(){
+  const O = CLIMATE_OUTLOOK;
+  return `<ul class="outlook">${O.rows.map(r=>`<li><strong>${escapeHtml(ALL_SPECIES.find(s=>s.id===r.id).name)}</strong><span>살기 알맞은 면적이 지금 국토의 ${escapeHtml(r.now)} → <b>${escapeHtml(r.next)}</b> 전망<small>${escapeHtml(r.note)}</small></span></li>`).join('')}</ul>
+    <p class="warm-note warm-same">2021~2100년 전망이에요. 기후와 고도로만 계산한 값이라 도로나 산불 영향은 빠져 있고, 이 계산기의 점수에는 쓰지 않아요. <a href="${escapeHtml(O.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(O.t)}</a></p>`;
+}
 function renderWarm(inputs){
   const box = document.getElementById('warm-box'), body = document.getElementById('warm-body');
   if(!box.open) return;
   const rows = warmRows(inputs), k = WARM_KEY[currentHabitat];
   if(!rows.length){
-    body.innerHTML = `<p class="warm-note">${currentHabitat === 'land' ? '육상 종은 온도 범위를 뒷받침하는 논문을 아직 찾지 못해 계산하지 않아요.' : '지금 고른 종 가운데 온도 근거가 있는 종이 없어요.'}</p>`;
+    body.innerHTML = `<p class="warm-note">${currentHabitat === 'land' ? '육상 종은 온도 범위를 뒷받침하는 논문을 아직 찾지 못해 점수로 계산하지 않아요. 대신 국내 연구의 전망을 옮겨 적었어요.' : '지금 고른 종 가운데 온도 근거가 있는 종이 없어요.'}</p>${currentHabitat === 'land' ? outlookHtml() : ''}`;
     return;
   }
   const cell = (v, now)=>`<td>${v}<span class="warm-diff ${v < now ? 'down' : v > now ? 'up' : ''}">${v === now ? '그대로' : (v > now ? '+' : '−') + Math.abs(v-now)}</span></td>`;

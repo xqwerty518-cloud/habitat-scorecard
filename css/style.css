@@ -279,6 +279,11 @@
   .warm-box[open]{padding-bottom:16px;}
   .warm-note{margin:0 0 10px;font-size:13px;color:var(--ink-soft);}
   .warm-same{margin:12px 0 0;}
+  .warm-note a{color:var(--sage-deep);}
+  .outlook{list-style:none;margin:0;padding:0;font-size:13.5px;}
+  .outlook li{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line);}
+  .outlook strong{flex:0 0 84px;}
+  .outlook small{display:block;margin-top:2px;font-size:12px;color:var(--ink-soft);}
   .compare-table.warm-table{min-width:0;}
   .compare-table.warm-table th,.compare-table.warm-table td{padding:9px 6px;}
   .warm-table .sp-cell{font-size:13px;color:var(--ink);}
