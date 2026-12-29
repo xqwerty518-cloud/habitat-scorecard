@@ -149,8 +149,9 @@ const LAND_SPECIES = [
   // 고도 척도 환산: 100m 미만 0~1, 약 500m 5, 약 1,000m 8, 고산 암벽 10
   { id:'muskdeer', name:'사향노루', latin:'Moschus moschiferus', code:'MA-08', status:'멸종위기 야생생물 I급', habitat:'land', cls:'포유류', terrain:'바위가 많은 산림',
     src:{ text:'해발 1,000m 이상의 바위가 많은 산림을 선호. 밀렵과 남획으로 소수만 생존', url:'https://www.nie.re.kr/nie/bbs/BMSR00085/view.do?boardId=695965229&menuNo=200347', level:'약함',
-      also:{ text:'오대산 복원 연구: 경사 40° 초과, 고도 800m 이상, 물에서 300m 이내가 적합', url:'https://koreascience.kr/article/JAKO200835037103784.page', level:'수치' } }, factors:{
-    temp:{type:'range',lo:-20,hi:30,softness:15,basis:'없음'}, veg:{type:'target',target:8,tol:4,weight:2,basis:'경향'}, dist:{type:'target',target:1,tol:4,weight:2.4,basis:'없음'}, elev:{type:'target',target:8,tol:5,weight:2.4,basis:'경향'}, slope:{type:'range',lo:40,hi:60,softness:20,weight:1.5,basis:'수치'} } },
+      also:{ text:'오대산 복원 연구: 경사 40° 초과, 고도 800m 이상, 물에서 300m 이내가 적합', url:'https://koreascience.kr/article/JAKO200835037103784.page', level:'수치',
+      also:{ text:'해외 자료(러시아 연해주): 주요 도로와 벌목지까지의 거리가 서식에 영향. 도로로 접근이 쉬우면 밀렵이 늘어남', url:'https://doi.org/10.1017/s0030605316001617', level:'방향' } } }, factors:{
+    temp:{type:'range',lo:-20,hi:30,softness:15,basis:'없음'}, veg:{type:'target',target:8,tol:4,weight:2,basis:'경향'}, dist:{type:'target',target:1,tol:4,weight:2.4,basis:'경향'}, elev:{type:'target',target:8,tol:5,weight:2.4,basis:'경향'}, slope:{type:'range',lo:40,hi:60,softness:20,weight:1.5,basis:'수치'} } },
   { id:'ratsnake', name:'구렁이', latin:'Elaphe schrenckii', code:'RE-02', status:'멸종위기 야생생물 II급', habitat:'land', cls:'파충류', terrain:'겨울잠을 잘 암벽·바위·개울둑',
     src:{ text:'인가의 돌담, 방축과 밭둑의 돌틈에 서식', url:'https://encykorea.aks.ac.kr/Article/E0005713', level:'약함',
       also:{ text:'제주도를 제외한 전국에 서식, 남획으로 멸종위기', url:'https://species.nibr.go.kr/species-detail/120000059485', level:'약함',
@@ -168,8 +169,9 @@ const LAND_SPECIES = [
     veg:{type:'target',target:10,tol:4,weight:2.6,basis:'경향'}, dist:{type:'target',target:2,tol:5,weight:1.8,basis:'없음'}, elev:{type:'target',target:5,tol:12,weight:0.5,basis:'경향'} },
     limits:[{ key:'veg', full:3, zero:0, basis:'제안' }] },
   { id:'pitta', name:'팔색조', latin:'Pitta nympha', code:'AV-07', status:'멸종위기 야생생물 II급', habitat:'land', cls:'조류',
-    src:{ text:'제주 번식지는 고도 400~600m 선호, 어둡고 습한 계곡 활엽수림, 수관이 빽빽한 곳', url:'https://koreascience.kr/article/JAKO201303537263478.page?lang=ko', level:'수치' }, factors:{
-    hum:{type:'range',lo:65,hi:100,softness:30,basis:'경향'}, water:{type:'target',target:7,tol:5,weight:1.6,basis:'경향'}, veg:{type:'target',target:9,tol:4,weight:2.4,basis:'경향'}, dist:{type:'target',target:1,tol:4,weight:2,basis:'없음'}, elev:{type:'target',target:5,tol:4,weight:1.8,basis:'수치'} } },
+    src:{ text:'제주 번식지는 고도 400~600m 선호, 어둡고 습한 계곡 활엽수림, 수관이 빽빽한 곳', url:'https://koreascience.kr/article/JAKO201303537263478.page?lang=ko', level:'수치',
+      also:{ text:'거제도 조사(2019~2023): 둥지 47개. 적합한 곳이 교란이 적은 습한 활엽수 계곡에 몰려 있음', url:'https://doi.org/10.1016/j.gecco.2025.e03939', level:'방향' } }, factors:{
+    hum:{type:'range',lo:65,hi:100,softness:30,basis:'경향'}, water:{type:'target',target:7,tol:5,weight:1.6,basis:'경향'}, veg:{type:'target',target:9,tol:4,weight:2.4,basis:'경향'}, dist:{type:'target',target:1,tol:4,weight:2,basis:'경향'}, elev:{type:'target',target:5,tol:4,weight:1.8,basis:'수치'} } },
   { id:'flycatcher', name:'긴꼬리딱새', latin:'Terpsiphone atrocaudata', code:'AV-08', status:'멸종위기 야생생물 II급', habitat:'land', cls:'조류',
     src:{ text:'물이 있는 저지대나 계곡의 어두운 활엽수림, 평지~산기슭', url:'https://encykorea.aks.ac.kr/Article/E0075077', level:'약함' }, factors:{
     water:{type:'target',target:7,tol:5,weight:1.8,basis:'경향'}, veg:{type:'target',target:8,tol:4,weight:2.2,basis:'경향'}, dist:{type:'target',target:2,tol:4,weight:1.6,basis:'없음'}, elev:{type:'target',target:2,tol:5,weight:1.3,basis:'경향'} } },
