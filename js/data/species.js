@@ -124,17 +124,20 @@ const LAND_SPECIES = [
     elev:{type:'target',target:1,tol:5,weight:1,basis:'없음'},
     paddy:{type:'range',lo:13,hi:38,softness:60,softLo:13,weight:1.5,basis:'수치'} } }, // veg 근거였던 추적 논문은 논 비율의 근거로 옮겼다(산림 감소는 P=0.09로 유의하지 않음)
   { id:'owl', name:'수리부엉이', latin:'Bubo bubo', code:'AV-04', status:'멸종위기 야생생물 II급 · 천연기념물 제324-2호', habitat:'land', cls:'조류',
-    src:{ text:'중서부 둥지 44곳: 번식쌍당 이소한 새끼 수가 습지 1.9마리, 비습지 1.3마리. 먹이에 꿩류가 많을수록 알에서 이소까지 가는 비율이 높음', url:'https://agris.fao.org/search/en/records/65dfac204c5aef494fe439d7', level:'방향' }, factors:{
+    src:{ text:'중서부 둥지 44곳: 번식쌍당 이소한 새끼 수가 습지 1.9마리, 비습지 1.3마리. 먹이에 꿩류가 많을수록 알에서 이소까지 가는 비율이 높음', url:'https://agris.fao.org/search/en/records/65dfac204c5aef494fe439d7', level:'방향',
+      also:{ text:'해외 자료(48개 영역, 공사 전후 비교): 풍력단지·송전선 공사장 4~5km 안에서는 41%, 더 먼 곳은 23%의 영역이 비었음', url:'https://doi.org/10.3390/ani12091089', level:'방향',
+      also:{ text:'이스라엘 둥지 73곳(해외 자료): 번식은 채석장과 동굴이 있는지에 좌우되고 주변 환경과는 관계가 없었음', url:'https://doi.org/10.3390/d14060438', level:'방향' } } }, factors:{
     temp:{type:'range',lo:-10,hi:25,softness:15,basis:'없음'}, hum:{type:'range',lo:35,hi:75,softness:30,basis:'없음'},
     // 물: 습지 쪽 번식 성적이 좋다는 경향을 5로 옮김. 척도 환산은 가정
     water:{type:'target',target:5,tol:6,basis:'경향'}, veg:{type:'target',target:5,tol:5,basis:'없음'},
-    food:{type:'target',target:7,tol:5,weight:1.4,basis:'경향'}, dist:{type:'target',target:2,tol:4,weight:2.4,basis:'없음'},
+    food:{type:'target',target:7,tol:5,weight:1.4,basis:'경향'}, dist:{type:'target',target:2,tol:4,weight:2.4,basis:'경향'},
     elev:{type:'target',target:6,tol:6,weight:1,basis:'없음'} } },
   { id:'falcon', name:'매', latin:'Falco peregrinus', code:'AV-05', status:'멸종위기 야생생물 II급 · 천연기념물 제323-7호', habitat:'land', cls:'조류', terrain:'둥지를 틀 해안 절벽',
     src:{ text:'해안 암벽의 움푹 파인 곳을 둥지로 이용', url:'https://koreascience.kr/article/JAKO201627037745234.pdf', level:'약함',
       also:{ text:'알프스 번식지 연구(해외 자료): 길고 가파른 절벽을 번식지로 선택', url:'https://link.springer.com/article/10.1007/s10336-005-0028-2', level:'방향',
       also:{ text:'캐나다 북극권 번식지 모형(해외 자료): 고도가 낮고 물이 가까운 험한 지형을 선택, 둥지 주변은 식생이 적음', url:'https://www.uqar.ca/app/uploads/2024/05/225._2020_galipeau_et_al._as.pdf', level:'방향',
-      also:{ text:'영국 번식지 80곳 분석(해외 자료): 먹이 밀도와 생물량이 번식 성공의 차이를 설명. 번식은 도시에서 더 잘됨', url:'https://link.springer.com/article/10.1007/s11252-018-0799-x', level:'방향' } } } }, factors:{
+      also:{ text:'영국 번식지 80곳 분석(해외 자료): 먹이 밀도와 생물량이 번식 성공의 차이를 설명. 번식은 도시에서 더 잘됨', url:'https://link.springer.com/article/10.1007/s11252-018-0799-x', level:'방향',
+      also:{ text:'카나리아 제도 아종 26쌍(해외 자료): 도로와 집에서 더 떨어진 높은 절벽을 선택. 도시에서 번식이 잘된다는 위 연구와 달라 교란 근거로 세지 않음', url:'https://doi.org/10.5253/078.095.0205', level:'방향' } } } } }, factors:{
     temp:{type:'range',lo:-8,hi:28,softness:15,basis:'없음'}, hum:{type:'range',lo:40,hi:85,softness:30,basis:'없음'},
     water:{type:'target',target:6,tol:5,weight:1.2,basis:'경향'}, veg:{type:'target',target:2,tol:5,weight:0.8,basis:'경향'},
     food:{type:'target',target:7,tol:5,weight:1.4,basis:'경향'}, dist:{type:'target',target:3,tol:5,weight:1.5,basis:'없음'},
@@ -142,10 +145,12 @@ const LAND_SPECIES = [
   { id:'pondturtle', name:'남생이', latin:'Mauremys reevesii', code:'RE-01', status:'멸종위기 야생생물 II급 · 천연기념물 제453호 · IUCN 위기(EN)', habitat:'land', cls:'파충류',
     src:{ text:'경주 저수지 조사: 수몰나무 지대에서만 발견', url:'https://doi.org/10.13047/KJEE.2019.33.4.402', level:'방향',
       also:{ text:'중국 후베이 23개체 추적(해외 자료): 은신처가 많은 얕은 물가 선호. 고른 자리의 풀 덮임 78.3%, 무작위 지점 55.8%', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC10177400/', level:'방향',
-      also:{ text:'국내 분포 모형: 숲보다 저지대, 농경지, 물가 쪽에 분포. 남생이만이 아니라 양서·파충류 6종을 묶은 설명', url:'https://www.mdpi.com/2076-2615/15/8/1158', level:'방향' } } }, factors:{
+      also:{ text:'국내 분포 모형: 숲보다 저지대, 농경지, 물가 쪽에 분포. 남생이만이 아니라 양서·파충류 6종을 묶은 설명', url:'https://www.mdpi.com/2076-2615/15/8/1158', level:'방향',
+      also:{ text:'일본 지바현 조사(해외 자료): 홍수 방지 하천공사 뒤 밀도가 1km당 279마리에서 43마리로 감소. 도로 거리를 잰 값은 아님', url:'https://doi.org/10.1007/s11355-010-0136-x', level:'방향',
+      also:{ text:'국내 12마리 GPS 추적(2026): 여름에 주변 논을 이용. 저수지는 반경 450m, 하천은 1,400m를 보전 범위로 제안', url:'https://doi.org/10.1186/s40317-026-00481-1', level:'방향' } } } } }, factors:{
     temp:{type:'range',lo:5,hi:30,softness:12,basis:'없음'}, hum:{type:'range',lo:45,hi:85,softness:30,basis:'없음'},
     water:{type:'target',target:9,tol:4,weight:2.4,basis:'경향'}, veg:{type:'target',target:5,tol:5,basis:'경향'},
-    food:{type:'target',target:6,tol:5,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.6,basis:'없음'},
+    food:{type:'target',target:6,tol:5,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.6,basis:'경향'},
     elev:{type:'target',target:1,tol:5,weight:1,basis:'경향'} },
     limits:[{ key:'water', full:3, zero:0, basis:'제안' }] },
   // 아래 종부터는 근거(src)를 찾은 변수만 factors에 넣는다. 빠진 변수는 점수에 반영되지 않는다.
@@ -271,12 +276,14 @@ const FRESH_SPECIES = [
     limits:[{ key:'fdepth', full:10, zero:0, basis:'제안' }, { key:'fwtemp', full:25, zero:30, basis:'제안' }] },
   { id:'brevifasciata', name:'좀수수치', latin:'Kichulchoia brevifasciata', code:'PI-14', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
     src:{ text:'수심 20~80cm, 얕고 흐름이 빠른 자갈 바닥의 작은 하천', url:'https://encykorea.aks.ac.kr/Article/E0052884', level:'약함',
-      also:{ text:'고흥반도·거금도·금오도 일대 21개 지점 중 5곳에서만 서식 확인', url:'https://koreascience.kr/article/JAKO201214350260383.page', level:'방향' } }, factors:{
-    fdepth:{type:'range',lo:20,hi:80,softness:60,softLo:20,weight:1.6,basis:'경향'}, flow:{type:'range',lo:40,hi:120,softness:40,weight:2,basis:'경향'}, bed:{type:'target',target:6,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+      also:{ text:'고흥반도·거금도·금오도 일대 21개 지점 중 5곳에서만 서식 확인', url:'https://koreascience.kr/article/JAKO201214350260383.page', level:'방향',
+      also:{ text:'서식지 조사: 서식지 파괴와 하천 개조가 주요 위협. 수심 5~65cm, 자갈에 모래가 섞인 바닥, 느린 흐름이라 위 자료의 빠른 흐름과 다름', url:'https://doi.org/10.5109/22054', level:'방향' } } }, factors:{
+    fdepth:{type:'range',lo:20,hi:80,softness:60,softLo:20,weight:1.6,basis:'경향'}, flow:{type:'range',lo:40,hi:120,softness:40,weight:2,basis:'경향'}, bed:{type:'target',target:6,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:10, zero:0, basis:'제안' }] },
   { id:'brevicorpus', name:'꼬치동자개', latin:'Pseudobagrus brevicorpus', code:'PI-15', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
-    src:{ text:'서식지 조사: 수심 30~60cm, 상층부 유속 약 10cm/s', url:'https://koreascience.kr/article/JAKO200714364665537.page?lang=ko', level:'수치' }, factors:{
-    fdepth:{type:'range',lo:30,hi:60,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:0,hi:12,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:8,tol:5,weight:1.8,basis:'없음'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
+    src:{ text:'서식지 조사: 수심 30~60cm, 상층부 유속 약 10cm/s', url:'https://koreascience.kr/article/JAKO200714364665537.page?lang=ko', level:'수치',
+      also:{ text:'무선 추적(2024): 낮에는 바위와 수초 뿌리 사이에 숨음. 하천 정비 뒤 서식지가 사라져 장기간 감소한 것으로 추정', url:'https://doi.org/10.3390/w16233440', level:'방향' } }, factors:{
+    fdepth:{type:'range',lo:30,hi:60,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:0,hi:12,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:8,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }] },
   { id:'obesus', name:'퉁사리', latin:'Liobagrus obesus', code:'PI-16', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
     src:{ text:'고산천 산란장: 수심 50~85cm, 유속 저층 0.27~표층 0.58m/s, 큰 돌 밑', url:'https://koreascience.kr/article/JAKO201214350260374.page?lang=ko', level:'수치',
@@ -352,7 +359,8 @@ const MARINE_SPECIES = [
       also:{ text:'서해 조사: 78%가 수심 20~50m에서 발견. 10m보다 얕거나 60m보다 깊은 곳은 드묾', url:'https://koreascience.kr/article/JAKO200424839370785.page', level:'방향',
       also:{ text:'양쯔강 항구 음향 조사(해외 자료, 민물 집단): 물고기 밀도가 높을수록 먹이를 찾는 소리가 많음. 표본 22쌍', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC4019666/', level:'방향',
       also:{ text:'우한 음향 조사(해외 자료, 민물 집단): 배가 다니지 않을 때 활동이 많음', url:'https://doi.org/10.1002/ece3.11247', level:'방향',
-      also:{ text:'일본 미카와만 10년 조사(해외 자료): 선박 소음이 늘어도 출현이 꾸준히 줄지는 않음. 결과가 엇갈려 교란의 근거로 세지 않음', url:'https://doi.org/10.1016/j.ecolind.2026.115847', level:'방향' } } } } }, factors:{
+      also:{ text:'일본 미카와만 10년 조사(해외 자료): 선박 소음이 늘어도 출현이 꾸준히 줄지는 않음. 결과가 엇갈려 교란의 근거로 세지 않음', url:'https://doi.org/10.1016/j.ecolind.2026.115847', level:'방향',
+      also:{ text:'국내 양식장 주변 음향 조사(2021년 9~10월): 염분이 낮아지거나 수온이 오르면 활동이 줄어듦. 한 해역의 두 달 자료이고 염분 목표값을 뒷받침하지는 않아 근거로 세지 않음', url:'https://doi.org/10.3390/jmse14110961', level:'방향' } } } } } }, factors:{
     wtemp:{type:'range',lo:8,hi:26,softness:12,basis:'수치'}, sal:{type:'target',target:28,tol:10,basis:'없음'},
     depth:{type:'target',target:3,tol:4,weight:1.5,basis:'경향'}, oxy:{type:'target',target:6,tol:4,basis:'없음'},
     turb:{type:'target',target:5,tol:5,weight:0.6,basis:'없음'}, mfood:{type:'target',target:7,tol:5,weight:1.8,basis:'경향'},
