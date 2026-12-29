@@ -58,9 +58,10 @@ const LAND_SPECIES = [
   { id:'crane', name:'두루미', latin:'Grus japonensis', code:'AV-01', status:'멸종위기 야생생물 I급 · IUCN 위기(EN)', habitat:'land', cls:'조류',
     src:{ text:'철원 월동지 조사: 거주지에서 2.5km까지는 멀수록 밀도 증가', url:'https://db.koreascholar.com/Article/Detail/284192', level:'수치',
       also:{ text:'철원 월동지 조사: 이용할 수 있는 농경지가 넓고 거주지와 큰 도로에서 멀수록 밀도 증가', url:'https://koreascience.kr/article/JAKO201404164659761.page?lang=ko', level:'방향',
-      also:{ text:'철원 월동지 모형: 농경지가 넓을수록 출현 확률 증가(자료의 최대 면적 13km²)', url:'https://www.mdpi.com/2071-1050/8/6/576/htm', level:'방향' } } }, factors:{
+      also:{ text:'철원 월동지 모형: 농경지가 넓을수록 출현 확률 증가(자료의 최대 면적 13km²)', url:'https://www.mdpi.com/2071-1050/8/6/576/htm', level:'방향',
+      also:{ text:'옌청 월동지(해외 자료): 갈대를 베고 물을 댄 뒤 갈대밭 이용 비율이 2.9%에서 61.0%로 증가', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC6746218/', level:'방향' } } } }, factors:{
     temp:{type:'range',lo:-12,hi:12,softness:15,basis:'없음'}, hum:{type:'range',lo:45,hi:90,softness:30,basis:'없음'},
-    water:{type:'target',target:9,tol:4,weight:2.6,basis:'없음'}, veg:{type:'target',target:3,tol:5,weight:0.9,basis:'없음'},
+    water:{type:'target',target:9,tol:4,weight:2.6,basis:'경향'}, veg:{type:'target',target:3,tol:5,weight:0.9,basis:'경향'},
     food:{type:'target',target:7,tol:5,weight:1.5,basis:'없음'}, dist:{type:'target',target:1,tol:4,weight:2.2,basis:'수치'},
     elev:{type:'target',target:1,tol:5,weight:1,basis:'없음'},
     paddy:{type:'range',lo:17,hi:100,softness:17,weight:1.5,basis:'경향'} } }, // 논문에 최적값은 없다. 17%는 농경지 최대 면적 13km²를 반경 5km 원으로 환산한 제안값
@@ -92,11 +93,12 @@ const LAND_SPECIES = [
     limits:[{ key:'water', full:3, zero:0, basis:'제안' }] },
   { id:'marten', name:'담비', latin:'Martes flavigula', code:'MA-06', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류',
     src:{ text:'9개체 추적: 평균 행동권 32.2㎢, 활엽수림 선호', url:'https://s-space.snu.ac.kr/handle/10371/124971', level:'방향',
-      also:{ text:'서식지 연구: 고도와 식생 피복이 가장 중요한 변수', url:'https://publish.csiro.au/wr/wr21185', level:'방향' } }, factors:{
+      also:{ text:'서식지 연구: 고도와 식생 피복이 가장 중요한 변수', url:'https://publish.csiro.au/wr/wr21185', level:'방향',
+      also:{ text:'헤이룽장성 라오예링 모형(해외 자료): 고도 600~700m에서 출현 확률이 가장 높고 마을에서 멀수록 높음. 도로는 3km까지는 멀수록 낮아지다가 그 뒤 높아짐', url:'https://www.ecologica.cn/html/2023/23/stxb202211013120.htm', level:'수치' } } }, factors:{
     temp:{type:'range',lo:-8,hi:25,softness:15,basis:'없음'}, hum:{type:'range',lo:35,hi:80,softness:30,basis:'없음'},
     water:{type:'target',target:4,tol:6,basis:'없음'}, veg:{type:'target',target:7,tol:5,weight:1.4,basis:'경향'},
-    food:{type:'target',target:7,tol:5,weight:1.5,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.3,basis:'없음'},
-    elev:{type:'target',target:5,tol:6,weight:0.8,basis:'경향'} } },
+    food:{type:'target',target:7,tol:5,weight:1.5,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.3,basis:'경향'},
+    elev:{type:'target',target:5,tol:6,weight:0.8,basis:'수치'} } },
   { id:'fox', name:'여우', latin:'Vulpes vulpes peculiosa', code:'MA-07', status:'멸종위기 야생생물 I급 · 소백산 복원사업(2012~) 진행 중', habitat:'land', cls:'포유류',
     src:{ text:'HSI 모델: 경사 0~15°는 1점, 45°를 넘으면 0점. 임상(가중치 2배), 향, 수계와 도로로부터의 거리도 평가', url:'https://koreascience.kr/article/JAKO202225851589266.pub?lang=ko', level:'수치' }, factors:{
     temp:{type:'range',lo:-10,hi:25,softness:15,basis:'없음'}, hum:{type:'range',lo:35,hi:75,softness:30,basis:'없음'},
@@ -108,10 +110,11 @@ const LAND_SPECIES = [
   { id:'stork', name:'황새', latin:'Ciconia boyciana', code:'AV-03', status:'멸종위기 야생생물 I급 · IUCN 위기(EN) · 예산 복원사업', habitat:'land', cls:'조류',
     src:{ text:'방사장 2마리 실험: 수컷은 수심 15cm, 암컷은 5cm에서 먹이를 가장 많이 잡음', url:'https://koreascience.kr/article/JAKO200919061725453.pdf', level:'수치',
       also:{ text:'옛 둥지 10곳: 반경 5km 안의 28.3%가 농경지(영문 초록은 논). 무작위 지점보다 넓음', url:'https://koreascience.or.kr/article/JAKO200821761942971.page', level:'수치',
-      also:{ text:'재도입 17개체 추적: 행동권 전체의 논 비율은 25.5%이고, 핵심 이용 지역일수록 증가', url:'https://koreascience.kr/article/JAKO202132151307419.page', level:'수치' } } }, factors:{
+      also:{ text:'재도입 17개체 추적: 행동권 전체의 논 비율은 25.5%이고, 핵심 이용 지역일수록 증가', url:'https://koreascience.kr/article/JAKO202132151307419.page', level:'수치',
+      also:{ text:'황허 삼각주 번식기 먹이터(해외 자료): 도로·관광지에서 평균 909m, 비교 지점 541m. 식생이 낮고 성기며 먹이가 많은 곳을 이용', url:'https://www.ecologica.cn/html/2015/8/stxb201308052025.htm', level:'방향' } } } }, factors:{
     temp:{type:'range',lo:-10,hi:28,softness:15,basis:'없음'}, hum:{type:'range',lo:50,hi:90,softness:30,basis:'없음'},
-    water:{type:'target',target:9,tol:4,weight:2.4,basis:'경향'}, veg:{type:'target',target:2,tol:5,weight:0.8,basis:'없음'},
-    food:{type:'target',target:8,tol:5,weight:1.8,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.8,basis:'없음'},
+    water:{type:'target',target:9,tol:4,weight:2.4,basis:'경향'}, veg:{type:'target',target:2,tol:5,weight:0.8,basis:'경향'},
+    food:{type:'target',target:8,tol:5,weight:1.8,basis:'경향'}, dist:{type:'target',target:3,tol:5,weight:1.8,basis:'경향'},
     elev:{type:'target',target:1,tol:5,weight:1,basis:'없음'},
     paddy:{type:'range',lo:13,hi:38,softness:60,softLo:13,weight:1.5,basis:'수치'} } }, // veg 근거였던 추적 논문은 논 비율의 근거로 옮겼다(산림 감소는 P=0.09로 유의하지 않음)
   { id:'owl', name:'수리부엉이', latin:'Bubo bubo', code:'AV-04', status:'멸종위기 야생생물 II급 · 천연기념물 제324-2호', habitat:'land', cls:'조류',
@@ -123,11 +126,12 @@ const LAND_SPECIES = [
     elev:{type:'target',target:6,tol:6,weight:1,basis:'없음'} } },
   { id:'falcon', name:'매', latin:'Falco peregrinus', code:'AV-05', status:'멸종위기 야생생물 II급 · 천연기념물 제323-7호', habitat:'land', cls:'조류', terrain:'둥지를 틀 해안 절벽',
     src:{ text:'해안 암벽의 움푹 파인 곳을 둥지로 이용', url:'https://koreascience.kr/article/JAKO201627037745234.pdf', level:'약함',
-      also:{ text:'알프스 번식지 연구(해외 자료): 길고 가파른 절벽을 번식지로 선택', url:'https://link.springer.com/article/10.1007/s10336-005-0028-2', level:'방향' } }, factors:{
+      also:{ text:'알프스 번식지 연구(해외 자료): 길고 가파른 절벽을 번식지로 선택', url:'https://link.springer.com/article/10.1007/s10336-005-0028-2', level:'방향',
+      also:{ text:'캐나다 북극권 번식지 모형(해외 자료): 고도가 낮고 물이 가까운 험한 지형을 선택, 둥지 주변은 식생이 적음', url:'https://www.uqar.ca/app/uploads/2024/05/225._2020_galipeau_et_al._as.pdf', level:'방향' } } }, factors:{
     temp:{type:'range',lo:-8,hi:28,softness:15,basis:'없음'}, hum:{type:'range',lo:40,hi:85,softness:30,basis:'없음'},
-    water:{type:'target',target:6,tol:5,weight:1.2,basis:'없음'}, veg:{type:'target',target:2,tol:5,weight:0.8,basis:'없음'},
+    water:{type:'target',target:6,tol:5,weight:1.2,basis:'경향'}, veg:{type:'target',target:2,tol:5,weight:0.8,basis:'경향'},
     food:{type:'target',target:7,tol:5,weight:1.4,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.5,basis:'없음'},
-    elev:{type:'target',target:2,tol:5,weight:1,basis:'없음'} } },
+    elev:{type:'target',target:2,tol:5,weight:1,basis:'경향'} } },
   { id:'pondturtle', name:'남생이', latin:'Mauremys reevesii', code:'RE-01', status:'멸종위기 야생생물 II급 · 천연기념물 제453호 · IUCN 위기(EN)', habitat:'land', cls:'파충류',
     src:{ text:'경주 저수지 조사: 수몰나무 지대에서만 발견', url:'https://doi.org/10.13047/KJEE.2019.33.4.402', level:'방향',
       also:{ text:'중국 후베이 23개체 추적(해외 자료): 은신처가 많은 얕은 물가 선호. 고른 자리의 풀 덮임 78.3%, 무작위 지점 55.8%', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC10177400/', level:'방향' } }, factors:{
