@@ -150,6 +150,7 @@ function updateShareHash(){
     history.replaceState(null, '', '#s=' + encodeURIComponent(JSON.stringify(state)));
   }catch(e){}
 }
+let linkedSpecies = null;
 function restoreFromHash(){
   if(!location.hash.startsWith('#s=')) return;
   try{
@@ -161,6 +162,7 @@ function restoreFromHash(){
     if(state.m === 'calc' || state.m === 'compare' || state.m === 'coexist' || state.m === 'twin' || state.m === 'directory') currentMode = state.m;
     // URL은 누구나 조작할 수 있으므로 현재 서식지의 슬라이더 키와 숫자 값만 받는다
     // (범위 밖 값은 range input이 min/max로 자른다)
+    if(ALL_SPECIES.some(s=>s.id === state.sp && s.habitat === currentHabitat)) linkedSpecies = state.sp; // 종 소개 페이지에서 온 링크
     if(state.v && typeof state.v === 'object'){
       ACTIVE_KEYS.forEach(k=>{
         const n = Number(state.v[k]);
@@ -739,3 +741,9 @@ initSite();
 render();
 loadSites();
 initBackend();
+if(currentMode === 'twin') startTwin(); // 트윈 화면을 공유한 링크로 바로 들어왔을 때
+if(linkedSpecies && currentMode === 'calc') jumpToSpecies(linkedSpecies);
+else if(linkedSpecies && currentMode === 'twin'){
+  focusTwinSpecies(linkedSpecies);
+  document.querySelector('.twin-stage').scrollIntoView({ block:'center' });
+}

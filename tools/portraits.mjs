@@ -1,4 +1,4 @@
-// 디지털 트윈의 3D 모델을 종마다 한 장씩 찍어 img/sp/<id>.webp로 저장한다. 실행: node tools/portraits.mjs
+// 디지털 트윈의 3D 모델을 종마다 찍어 img/sp/에 저장한다: <id>.webp(카드), <id>-big.webp(소개 페이지), <id>-og.jpg(공유용). 실행: node tools/portraits.mjs
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -69,12 +69,20 @@ try {
       ctx.imageSmoothingQuality = 'high';
       ctx.clearRect(0, 0, W, H);
       ctx.drawImage(big, 0, 0, W, H);
-      return [sp.id, small.toDataURL('image/webp', 0.85).split(',')[1]];
-    });
+      // 공유용은 투명 배경이 안 되므로 카드 바탕색을 깐다
+      const og = document.createElement('canvas'), o = og.getContext('2d');
+      og.width = 1200; og.height = 630;
+      o.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(sp.habitat === 'land' ? '--tile-land' : '--tile-water');
+      o.fillRect(0, 0, 1200, 630);
+      o.imageSmoothingQuality = 'high';
+      o.drawImage(big, 220, 30, 760, 570);
+      const data = (canvas, type, q) => canvas.toDataURL(type, q).split(',')[1];
+      return [[`${sp.id}.webp`, data(small, 'image/webp', 0.85)], [`${sp.id}-big.webp`, data(big, 'image/webp', 0.85)], [`${sp.id}-og.jpg`, data(og, 'image/jpeg', 0.85)]];
+    }).flat();
   });
   fs.mkdirSync(path.join(root, 'img/sp'), { recursive: true });
   let bytes = 0;
-  shots.forEach(([id, data]) => { const buf = Buffer.from(data, 'base64'); bytes += buf.length; fs.writeFileSync(path.join(root, 'img/sp', `${id}.webp`), buf); });
+  shots.forEach(([name, data]) => { const buf = Buffer.from(data, 'base64'); bytes += buf.length; fs.writeFileSync(path.join(root, 'img/sp', name), buf); });
   console.log(`그림 ${shots.length}장, ${Math.round(bytes / 1024)}KB`);
 } finally {
   await browser.close();

@@ -54,7 +54,7 @@ function renderDirectory(){
     const link = modeled
       ? `<button class="dir-link" data-id="${escapeHtml(modeled.id)}" aria-label="${escapeHtml(r.n)} 적합도 보기"><span class="dir-link-long">적합도 </span>보기 →</button>`
       : `<span class="dir-none">–</span>`;
-    return `<tr><td class="sp-cell">${modeled ? portraitHtml(modeled, 'portrait-small') : ''}${escapeHtml(r.n)}${preyDetailsHtml(r.n)}</td><td>${escapeHtml(r.c)}</td><td><span class="grade-badge grade-${escapeHtml(r.g)}">${escapeHtml(r.g)}급</span></td><td>${link}</td></tr>`;
+    return `<tr><td class="sp-cell">${modeled ? `${portraitHtml(modeled, 'portrait-small')}<a class="dir-name" href="/species/${escapeHtml(modeled.id)}.html">${escapeHtml(r.n)}</a>` : escapeHtml(r.n)}${preyDetailsHtml(r.n)}</td><td>${escapeHtml(r.c)}</td><td><span class="grade-badge grade-${escapeHtml(r.g)}">${escapeHtml(r.g)}급</span></td><td>${link}</td></tr>`;
   }).join('') : `<tr><td colspan="4" style="text-align:center;color:var(--ink-soft);">검색 결과가 없습니다.</td></tr>`;
 }
 
@@ -480,6 +480,7 @@ function buildCard(sp){
       <div class="sens-title">점수에 영향이 큰 변수</div>
       <div class="sens-list"></div>
       <button type="button" class="ghost-btn fit-btn" data-action="fitSpecies" data-arg="${escapeHtml(sp.id)}">이 종에 맞는 조건으로 맞추기</button>
+      <a class="ghost-btn fit-btn" href="/species/${escapeHtml(sp.id)}.html">소개 페이지 보기</a>
     </details>
   `;
   cardsEl.appendChild(card);

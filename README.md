@@ -21,6 +21,8 @@ js/twin-life.js       생물 행동·따라가는 카메라
 js/twin-atmos.js      하늘·구름·빛·물 표면·가짜 그림자
 js/twin-decor.js      풀·꽃·자갈·해초·빛줄기, 나무 모양
 js/twin.js            디지털 트윈 장면·동작
+species/              종 소개 페이지 (tools/species-pages.mjs가 만듦)
+tools/                그림·소개 페이지 제작 도구
 js/sheet.js           조사표(CSV) 불러오기
 js/app.js             렌더링, 테마, 공유, PDF, 초기화
 tests/check-syntax.mjs  JS 문법 검사

@@ -66,7 +66,11 @@ description: 적합도 계산이 가능한 종을 새로 추가할 때 사용. �
 
 종 수는 `index.html`의 `data-count`와 `js/core.js`의 `MODELED_COUNT`가 데이터에서 계산한다. 숫자를 직접 적지 않는다.
 
-## 6. 검증
+## 6. 그림과 소개 페이지
+
+`node tools/portraits.mjs`로 그림을 찍고 `node tools/species-pages.mjs`로 `species/`와 `sitemap.xml`을 다시 만든다.
+
+## 7. 검증
 
 `check-site` 스킬을 따른다. 특히:
 

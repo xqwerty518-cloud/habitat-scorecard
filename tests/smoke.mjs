@@ -700,6 +700,24 @@ async function testSite() {
     box.open = false; savedSites = keep; switchHabitat(hab); switchMode(mode); render(); return out;
   });
   check(Object.values(change).every(Boolean), `전후 비교가 다름: ${JSON.stringify(change)}`);
+  // 종 소개 페이지: 좁은 화면에서도 넘치지 않고, 계산기 링크는 그 종 카드로 간다
+  const info = await page.context().browser().newPage(), infoErrors = [];
+  info.on('pageerror', e => infoErrors.push(e.message));
+  await routeLocal(info);
+  await info.setViewportSize({ width: 360, height: 800 });
+  const home = 'http://local/';
+  for (const p of ['species/index.html', 'species/otter.html']) {
+    await info.goto(home + p, { waitUntil: 'load' });
+    check(await info.evaluate(() => document.documentElement.scrollWidth <= 360 && !!document.querySelector('h1').textContent && [...document.images].filter(i => i.loading !== 'lazy').every(i => i.naturalWidth)), `소개 페이지가 넘치거나 비어 있음: ${p}`);
+  }
+  await info.click('.sp-intro .btn-primary');
+  await info.waitForFunction(() => typeof currentMode !== 'undefined' && document.querySelector('.card[data-id="otter"]'));
+  check(await info.evaluate(() => currentHabitat === 'land' && currentMode === 'calc' && linkedSpecies === 'otter'), '소개 페이지에서 계산기로 가지 못함');
+  await info.goto('about:blank');
+  await info.goto(home + 'index.html#s=' + encodeURIComponent('{"h":"fresh","m":"twin","sp":"otter"}'), { waitUntil: 'load' });
+  check(await info.evaluate(() => linkedSpecies === null && currentMode === 'twin' && (typeof THREE === 'undefined' || !!twinRafId)), '트윈 링크로 들어오면 3D가 시작되지 않거나 다른 서식지의 종을 받음');
+  check(infoErrors.length === 0, `소개 페이지 오류: ${infoErrors}`);
+  await info.close();
   // 신뢰도 높은 순: 순서만 바뀌고 점수는 그대로, 묶어 보기와 동시에 켜지지 않는다
   const sorted = await page.evaluate(() => {
     const read = () => [...document.querySelectorAll('.card')].filter(c => c.style.display !== 'none').sort((a, b) => a.style.order - b.style.order)
