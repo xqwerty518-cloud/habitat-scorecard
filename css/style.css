@@ -1,4 +1,5 @@
   :root{
+    color-scheme:light;
     --bg:#F5F7F3;--paper:#FFFFFF;--ink:#1D261D;--ink-soft:#586255;
     --line:#DDE2D8;--amber:#8F5A26;--sage:#536E4E;--sage-deep:#3E5A3E;
     --rust:#9C4B3D;--track:#E6EAE1;--ocean:#3E6B7A;--shadow:rgba(32,43,32,.08);
@@ -6,6 +7,7 @@
   }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
+      color-scheme:dark;
       --bg:#121611;--paper:#1A1F18;--ink:#E7E6D6;--ink-soft:#9AA28E;
       --line:#2F362C;--amber:#D89A55;--sage:#7FA378;--sage-deep:#9BC190;
       --rust:#D08373;--track:#2A3026;--ocean:#6FA9BC;--shadow:rgba(0,0,0,.4);
@@ -13,6 +15,7 @@
     }
   }
   :root[data-theme="dark"]{
+    color-scheme:dark;
     --bg:#121611;--paper:#1A1F18;--ink:#E7E6D6;--ink-soft:#9AA28E;
     --line:#2F362C;--amber:#D89A55;--sage:#7FA378;--sage-deep:#9BC190;
     --rust:#D08373;--track:#2A3026;--ocean:#6FA9BC;--shadow:rgba(0,0,0,.4);
@@ -316,6 +319,10 @@
   .tax-actions{display:contents;}
   .ghost-btn.active{background:var(--sage-deep);border-color:var(--sage-deep);color:var(--paper);}
   .ghost-btn:disabled{opacity:.45;cursor:default;border-color:var(--line);color:var(--ink-soft);}
+  .ref-head{grid-column:1/-1;margin:14px 0 0;padding-top:16px;border-top:1px solid var(--line);}
+  .ref-head h3{margin:0;font-size:16px;font-weight:700;}
+  .ref-count{margin-left:4px;font-size:13px;font-weight:400;color:var(--ink-soft);}
+  .ref-head p{margin:4px 0 0;font-size:13px;color:var(--ink-soft);}
   .tax-head{grid-column:1/-1;margin:10px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line);font-family:'Noto Sans KR',sans-serif;font-size:14.5px;font-weight:600;}
   .src-level{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border:1px solid var(--line);border-radius:4px;color:var(--ink-soft);white-space:nowrap;}
   .src-text{line-height:1.6;}
@@ -342,6 +349,7 @@
   .bar-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 14px;font-size:12.5px;color:var(--ink-soft);}
   .bar-legend span{display:inline-flex;align-items:center;gap:6px;}
   .bar-key{width:18px;height:12px;border-radius:3px;background:var(--sage);}
+  .bar-key.zero{height:16px;background:var(--track);border-bottom:2px solid var(--rust);border-radius:3px 3px 0 0;color:var(--rust);font-style:normal;font-size:11px;font-weight:700;line-height:14px;text-align:center;}
   .bar-key.none{background:none;border:1px dashed var(--ink-soft);}
   .fit-btn{margin-top:16px;}
   .compare-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 12px;}
@@ -379,6 +387,11 @@
   .card-conf strong{color:var(--ink);font-weight:600;}
   .conf-tag{display:block;font-size:11.5px;font-weight:400;color:var(--ink-soft);margin-top:3px;white-space:nowrap;}
   .combined-limit{font-size:12.5px;margin-top:6px;color:var(--rust);}
+  /* 0점: 바닥의 빨간 실선과 숫자. 점선 테두리(근거 논문 없음)와는 따로 겹쳐 쓸 수 있다 */
+  .factor .factor-track.zero{justify-content:center;align-items:center;border-bottom:2px solid var(--rust);border-radius:3px 3px 0 0;}
+  .factor-track.zero .factor-fill{display:none;}
+  .factor-zero{font-size:12px;font-weight:700;line-height:1;color:var(--rust);}
+  .factor-zero[hidden]{display:none;}
   .factor-label{font-size:11px;color:var(--ink-soft);letter-spacing:-0.03em;white-space:nowrap;}
 
   .prey-line{font-size:13px;margin-top:14px;}

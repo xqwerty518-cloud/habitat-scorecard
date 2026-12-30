@@ -78,7 +78,7 @@ function jumpToSpecies(id, openMore){
 // ---- 과·속·종 분류 ----
 // 계산기·지점 비교·디지털 트윈에 함께 적용된다. 빈 문자열이면 전체.
 let taxFilter = { family:'', genus:'', species:'' };
-let trustSort = false; // true면 계산기 카드를 신뢰도 높은 순(같으면 점수순)으로 놓는다. 순위 숫자는 점수 기준 그대로
+let trustSort = false; // true면 계산기 카드를 신뢰도 높은 순(같으면 점수순)으로 놓는다. 순위 숫자는 점수 기준 그대로이고, 신뢰도 낮음은 순위 없이 맨 아래
 let taxGrouped = false; // true면 계산기 카드를 과별로 묶는다
 function taxOf(sp){
   const t = TAXONOMY[sp.id] || ['미분류','','미분류',''];
@@ -118,9 +118,16 @@ function toggleTrust(){
   setTaxFilter(filteredSpecies().length ? taxFilter : {}); // 고른 과·속·종이 모두 걸러지면 분류를 푼다
   render();
 }
-function topLine(top){
-  if(!top) return '조건에 맞는 종이 없어요';
-  return top.total === 0 ? '이 조건에 맞는 종이 없어요' : `최고 적합종: ${top.sp.name} (${top.total}점 · 신뢰도 ${confidence(top.sp).level})`;
+// 순위는 신뢰도 '보통' 이상인 종에만 매긴다. '낮음'인 종은 점수가 높아도 참고로만 보여준다. 계산기·트윈·PDF가 모두 이 결과를 쓴다
+function rankSpecies(inputs){
+  const all = filteredSpecies().map(sp=>({ sp, ...scoreSpecies(sp, inputs) })).sort((a,b)=>b.total-a.total);
+  const isRef = r=>confidence(r.sp).level === '낮음';
+  return { ranked:all.filter(r=>!isRef(r)), refs:all.filter(isRef) };
+}
+function topLine({ ranked }){
+  const top = ranked[0];
+  if(!top) return '신뢰도 보통 이상인 종이 없어요';
+  return top.total === 0 ? '신뢰도 보통 이상인 종 중에는 이 조건에 맞는 종이 없어요' : `최고 적합종: ${top.sp.name} (${top.total}점 · 신뢰도 ${confidence(top.sp).level})`;
 }
 function matchesTax(sp){
   const t = taxOf(sp);
@@ -451,7 +458,7 @@ function buildCard(sp){
   const keys = Object.keys(sp.factors);
   const tax = taxOf(sp), conf = confidence(sp);
   const breakdown = keys.map(f =>
-    `<div class="factor${sp.factors[f].basis === '없음' ? ' no-basis' : ''}"><div class="factor-track"><div class="factor-fill" data-f="${f}" style="height:0%"></div></div><div class="factor-label">${LABELS[f]}</div></div>`
+    `<div class="factor${sp.factors[f].basis === '없음' ? ' no-basis' : ''}"><div class="factor-track"><div class="factor-fill" data-f="${f}" style="height:0%"></div><span class="factor-zero" hidden>0</span></div><div class="factor-label">${LABELS[f]}</div></div>`
   ).join('');
 
   card.innerHTML = `
@@ -513,6 +520,7 @@ function initCards(list){
     h.dataset.family = f;
     cardsEl.appendChild(h);
   });
+  cardsEl.insertAdjacentHTML('beforeend', '<div class="ref-head"><h3>참고 <span class="ref-count"></span></h3><p>근거가 부족하거나 서로 어긋나서 순위에 넣지 않았어요. 점수가 높아도 참고로만 봐 주세요.</p></div>');
 }
 
 function animateNumber(el, from, to, duration){
@@ -532,17 +540,17 @@ function animateNumber(el, from, to, duration){
 function activeSpecies(){ return HABITATS[currentHabitat].species; }
 
 function renderCalc(inputs){
-  const results = filteredSpecies().map(sp => ({ sp, ...scoreSpecies(sp, inputs) })).sort((a,b)=> b.total - a.total);
+  const groups = rankSpecies(inputs), { ranked, refs } = groups, results = [...ranked, ...refs];
   const shown = new Set(results.map(r=>r.sp.id));
   Object.values(cardRefs).forEach(ref=>{ ref.el.style.display = shown.has(ref.el.dataset.id) ? '' : 'none'; });
 
   // 과별 묶음: 최고 점수가 높은 과부터, 과 안에서는 속끼리 모아 점수순
   const order = {};
-  const families = [...new Set(results.map(r=>taxOf(r.sp).family))];
+  const families = [...new Set(ranked.map(r=>taxOf(r.sp).family))];
   let pos = 0;
   if(taxGrouped){
     families.forEach(f=>{
-      const members = results.filter(r=>taxOf(r.sp).family===f);
+      const members = ranked.filter(r=>taxOf(r.sp).family===f);
       const genera = [...new Set(members.map(r=>taxOf(r.sp).genus))];
       order['f:'+f] = pos++;
       members.sort((a,b)=>genera.indexOf(taxOf(a.sp).genus) - genera.indexOf(taxOf(b.sp).genus) || b.total - a.total)
@@ -550,19 +558,24 @@ function renderCalc(inputs){
     });
   } else {
     const level = r=>CONFIDENCE_ORDER.indexOf(confidence(r.sp).level);
-    (trustSort ? [...results].sort((a,b)=>level(b) - level(a) || b.total - a.total) : results).forEach(r=>{ order[r.sp.id] = pos++; });
+    (trustSort ? [...ranked].sort((a,b)=>level(b) - level(a) || b.total - a.total) : ranked).forEach(r=>{ order[r.sp.id] = pos++; });
   }
+  // 신뢰도 '낮음'은 어떤 순서로 보든 맨 아래 '참고' 묶음에 둔다
+  const refHead = cardsEl.querySelector('.ref-head');
+  refHead.style.display = refs.length ? '' : 'none';
+  refHead.style.order = pos++;
+  refHead.querySelector('.ref-count').textContent = `신뢰도 낮음 ${refs.length}종`;
+  refs.forEach(r=>{ order[r.sp.id] = pos++; });
   cardsEl.querySelectorAll('.tax-head').forEach(h=>{
     const f = h.dataset.family;
-    const members = results.filter(r=>taxOf(r.sp).family===f);
+    const members = ranked.filter(r=>taxOf(r.sp).family===f);
     h.style.display = taxGrouped && members.length ? '' : 'none';
     if(!members.length) return;
     h.style.order = order['f:'+f] || 0;
     h.textContent = `${f} ${taxOf(members[0].sp).familyLatin} · ${new Set(members.map(r=>taxOf(r.sp).genus)).size}속 ${members.length}종`;
   });
 
-  const top = results[0];
-  document.getElementById('summary-line').textContent = topLine(top);
+  document.getElementById('summary-line').textContent = topLine(groups);
 
   const firstRects = {};
   Object.values(cardRefs).forEach(ref=>{ firstRects[ref.el.dataset.id] = ref.el.getBoundingClientRect(); });
@@ -573,8 +586,8 @@ function renderCalc(inputs){
     const color = barColor(r.total);
 
     ref.el.style.order = order[r.sp.id];
-    ref.el.style.borderColor = i===0 ? 'var(--sage)' : 'var(--line)';
-    ref.rank.textContent = `${i+1}위 · ${r.sp.code}`;
+    ref.el.style.borderColor = r===ranked[0] ? 'var(--sage)' : 'var(--line)';
+    ref.rank.textContent = `${i < ranked.length ? `${i+1}위` : '참고 (순위 없음)'} · ${r.sp.code}`;
 
     animateNumber(ref.scoreNum, lastScores[r.sp.id], r.total, 500);
     lastScores[r.sp.id] = r.total;
@@ -588,6 +601,9 @@ function renderCalc(inputs){
       const pct = Math.round(r.perFactor[f]*100);
       ref.factorFills[f].style.height = pct + '%';
       ref.factorFills[f].style.background = barColor(pct);
+      // 0점은 빈칸이 아니라 '가장 안 맞음'이라 빨간 바닥선과 숫자로 밝힌다
+      ref.factorFills[f].parentElement.classList.toggle('zero', pct === 0);
+      ref.factorFills[f].nextElementSibling.hidden = pct !== 0;
     });
 
     const rec = recommend(r.sp, inputs, r.perFactor, r.total, r.limitedBy);

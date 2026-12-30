@@ -5,14 +5,13 @@ function render(){
   document.getElementById('interpret-line').textContent = interpret(inputs);
   updateSeomLive();
   // 좁은 화면에서는 결과가 슬라이더 아래로 멀리 있어, 움직이는 동안 최고 종을 여기에도 보여준다
-  document.getElementById('panel-top').textContent = topLine(filteredSpecies().map(sp=>({ sp, total:scoreSpecies(sp, inputs).total })).sort((a,b)=>b.total-a.total)[0]);
+  document.getElementById('panel-top').textContent = topLine(rankSpecies(inputs));
   if(currentMode==='calc'){ renderCalc(inputs); renderWarm(inputs); }
   else if(currentMode==='compare') renderCompare();
   else if(currentMode==='coexist') renderCoexist(inputs);
   else if(currentMode==='twin'){
     if(twin) updateTwin(inputs);
-    const top = filteredSpecies().map(sp=>({ sp, total:scoreSpecies(sp, inputs).total })).sort((a,b)=>b.total-a.total)[0];
-    document.getElementById('summary-line').textContent = topLine(top);
+    document.getElementById('summary-line').textContent = topLine(rankSpecies(inputs));
   }
 }
 
@@ -280,11 +279,18 @@ function buildReportPdfBlob(){
 
   if(currentMode === 'calc' || currentMode === 'twin'){
     heading('종별 적합도', 12);
-    const results = filteredSpecies().map(sp=>({ sp, ...scoreSpecies(sp, inputs) })).sort((a,b)=>b.total-a.total);
-    results.forEach((r,i)=>{
-      const v = verdict(r.total);
-      pdfRow(i+1, r, v.text);
-    });
+    const groups = rankSpecies(inputs);
+    body(topLine(groups), 10.5);
+    y += 4;
+    groups.ranked.forEach((r,i)=>pdfRow(i+1, r, verdict(r.total).text));
+    if(groups.refs.length){
+      y += 8;
+      ensureSpace(60);
+      heading(`참고: 신뢰도 낮음 ${groups.refs.length}종`, 11);
+      body('근거가 부족하거나 서로 어긋나서 순위에 넣지 않았습니다. 점수가 높아도 참고로만 봐 주세요.', 9);
+      y += 4;
+      groups.refs.forEach(r=>pdfRow('–', r, verdict(r.total).text));
+    }
     if(currentMode === 'twin'){ y += 4; body('(디지털 트윈 탭의 3D 시각화는 PDF에 포함되지 않습니다.)', 9); }
   } else if(currentMode === 'compare'){
     heading('지점 비교', 12);

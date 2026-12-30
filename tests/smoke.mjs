@@ -700,6 +700,32 @@ async function testSite() {
     box.open = false; savedSites = keep; switchHabitat(hab); switchMode(mode); render(); return out;
   });
   check(Object.values(change).every(Boolean), `전후 비교가 다름: ${JSON.stringify(change)}`);
+  // 최고 적합종은 신뢰도 보통 이상에서만 뽑고 계산기·패널·트윈·PDF가 같다. 낮음은 맨 아래 참고 묶음. 0점 막대는 숫자로 밝힌다
+  const top = await page.evaluate(() => {
+    const out = {}, hab = currentHabitat, base = readInputs(), line = id => document.getElementById(id).textContent;
+    const texts = [], real = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t) { texts.push(String(t).trim()); return real.apply(this, arguments); };
+    switchMode('calc');
+    for (const h of Object.keys(HABITATS)) {
+      switchHabitat(h); resetAll();
+      const cards = () => [...document.querySelectorAll('#cards > .card, #cards > .ref-head')].filter(e => e.style.display !== 'none').sort((a, b) => a.style.order - b.style.order);
+      const split = () => { const list = cards(), at = list.findIndex(e => e.classList.contains('ref-head')), low = e => confidence(ALL_SPECIES.find(s => s.id === e.dataset.id)).level === '낮음';
+        return at < 0 ? !list.some(low) : !list.slice(0, at).some(low) && list.slice(at + 1).every(low); };
+      const best = activeSpecies().filter(s => confidence(s).level !== '낮음').map(s => scoreSpecies(s, readInputs()).total).sort((a, b) => b - a)[0];
+      out[h] = split() && line('summary-line') === line('panel-top') && line('summary-line').includes(`(${best}점`) && cards()[0].querySelector('.rank').textContent.startsWith('1위');
+      toggleTaxGroup(); out[h + 'Tax'] = split(); toggleTrustSort(); out[h + 'Trust'] = split(); toggleTrustSort();
+      if (window.jspdf) { texts.length = 0; buildReportPdfBlob(); out[h + 'Pdf'] = texts.includes(line('summary-line')); }
+      switchMode('twin'); out[h + 'Twin'] = line('summary-line') === line('panel-top') && line('panel-top').includes(`(${best}점`); switchMode('calc');
+    }
+    switchHabitat('land'); resetAll(); out.cat = /^최고 적합종: 삵 \(88점/.test(line('summary-line'));
+    const zero = (id, f) => { const t = document.querySelector(`.card[data-id="${id}"] .factor-fill[data-f="${f}"]`).parentElement, s = getComputedStyle(t), n = t.querySelector('.factor-zero');
+      return !n.hidden && n.textContent === '0' && s.borderBottomStyle === 'solid' && s.borderBottomWidth === '2px'; };
+    out.zero = zero('racerunner', 'elev') && zero('muskdeer', 'slope') && [...document.querySelectorAll('.card')].every(c => { const p = scoreSpecies(ALL_SPECIES.find(s => s.id === c.dataset.id), readInputs()).perFactor; return Object.keys(p).every(f => c.querySelector(`.factor-fill[data-f="${f}"]`).nextElementSibling.hidden === (Math.round(p[f] * 100) !== 0)); });
+    setTaxFilter({ species: 'ratsnake' }); render(); out.none = line('summary-line') === '신뢰도 보통 이상인 종이 없어요' && line('panel-top') === line('summary-line');
+    setTaxFilter({}); const theme = document.documentElement.getAttribute('data-theme'), scheme = t => { document.documentElement.setAttribute('data-theme', t); return getComputedStyle(document.documentElement).colorScheme; };
+    out.scheme = scheme('dark') === 'dark' && scheme('light') === 'light'; if (theme) document.documentElement.setAttribute('data-theme', theme); else document.documentElement.removeAttribute('data-theme');
+    CanvasRenderingContext2D.prototype.fillText = real; switchHabitat(hab); setInputs(base); render(); return out;
+  });
+  check(Object.values(top).every(Boolean), `최고 적합종이나 0점 표시가 다름: ${JSON.stringify(top)}`);
   // 종 소개 페이지: 좁은 화면에서도 넘치지 않고, 계산기 링크는 그 종 카드로 간다
   const info = await page.context().browser().newPage(), infoErrors = [];
   info.on('pageerror', e => infoErrors.push(e.message));
@@ -818,7 +844,7 @@ jobs.push(async () => { // 신뢰도 표시와 필터, 예전 링크
     if (h !== 'land') await page.click(`#tab-${h}`);
     check(await clash() === 0, `${h}: 휴대폰에서 신뢰도가 다른 글자와 겹침`);
     check((await page.$$eval('.card-conf', e => e.map(x => x.textContent))).every(t => /^신뢰도 (높음|보통|낮음) · 근거 있는 변수 \d\/\d$/.test(t)), `${h}: 신뢰도 문구가 다름`);
-    check(/· 신뢰도 (높음|보통|낮음)\)$/.test(await page.textContent('#summary-line')), `${h}: 요약 줄에 신뢰도가 없음`);
+    check(/· 신뢰도 (높음|보통)\)$/.test(await page.textContent('#summary-line')), `${h}: 요약 줄에 신뢰도가 없음`);
     await page.click('#trust-filter');
     const want = await page.evaluate(() => activeSpecies().filter(s => confidence(s).level !== '낮음').length);
     check(await shown() === want, `${h}: 신뢰도 필터 결과가 ${want}종이 아님`);
