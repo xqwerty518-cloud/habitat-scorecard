@@ -353,7 +353,7 @@ function showTwinInfo(id){
   const inputs = readInputs();
   const r = scoreSpecies(sp, inputs), v = verdict(r.total), conf = confidence(sp);
   const rec = recommend(sp, inputs, r.perFactor, r.total, r.limitedBy);
-  document.getElementById('twin-info-badge').textContent = sp.name.slice(0,1);
+  document.getElementById('twin-info-badge').innerHTML = portraitHtml(sp, 'portrait-small');
   document.getElementById('twin-info-name').textContent = sp.name;
   document.getElementById('twin-info-latin').textContent = sp.latin;
   document.getElementById('twin-info-status').textContent = sp.status || '';

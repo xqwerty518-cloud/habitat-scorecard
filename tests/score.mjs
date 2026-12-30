@@ -8,6 +8,8 @@ vm.runInContext(read('data/species.js') + '\n' + read('core.js') + '\n;globalThi
 const { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence } = ctx.api;
 
 const fail = [];
+// 종마다 카드에 넣을 그림이 있어야 한다. 없으면 node tools/portraits.mjs로 다시 찍는다
+ALL_SPECIES.forEach(s => { if (!fs.existsSync(new URL(`../img/sp/${s.id}.webp`, import.meta.url))) fail.push(`그림 없음: ${s.name}`); });
 const same = (what, got, want) => { if (String(got) !== String(want)) fail.push(`${what}: ${got} (기대 ${want})`); };
 const by = name => ALL_SPECIES.find(s => s.name === name);
 // 그 종의 최적값, 그 종에 없는 변수는 기본값

@@ -54,7 +54,7 @@ function renderDirectory(){
     const link = modeled
       ? `<button class="dir-link" data-id="${escapeHtml(modeled.id)}" aria-label="${escapeHtml(r.n)} 적합도 보기"><span class="dir-link-long">적합도 </span>보기 →</button>`
       : `<span class="dir-none">–</span>`;
-    return `<tr><td class="sp-cell">${escapeHtml(r.n)}${preyDetailsHtml(r.n)}</td><td>${escapeHtml(r.c)}</td><td><span class="grade-badge grade-${escapeHtml(r.g)}">${escapeHtml(r.g)}급</span></td><td>${link}</td></tr>`;
+    return `<tr><td class="sp-cell">${modeled ? portraitHtml(modeled, 'portrait-small') : ''}${escapeHtml(r.n)}${preyDetailsHtml(r.n)}</td><td>${escapeHtml(r.c)}</td><td><span class="grade-badge grade-${escapeHtml(r.g)}">${escapeHtml(r.g)}급</span></td><td>${link}</td></tr>`;
   }).join('') : `<tr><td colspan="4" style="text-align:center;color:var(--ink-soft);">검색 결과가 없습니다.</td></tr>`;
 }
 
@@ -325,6 +325,11 @@ function updateAnchors(inputs){
 }
 
 function updateLabels(inputs){
+  // 슬라이더에서 지나온 만큼을 색으로 채운다
+  ACTIVE_KEYS.forEach(k=>{
+    const el = document.getElementById(k), min = Number(el.min), max = Number(el.max);
+    el.style.setProperty('--fill', `${(inputs[k] - min)/(max - min)*100}%`);
+  });
   updateAnchors(inputs);
   if(currentHabitat === 'fresh'){
     document.getElementById('v-fwtemp').textContent = Math.round(inputs.fwtemp) + '°C';
@@ -433,6 +438,11 @@ function preyDetailsHtml(name){
   return `<details class="dir-prey"><summary>${escapeHtml(preyLabel(name))}</summary>${preyInfoHtml(name)}</details>`;
 }
 
+// 디지털 트윈의 3D 모델을 찍은 그림. 이름이 바로 옆에 있어 대체 글은 비운다
+function portraitHtml(sp, cls){
+  return `<span class="portrait portrait-${sp.habitat}${cls ? ' ' + cls : ''}"><img src="img/sp/${escapeHtml(sp.id)}.webp" width="240" height="180" alt="" loading="lazy" decoding="async"></span>`;
+}
+
 function buildCard(sp){
   const card = document.createElement('div');
   card.className = 'card';
@@ -446,6 +456,7 @@ function buildCard(sp){
 
   card.innerHTML = `
     <div class="card-top">
+      ${portraitHtml(sp)}
       <div class="card-name"><div class="tag-name">${escapeHtml(sp.name)}</div><div class="tag-latin">${escapeHtml(sp.latin)}</div></div>
       <div class="card-score"><span class="score-num">0</span><span class="score-max">점</span><div class="verdict">–</div></div>
     </div>
@@ -697,9 +708,9 @@ function renderCoexist(inputs){
   document.getElementById('coexist-result').innerHTML = `
     <div class="coexist-card">
       <div class="coexist-pair">
-        <div class="coexist-sp"><span class="tag-name">${escapeHtml(spA.name)}</span><div class="score-num" style="color:${barColor(rA.total)}">${rA.total}</div><span class="conf-tag">신뢰도 ${confidence(spA).level}</span></div>
+        <div class="coexist-sp">${portraitHtml(spA)}<span class="tag-name">${escapeHtml(spA.name)}</span><div class="score-num" style="color:${barColor(rA.total)}">${rA.total}</div><span class="conf-tag">신뢰도 ${confidence(spA).level}</span></div>
         <div class="coexist-x">×</div>
-        <div class="coexist-sp"><span class="tag-name">${escapeHtml(spB.name)}</span><div class="score-num" style="color:${barColor(rB.total)}">${rB.total}</div><span class="conf-tag">신뢰도 ${confidence(spB).level}</span></div>
+        <div class="coexist-sp">${portraitHtml(spB)}<span class="tag-name">${escapeHtml(spB.name)}</span><div class="score-num" style="color:${barColor(rB.total)}">${rB.total}</div><span class="conf-tag">신뢰도 ${confidence(spB).level}</span></div>
       </div>
       <div class="coexist-combined">
         <div class="combined-label">동시 서식 적합도</div>
