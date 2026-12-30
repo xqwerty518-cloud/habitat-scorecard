@@ -1,0 +1,1068 @@
+{
+ "macrocephala": {
+  "name": "꾸구리",
+  "grade": "B",
+  "n": 22,
+  "bg": 43,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "flow",
+   "fdist"
+  ],
+  "missShare": 0.5,
+  "occScore": [
+   60.0,
+   66.0,
+   77.8
+  ],
+  "bgScore": [
+   45.0,
+   57.0,
+   60.0
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 0.45,
+    "value": [
+     45.1,
+     74.5,
+     114.0
+    ],
+    "bgScore": 0.25,
+    "bgValue": [
+     67.0,
+     90.0,
+     135.0
+    ],
+    "auc": 0.68
+   },
+   "bed": {
+    "score": 0.83,
+    "value": [
+     6.4,
+     7.6,
+     8.6
+    ],
+    "bgScore": 0.72,
+    "bgValue": [
+     5.2,
+     7.8,
+     9.2
+    ],
+    "auc": 0.62
+   }
+  },
+  "auc": 0.763,
+  "lo": 0.611,
+  "hi": 0.878,
+  "boyce": 0.72,
+  "verdict": "잘 맞음"
+ },
+ "brevibarba": {
+  "name": "돌상어",
+  "grade": "A",
+  "n": 46,
+  "bg": 57,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "flow",
+   "fdist"
+  ],
+  "missShare": 0.5,
+  "occScore": [
+   55.2,
+   67.0,
+   76.2
+  ],
+  "bgScore": [
+   51.0,
+   62.0,
+   70.0
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 0.58,
+    "value": [
+     43.5,
+     75.0,
+     102.5
+    ],
+    "bgScore": 0.38,
+    "bgValue": [
+     71.0,
+     90.0,
+     144.0
+    ],
+    "auc": 0.67
+   },
+   "bed": {
+    "score": 0.7,
+    "value": [
+     6.2,
+     7.6,
+     8.6
+    ],
+    "bgScore": 0.76,
+    "bgValue": [
+     5.5,
+     8.4,
+     9.2
+    ],
+    "auc": 0.35
+   }
+  },
+  "auc": 0.586,
+  "lo": 0.464,
+  "hi": 0.691,
+  "boyce": 0.66,
+  "verdict": "구분하지 못함"
+ },
+ "naktongensis": {
+  "name": "흰수마자",
+  "grade": "D",
+  "n": 0,
+  "bg": 0,
+  "used": [],
+  "missing": [
+   "fdepth",
+   "flow",
+   "bed",
+   "fdist"
+  ],
+  "missShare": 1,
+  "factors": {},
+  "verdict": "검증 불가"
+ },
+ "nigra": {
+  "name": "감돌고기",
+  "grade": "C",
+  "n": 5,
+  "bg": 0,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "flow",
+   "fdist"
+  ],
+  "missShare": 0.5,
+  "occScore": [
+   76.0,
+   76.0,
+   76.0
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 0.52,
+    "value": [
+     81.0,
+     90.0,
+     96.0
+    ]
+   },
+   "bed": {
+    "score": 1.0,
+    "value": [
+     7.1,
+     7.8,
+     8.5
+    ]
+   }
+  },
+  "why": "C등급",
+  "verdict": "판단 보류"
+ },
+ "tenuicorpa": {
+  "name": "가는돌고기",
+  "grade": "B",
+  "n": 17,
+  "bg": 26,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "flow",
+   "fdist"
+  ],
+  "missShare": 0.5,
+  "occScore": [
+   77.0,
+   85.0,
+   96.0
+  ],
+  "bgScore": [
+   84.0,
+   94.0,
+   98.0
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 0.94,
+    "value": [
+     75.0,
+     90.0,
+     106.0
+    ],
+    "bgScore": 1.0,
+    "bgValue": [
+     65.0,
+     90.0,
+     110.0
+    ],
+    "auc": 0.47
+   },
+   "bed": {
+    "score": 0.71,
+    "value": [
+     6.0,
+     8.0,
+     9.2
+    ],
+    "bgScore": 0.81,
+    "bgValue": [
+     6.6,
+     8.4,
+     9.2
+    ],
+    "auc": 0.4
+   }
+  },
+  "auc": 0.379,
+  "lo": 0.219,
+  "hi": 0.521,
+  "boyce": -0.45,
+  "verdict": "구분하지 못함"
+ },
+ "koreensis": {
+  "name": "모래주사",
+  "grade": "C",
+  "n": 2,
+  "bg": 9,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "flow",
+   "fdist"
+  ],
+  "missShare": 0.5,
+  "occScore": [
+   83.8,
+   88.5,
+   93.2
+  ],
+  "bgScore": [
+   87.0,
+   96.0,
+   98.0
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 1.0,
+    "value": [
+     46.0,
+     50.0,
+     54.0
+    ],
+    "bgScore": 1.0,
+    "bgValue": [
+     34.4,
+     57.0,
+     67.0
+    ]
+   },
+   "bed": {
+    "score": 0.78,
+    "value": [
+     7.4,
+     8.1,
+     8.8
+    ],
+    "bgScore": 0.76,
+    "bgValue": [
+     3.9,
+     6.6,
+     7.2
+    ]
+   }
+  },
+  "why": "C등급",
+  "verdict": "판단 보류"
+ },
+ "mylodon": {
+  "name": "어름치",
+  "grade": "B",
+  "n": 16,
+  "bg": 38,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "flow",
+   "fdist"
+  ],
+  "missShare": 0.5,
+  "occScore": [
+   69.8,
+   80.0,
+   86.0
+  ],
+  "bgScore": [
+   71.2,
+   78.0,
+   84.8
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 0.63,
+    "value": [
+     75.0,
+     90.0,
+     145.0
+    ],
+    "bgScore": 0.67,
+    "bgValue": [
+     65.0,
+     90.0,
+     115.0
+    ],
+    "auc": 0.47
+   },
+   "bed": {
+    "score": 0.88,
+    "value": [
+     6.5,
+     8.5,
+     9.2
+    ],
+    "bgScore": 0.87,
+    "bgValue": [
+     6.6,
+     8.6,
+     9.2
+    ],
+    "auc": 0.52
+   }
+  },
+  "auc": 0.496,
+  "lo": 0.321,
+  "hi": 0.673,
+  "boyce": 0.13,
+  "verdict": "구분하지 못함"
+ },
+ "somjinensis": {
+  "name": "임실납자루",
+  "grade": "D",
+  "n": 0,
+  "bg": 0,
+  "used": [],
+  "missing": [
+   "fdepth",
+   "flow",
+   "bed",
+   "plant",
+   "fdist"
+  ],
+  "missShare": 1,
+  "factors": {},
+  "verdict": "검증 불가"
+ },
+ "pseudosericeus": {
+  "name": "한강납줄개",
+  "grade": "C",
+  "n": 17,
+  "bg": 56,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "flow",
+   "plant",
+   "fdist"
+  ],
+  "missShare": 0.675,
+  "occScore": [
+   65.0,
+   68.0,
+   72.0
+  ],
+  "bgScore": [
+   62.0,
+   66.5,
+   71.2
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 0.96,
+    "value": [
+     55.0,
+     90.0,
+     90.0
+    ],
+    "bgScore": 0.93,
+    "bgValue": [
+     45.0,
+     75.0,
+     90.0
+    ]
+   },
+   "bed": {
+    "score": 0.23,
+    "value": [
+     6.0,
+     7.6,
+     8.4
+    ],
+    "bgScore": 0.21,
+    "bgValue": [
+     5.5,
+     7.6,
+     9.2
+    ]
+   }
+  },
+  "why": "뺀 가중치가 절반 넘음",
+  "verdict": "판단 보류"
+ },
+ "semotilus": {
+  "name": "버들가지",
+  "grade": "D",
+  "n": 0,
+  "bg": 0,
+  "used": [],
+  "missing": [
+   "fwtemp",
+   "fdepth",
+   "flow",
+   "bed",
+   "plant",
+   "fdist"
+  ],
+  "missShare": 1,
+  "factors": {},
+  "verdict": "검증 불가"
+ },
+ "choii": {
+  "name": "미호종개",
+  "grade": "D",
+  "n": 0,
+  "bg": 0,
+  "used": [],
+  "missing": [
+   "fwtemp",
+   "fdepth",
+   "flow",
+   "bed",
+   "fdist"
+  ],
+  "missShare": 1,
+  "factors": {},
+  "verdict": "검증 불가"
+ },
+ "spottedloach": {
+  "name": "얼룩새코미꾸리",
+  "grade": "C",
+  "n": 3,
+  "bg": 8,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "flow",
+   "fdist"
+  ],
+  "missShare": 0.5,
+  "occScore": [
+   96.0,
+   96.0,
+   97.5
+  ],
+  "bgScore": [
+   70.0,
+   81.0,
+   98.0
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 1.0,
+    "value": [
+     57.6,
+     60.0,
+     61.6
+    ],
+    "bgScore": 0.87,
+    "bgValue": [
+     34.1,
+     50.0,
+     68.0
+    ]
+   },
+   "bed": {
+    "score": 0.94,
+    "value": [
+     6.7,
+     7.1,
+     7.3
+    ],
+    "bgScore": 0.7,
+    "bgValue": [
+     3.6,
+     6.4,
+     7.7
+    ]
+   }
+  },
+  "why": "C등급",
+  "verdict": "판단 보류"
+ },
+ "pumila": {
+  "name": "부안종개",
+  "grade": "D",
+  "n": 0,
+  "bg": 0,
+  "used": [],
+  "missing": [
+   "fwtemp",
+   "fdepth",
+   "flow",
+   "bed",
+   "fdist"
+  ],
+  "missShare": 1,
+  "factors": {},
+  "verdict": "검증 불가"
+ },
+ "brevifasciata": {
+  "name": "좀수수치",
+  "grade": "D",
+  "n": 0,
+  "bg": 0,
+  "used": [],
+  "missing": [
+   "fdepth",
+   "flow",
+   "bed",
+   "fdist"
+  ],
+  "missShare": 1,
+  "factors": {},
+  "verdict": "검증 불가"
+ },
+ "brevicorpus": {
+  "name": "꼬치동자개",
+  "grade": "C",
+  "n": 2,
+  "bg": 9,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "flow",
+   "fdist"
+  ],
+  "missShare": 0.5,
+  "occScore": [
+   86.5,
+   88.0,
+   89.5
+  ],
+  "bgScore": [
+   73.0,
+   79.0,
+   89.0
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 1.0,
+    "value": [
+     57.3,
+     58.5,
+     59.7
+    ],
+    "bgScore": 0.96,
+    "bgValue": [
+     34.4,
+     55.0,
+     67.0
+    ]
+   },
+   "bed": {
+    "score": 0.77,
+    "value": [
+     6.7,
+     6.9,
+     7.1
+    ],
+    "bgScore": 0.61,
+    "bgValue": [
+     3.9,
+     6.8,
+     7.7
+    ]
+   }
+  },
+  "why": "C등급",
+  "verdict": "판단 보류"
+ },
+ "obesus": {
+  "name": "퉁사리",
+  "grade": "D",
+  "n": 0,
+  "bg": 0,
+  "used": [],
+  "missing": [
+   "fdepth",
+   "flow",
+   "bed",
+   "fdist"
+  ],
+  "missShare": 1,
+  "factors": {},
+  "verdict": "검증 불가"
+ },
+ "lenok": {
+  "name": "열목어",
+  "grade": "C",
+  "n": 17,
+  "bg": 11,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "fwtemp",
+   "flow",
+   "fdist"
+  ],
+  "missShare": 0.638,
+  "occScore": [
+   85.0,
+   89.0,
+   92.0
+  ],
+  "bgScore": [
+   84.0,
+   89.0,
+   92.0
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 0.94,
+    "value": [
+     83.0,
+     90.0,
+     139.0
+    ],
+    "bgScore": 0.99,
+    "bgValue": [
+     75.0,
+     80.0,
+     90.0
+    ]
+   },
+   "bed": {
+    "score": 0.75,
+    "value": [
+     8.0,
+     9.0,
+     9.2
+    ],
+    "bgScore": 0.77,
+    "bgValue": [
+     8.4,
+     9.0,
+     9.2
+    ]
+   }
+  },
+  "why": "뺀 가중치가 절반 넘음",
+  "verdict": "판단 보류"
+ },
+ "kawamebari": {
+  "name": "꺽저기",
+  "grade": "C",
+  "n": 5,
+  "bg": 0,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "flow",
+   "plant",
+   "fdist"
+  ],
+  "missShare": 0.643,
+  "occScore": [
+   84.0,
+   86.0,
+   87.0
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 0.83,
+    "value": [
+     81.0,
+     90.0,
+     96.0
+    ]
+   },
+   "bed": {
+    "score": 0.82,
+    "value": [
+     7.1,
+     7.8,
+     8.5
+    ]
+   }
+  },
+  "why": "뺀 가중치가 절반 넘음",
+  "verdict": "판단 보류"
+ },
+ "cottus": {
+  "name": "둑중개",
+  "grade": "C",
+  "n": 22,
+  "bg": 105,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "fwtemp",
+   "fdist"
+  ],
+  "missShare": 0.514,
+  "occScore": [
+   87.0,
+   89.0,
+   94.0
+  ],
+  "bgScore": [
+   83.0,
+   89.0,
+   96.0
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 0.98,
+    "value": [
+     65.0,
+     82.5,
+     90.0
+    ],
+    "bgScore": 0.94,
+    "bgValue": [
+     43.2,
+     75.0,
+     96.0
+    ]
+   },
+   "bed": {
+    "score": 0.82,
+    "value": [
+     8.2,
+     9.0,
+     9.2
+    ],
+    "bgScore": 0.77,
+    "bgValue": [
+     5.5,
+     7.6,
+     9.2
+    ]
+   }
+  },
+  "why": "뺀 가중치가 절반 넘음",
+  "verdict": "판단 보류"
+ },
+ "lamprey": {
+  "name": "다묵장어",
+  "grade": "C",
+  "n": 4,
+  "bg": 17,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "flow",
+   "plant",
+   "fdist"
+  ],
+  "missShare": 0.575,
+  "occScore": [
+   47.0,
+   47.0,
+   53.0
+  ],
+  "bgScore": [
+   47.0,
+   47.0,
+   53.0
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 1.0,
+    "value": [
+     54.5,
+     75.0,
+     88.5
+    ],
+    "bgScore": 1.0,
+    "bgValue": [
+     40.0,
+     75.0,
+     100.0
+    ]
+   },
+   "bed": {
+    "score": 0.11,
+    "value": [
+     4.9,
+     6.9,
+     7.6
+    ],
+    "bgScore": 0.07,
+    "bgValue": [
+     5.5,
+     6.6,
+     8.0
+    ]
+   }
+  },
+  "why": "뺀 가중치가 절반 넘음",
+  "verdict": "판단 보류"
+ },
+ "phoxinus": {
+  "name": "연준모치",
+  "grade": "D",
+  "n": 0,
+  "bg": 0,
+  "used": [],
+  "missing": [
+   "fwtemp",
+   "fdepth",
+   "flow",
+   "bed",
+   "fdist"
+  ],
+  "missShare": 1,
+  "factors": {},
+  "verdict": "검증 불가"
+ },
+ "signifer": {
+  "name": "묵납자루",
+  "grade": "C",
+  "n": 19,
+  "bg": 101,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "flow",
+   "fdist"
+  ],
+  "missShare": 0.531,
+  "occScore": [
+   95.0,
+   100.0,
+   100.0
+  ],
+  "bgScore": [
+   91.0,
+   98.0,
+   100.0
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 0.98,
+    "value": [
+     75.0,
+     90.0,
+     103.0
+    ],
+    "bgScore": 0.95,
+    "bgValue": [
+     52.0,
+     85.0,
+     115.0
+    ]
+   },
+   "bed": {
+    "score": 0.95,
+    "value": [
+     5.6,
+     7.4,
+     9.2
+    ],
+    "bgScore": 0.93,
+    "bgValue": [
+     6.0,
+     8.0,
+     9.2
+    ]
+   }
+  },
+  "why": "뺀 가중치가 절반 넘음",
+  "verdict": "판단 보류"
+ },
+ "lamprotula": {
+  "name": "두드럭조개",
+  "grade": "D",
+  "n": 0,
+  "bg": 0,
+  "used": [],
+  "missing": [
+   "fdepth",
+   "flow",
+   "bed",
+   "fdist"
+  ],
+  "missShare": 1,
+  "factors": {},
+  "verdict": "검증 불가"
+ },
+ "obscura": {
+  "name": "남방동사리",
+  "grade": "D",
+  "n": 0,
+  "bg": 0,
+  "used": [],
+  "missing": [
+   "bed",
+   "fdist"
+  ],
+  "missShare": 1,
+  "factors": {},
+  "verdict": "검증 불가"
+ },
+ "hangiongensis": {
+  "name": "한둑중개",
+  "grade": "C",
+  "n": 1,
+  "bg": 10,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "flow",
+   "fdist"
+  ],
+  "missShare": 0.531,
+  "occScore": [
+   19.0,
+   19.0,
+   19.0
+  ],
+  "bgScore": [
+   51.0,
+   60.5,
+   70.5
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 0.42,
+    "value": [
+     85.0,
+     85.0,
+     85.0
+    ],
+    "bgScore": 0.66,
+    "bgValue": [
+     39.5,
+     65.0,
+     100.5
+    ]
+   },
+   "bed": {
+    "score": 0.04,
+    "value": [
+     4.2,
+     4.2,
+     4.2
+    ],
+    "bgScore": 0.56,
+    "bgValue": [
+     5.6,
+     6.9,
+     7.8
+    ]
+   }
+  },
+  "why": "뺀 가중치가 절반 넘음",
+  "verdict": "판단 보류"
+ },
+ "majusculus": {
+  "name": "큰줄납자루",
+  "grade": "C",
+  "n": 4,
+  "bg": 7,
+  "used": [
+   "fdepth",
+   "bed"
+  ],
+  "missing": [
+   "flow",
+   "fdist"
+  ],
+  "missShare": 0.5,
+  "occScore": [
+   95.8,
+   99.0,
+   100.0
+  ],
+  "bgScore": [
+   91.0,
+   94.0,
+   98.0
+  ],
+  "factors": {
+   "fdepth": {
+    "score": 0.99,
+    "value": [
+     48.0,
+     56.0,
+     60.5
+    ],
+    "bgScore": 0.89,
+    "bgValue": [
+     33.8,
+     55.0,
+     69.0
+    ]
+   },
+   "bed": {
+    "score": 0.95,
+    "value": [
+     6.8,
+     7.3,
+     8.5
+    ],
+    "bgScore": 0.94,
+    "bgValue": [
+     3.4,
+     6.0,
+     7.1
+    ]
+   }
+  },
+  "why": "근거 부족",
+  "verdict": "검증 불가"
+ }
+}

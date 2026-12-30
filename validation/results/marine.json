@@ -1,0 +1,361 @@
+{
+ "porpoise": {
+  "name": "상괭이",
+  "grade": "C",
+  "n": 8,
+  "bg": 999,
+  "used": [
+   "wtemp",
+   "sal",
+   "depth",
+   "oxy"
+  ],
+  "missing": [
+   "turb",
+   "mfood",
+   "mdist"
+  ],
+  "missShare": 0.516,
+  "occScore": [
+   59.8,
+   64.0,
+   77.5
+  ],
+  "bgScore": [
+   47.0,
+   52.0,
+   59.0
+  ],
+  "factors": {
+   "wtemp": {
+    "score": 1.0,
+    "value": [
+     14.2,
+     16.9,
+     17.1
+    ],
+    "bgScore": 1.0,
+    "bgValue": [
+     14.8,
+     17.1,
+     20.4
+    ]
+   },
+   "sal": {
+    "score": 0.71,
+    "value": [
+     27.8,
+     31.2,
+     31.3
+    ],
+    "bgScore": 0.57,
+    "bgValue": [
+     30.9,
+     32.6,
+     33.7
+    ]
+   },
+   "depth": {
+    "score": 0.63,
+    "value": [
+     0.5,
+     1.1,
+     3.0
+    ],
+    "bgScore": 0.23,
+    "bgValue": [
+     3.3,
+     6.4,
+     10.0
+    ]
+   },
+   "oxy": {
+    "score": 0.38,
+    "value": [
+     8.2,
+     8.2,
+     8.9
+    ],
+    "bgScore": 0.52,
+    "bgValue": [
+     7.3,
+     7.9,
+     8.6
+    ]
+   }
+  },
+  "why": "뺀 가중치가 절반 넘음",
+  "verdict": "판단 보류"
+ },
+ "turtle": {
+  "name": "붉은바다거북",
+  "grade": "D",
+  "n": 0,
+  "bg": 1000,
+  "used": [
+   "wtemp",
+   "sal",
+   "depth",
+   "oxy"
+  ],
+  "missing": [
+   "turb",
+   "mfood",
+   "mdist"
+  ],
+  "missShare": 0.494,
+  "bgScore": [
+   62.0,
+   74.0,
+   83.0
+  ],
+  "factors": {
+   "wtemp": {
+    "score": null,
+    "value": null,
+    "bgScore": 0.89,
+    "bgValue": [
+     14.6,
+     17.0,
+     20.2
+    ]
+   },
+   "sal": {
+    "score": null,
+    "value": null,
+    "bgScore": 0.8,
+    "bgValue": [
+     30.6,
+     32.5,
+     33.6
+    ]
+   },
+   "depth": {
+    "score": null,
+    "value": null,
+    "bgScore": 0.57,
+    "bgValue": [
+     3.0,
+     6.4,
+     10.0
+    ]
+   },
+   "oxy": {
+    "score": null,
+    "value": null,
+    "bgScore": 0.51,
+    "bgValue": [
+     7.3,
+     7.9,
+     8.6
+    ]
+   }
+  },
+  "verdict": "검증 불가"
+ },
+ "dolphin": {
+  "name": "남방큰돌고래",
+  "grade": "C",
+  "n": 15,
+  "bg": 998,
+  "used": [
+   "wtemp",
+   "sal",
+   "depth",
+   "oxy"
+  ],
+  "missing": [
+   "turb",
+   "mfood",
+   "mdist"
+  ],
+  "missShare": 0.565,
+  "occScore": [
+   74.0,
+   81.0,
+   87.0
+  ],
+  "bgScore": [
+   67.0,
+   77.0,
+   82.0
+  ],
+  "factors": {
+   "wtemp": {
+    "score": 1.0,
+    "value": [
+     19.7,
+     19.9,
+     20.6
+    ],
+    "bgScore": 1.0,
+    "bgValue": [
+     14.7,
+     17.1,
+     20.4
+    ]
+   },
+   "sal": {
+    "score": 0.81,
+    "value": [
+     32.5,
+     33.4,
+     33.4
+    ],
+    "bgScore": 0.8,
+    "bgValue": [
+     30.7,
+     32.5,
+     33.6
+    ]
+   },
+   "depth": {
+    "score": 0.58,
+    "value": [
+     1.4,
+     4.0,
+     5.3
+    ],
+    "bgScore": 0.51,
+    "bgValue": [
+     3.2,
+     6.4,
+     10.0
+    ]
+   },
+   "oxy": {
+    "score": 0.8,
+    "value": [
+     7.2,
+     7.3,
+     7.4
+    ],
+    "bgScore": 0.65,
+    "bgValue": [
+     7.2,
+     7.9,
+     8.6
+    ]
+   }
+  },
+  "why": "뺀 가중치가 절반 넘음",
+  "verdict": "판단 보류"
+ },
+ "seal": {
+  "name": "물범",
+  "grade": "C",
+  "n": 4,
+  "bg": 1000,
+  "used": [
+   "wtemp",
+   "sal",
+   "depth",
+   "oxy"
+  ],
+  "missing": [
+   "turb",
+   "mfood",
+   "mdist"
+  ],
+  "missShare": 0.556,
+  "occScore": [
+   60.2,
+   66.5,
+   69.8
+  ],
+  "bgScore": [
+   48.0,
+   53.0,
+   63.0
+  ],
+  "factors": {
+   "wtemp": {
+    "score": 1.0,
+    "value": [
+     13.6,
+     13.9,
+     14.2
+    ],
+    "bgScore": 0.8,
+    "bgValue": [
+     14.8,
+     17.2,
+     20.3
+    ]
+   },
+   "sal": {
+    "score": 0.79,
+    "value": [
+     26.9,
+     30.7,
+     30.8
+    ],
+    "bgScore": 0.69,
+    "bgValue": [
+     30.9,
+     32.8,
+     33.6
+    ]
+   },
+   "depth": {
+    "score": 0.45,
+    "value": [
+     0.2,
+     0.6,
+     1.6
+    ],
+    "bgScore": 0.23,
+    "bgValue": [
+     3.3,
+     6.5,
+     10.0
+    ]
+   },
+   "oxy": {
+    "score": 0.3,
+    "value": [
+     8.6,
+     8.7,
+     9.1
+    ],
+    "bgScore": 0.52,
+    "bgValue": [
+     7.3,
+     7.9,
+     8.6
+    ]
+   }
+  },
+  "why": "뺀 가중치가 절반 넘음",
+  "verdict": "판단 보류"
+ },
+ "clithon": {
+  "name": "기수갈고둥",
+  "grade": "D",
+  "n": 0,
+  "bg": 0,
+  "used": [],
+  "missing": [
+   "wtemp",
+   "sal",
+   "depth"
+  ],
+  "missShare": 1,
+  "factors": {},
+  "verdict": "검증 불가"
+ },
+ "fiddlercrab": {
+  "name": "흰발농게",
+  "grade": "D",
+  "n": 0,
+  "bg": 0,
+  "used": [],
+  "missing": [
+   "depth",
+   "mdist"
+  ],
+  "missShare": 1,
+  "factors": {},
+  "verdict": "검증 불가"
+ }
+}

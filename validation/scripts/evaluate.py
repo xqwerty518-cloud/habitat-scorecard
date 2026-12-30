@@ -12,13 +12,11 @@ def boyce(a, b):
         if e > 0: f.append(((a >= c - 5) & (a <= c + 5)).mean() / e); x.append(c)
     keep = [i for i in range(len(f)) if i == 0 or f[i] != f[i - 1]]
     return float(spearmanr(np.array(f)[keep], np.array(x)[keep])[0]) if len(keep) > 2 else float('nan')
-def verdict(n, r):
-    if S[r]['noBasis']: return '검증 불가(근거 부족)'
-    return None
 res = {}
 for i, s in S.items():
     a = np.array([o['t'] for o in s['occ']], float); b = np.array([o['t'] for o in s['bg']], float); n = len(a)
     g = 'D' if not n or not s['used'] else 'A' if n >= 30 else 'B' if n >= 10 else 'C'
+    if g in 'AB' and s['missShare'] > .5 + 1e-9: g = 'C'      # 환경값을 절반 넘게 못 구하면 기록이 많아도 A, B를 주지 않는다
     d = dict(name=s['name'], grade=g, n=n, bg=len(b), used=s['used'], missing=s['missing'], missShare=round(s['missShare'], 3))
     if n: d['occScore'] = [round(float(q), 1) for q in np.percentile(a, [25, 50, 75])]
     if len(b): d['bgScore'] = [round(float(q), 1) for q in np.percentile(b, [25, 50, 75])]
