@@ -288,8 +288,11 @@ function buildReportPdfBlob(){
     if(sites.length===0){
       body('저장된 지점이 없습니다.', 10.5);
     } else {
-      filteredSpecies().forEach(sp=>{
-        const line = sites.map(s=>`${s.name} ${scoreSpecies(sp, s.inputs).total}점`).join('   ·   ');
+      const rows = filteredSpecies().map(sp=>({ sp, totals:sites.map(s=>scoreSpecies(sp, s.inputs).total) }));
+      body(`적합 이상인 종: ${sites.map((s,i)=>`[${s.name}] ${rows.filter(r=>r.totals[i] >= 60).length}종`).join('   ·   ')}`, 10);
+      rows.forEach(({ sp, totals })=>{
+        const best = Math.max(...totals), differ = best > Math.min(...totals);
+        const line = sites.map((s,i)=>`[${s.name}] ${totals[i]}점${differ && totals[i] === best ? ' (가장 높음)' : ''}`).join('   ·   ');
         body(`${sp.name} (신뢰도 ${confidence(sp).level}): ${line}`, 10);
       });
     }
