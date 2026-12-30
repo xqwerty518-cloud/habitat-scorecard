@@ -2,3 +2,7 @@
 node_modules
 .DS_Store
 tests/screenshots/
+
+# 검증용 원본. 멸종위기종의 정확한 좌표가 있어 올리지 않는다
+validation/raw/
+__pycache__/
