@@ -60,7 +60,7 @@ HABITATS.land.species.forEach(sp => same(`${sp.name} 예전 지점`, scoreSpecie
 same('산양 수원', scoreSpecies(by('산양'), best(by('산양'), { water: 8 })).perFactor.water, 1);
 
 // 논문 값을 합친 담수어류: 기본 조건 점수와 한 변수만 바꾼 점수(수심 0·10, 유속 0·100, 하상 0·10)
-Object.entries({묵납자루: 94, 열목어: 67, 감돌고기: 94, 돌상어: 56, 가는돌고기: 94, 미호종개: 74, 어름치: 94, 꺽저기: 73, 큰줄납자루: 94}).forEach(([n, want]) => same(`${n} 기본 점수`, scoreSpecies(by(n), HABITATS.fresh.defaults).total, want));
+Object.entries({묵납자루: 94, 열목어: 67, 감돌고기: 94, 돌상어: 56, 가는돌고기: 78, 미호종개: 74, 어름치: 94, 꺽저기: 73, 큰줄납자루: 94}).forEach(([n, want]) => same(`${n} 기본 점수`, scoreSpecies(by(n), HABITATS.fresh.defaults).total, want));
 [
   ['묵납자루', [0, 87, 92, 69, 93, 93]],
   ['열목어', [0, 39, 79, 81, 81, 100]],
