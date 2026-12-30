@@ -792,6 +792,7 @@ const CLIMATE_OUTLOOK = {
     { id:'marten', now:'18.9%', next:'24~188% 증가', note:'모형 하나는 시나리오에 따라 96% 감소~89% 증가' },
   ] };
 const PAID_SOURCES = new Set([
+  'https://db.koreascholar.com/Article/Detail/408625',
   'https://doi.org/10.1007/s10228-012-0300-4',
   'https://doi.org/10.1007/s10336-020-01806-4',
   'https://doi.org/10.1007/s10344-006-0052-4',

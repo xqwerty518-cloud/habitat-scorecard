@@ -28,7 +28,7 @@ async function open(url) {
     const body = isText ? await res.text() : (await res.body?.cancel(), '');
     return { kind: classify(res.status, body), note: res.status };
   } catch (e) {
-    const code = e.cause?.code || e.name;
+    const code = e.cause?.code || e.cause?.message || e.name;
     return { kind: /Timeout|TIMEDOUT/i.test(code) ? '시간 초과' : '그 밖의 오류', note: code };
   }
 }
@@ -40,12 +40,16 @@ async function main() {
     .flatMap(f => fs.readFileSync(path.join(dir, f), 'utf8').match(/https?:\/\/[^'"\s]+/g) || []))]
     .filter(u => !only || new URL(u).hostname.endsWith(only));
   const found = {};
-  await Promise.all([...Map.groupBy(urls, u => new URL(u).hostname).values()].map(async list => {
+  // doi.org은 여러 출판사로 넘겨 주는 주소라 네 줄로 나눠 연다. 나머지는 사이트마다 한 줄
+  const lanes = Map.groupBy(urls, (u, i) => new URL(u).hostname + (u.includes('//doi.org/') ? i % 4 : ''));
+  let done = 0;
+  await Promise.all([...lanes.values()].map(async list => {
     for (const url of list) {
       let r = await open(url);
       // 한 번 끊긴 것은 잠깐의 문제일 수 있어 한 번 더 연다
       if (['시간 초과', '그 밖의 오류'].includes(r.kind)) { await new Promise(f => setTimeout(f, 3000)); r = await open(url); }
       (found[r.kind] ||= []).push(`${r.note} ${url}`);
+      console.error(`${++done}/${urls.length} ${r.kind} ${r.note} ${url}`);
       await new Promise(f => setTimeout(f, 1000));
     }
   }));
