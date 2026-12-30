@@ -564,11 +564,11 @@ async function testSite() {
     noLevel: ALL_SPECIES.filter(sp => [sp.src, sp.src.also, sp.src.also?.also, sp.src.also?.also?.also, sp.src.also?.also?.also?.also].some(s => s && !['수치', '방향', '약함'].includes(s.level))).map(sp => sp.name),
     missing: Object.values(HABITATS).flatMap(h => h.keys).filter(k => !SCALE_ANCHORS[k]),
     rows: document.querySelectorAll('#scale-list li').length,
-    text: [anchorText('water', 4), anchorText('water', 5), anchorText('elev', 7), anchorText('bed', 5)].map(a => a.text).join('|'),
+    text: [anchorText('water', 4), anchorText('water', 5), anchorText('elev', 7), anchorText('veg', 3), anchorText('plant', 5), anchorText('bed', 5)].map(a => a.text).join('|'),
   }));
   check(scale.noLevel.length === 0, `근거 수준이 없는 종: ${scale.noLevel}`);
   check(scale.missing.length === 0 && scale.rows === 22, `환경변수 기준점이 빠짐: ${scale.missing} (${scale.rows}개)`);
-  check(scale.text === '물까지 300m|약 물까지 300m|약 해발 1,000m|16~64mm', `기준점 설명이 다름: ${scale.text}`);
+  check(scale.text === '물까지 300m|물까지 300m ~ 150m 사이|해발 약 500m ~ 약 1,000m 사이|피복률 30%|수초 피도 50%|16~64mm', `기준점 설명이 다름: ${scale.text}`);
   // 온도 상승 표, 한 종에 맞추기, 지점 비교 CSV, 유료 논문 표시
   await page.click('#mode-calc');
   await page.evaluate(() => { document.getElementById('warm-box').open = true; });
@@ -636,6 +636,18 @@ async function testSite() {
   check(pair.bad.length === 0 && pair.bars >= 2, `공존 조건 찾기가 다름: ${pair.bad} 막대 ${pair.bars}`);
   check(pair.slow < 1500, `공존 조건 찾기가 느림: ${pair.slow}ms`);
   check(await page.evaluate(() => !Object.values(PREY_BY_NAME).some(p => /W\d{6,}/.test(p.note || ''))), '먹이 설명에 내부 번호가 보임');
+  // 지점 비교: 이름을 비우면 번호, 가장 높은 지점 표시는 점수와 같고 적합 종 수도 맞는다
+  const cmp = await page.evaluate(async () => {
+    const keep = savedSites, base = readInputs(), hab = currentHabitat; savedSites = [];
+    for (const water of [9, 1]) { pendingSite = { habitat: hab, inputs: { ...base, water } }; document.getElementById('site-name-input').value = ''; await confirmSiteModal(); }
+    renderCompare();
+    const rows = [...document.querySelectorAll('#compare-table-wrap tbody tr')].map(r => [...r.children].slice(1));
+    const nums = rows.slice(1).map(r => r.map(c => parseInt(c.textContent, 10)));
+    const out = { names: savedSites.map(s => s.name).join(), best: rows.slice(1).every((r, i) => r.every((c, j) => !!c.querySelector('.best-tag') === (nums[i][0] !== nums[i][1] && nums[i][j] === Math.max(...nums[i])))),
+      marked: document.querySelectorAll('.best-tag').length > 0, sum: rows[0].every((c, j) => parseInt(c.textContent, 10) === nums.filter(n => n[j] >= 60).length) };
+    savedSites = keep; storeSites(); return out;
+  });
+  check(cmp.names === '지점 1,지점 2' && cmp.best && cmp.marked && cmp.sum, `지점 비교 표시가 다름: ${JSON.stringify(cmp)}`);
   // 신뢰도 높은 순: 순서만 바뀌고 점수는 그대로, 묶어 보기와 동시에 켜지지 않는다
   const sorted = await page.evaluate(() => {
     const read = () => [...document.querySelectorAll('.card')].filter(c => c.style.display !== 'none').sort((a, b) => a.style.order - b.style.order)

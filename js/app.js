@@ -393,7 +393,11 @@ function cancelSiteModal(){
 async function confirmSiteModal(){
   if(!pendingSite) return;
   const raw = document.getElementById('site-name-input').value.trim();
-  const name = (raw || '이름 없는 지점').slice(0,30);
+  // 이름을 비우면 이 서식지에서 아직 안 쓴 번호를 붙여 표에서 구분되게 한다
+  const used = new Set(savedSites.filter(s=>s.habitat===pendingSite.habitat).map(s=>s.name));
+  let n = 1;
+  while(used.has(`지점 ${n}`)) n++;
+  const name = (raw || `지점 ${n}`).slice(0,30);
   const site = Object.assign({ name }, pendingSite);
   document.getElementById('name-modal').style.display = 'none';
   pendingSite = null;

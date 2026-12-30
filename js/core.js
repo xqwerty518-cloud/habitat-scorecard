@@ -298,13 +298,18 @@ function readInputs(){
   return inputs;
 }
 
-// 슬라이더 값이 실제로 뜻하는 것. 기준점 사이면 가까운 쪽(같으면 낮은 쪽)에 "약"을 붙인다
+// 슬라이더 값이 실제로 뜻하는 것. 기준점 사이면 양쪽 기준점을 함께 보여준다
 function anchorText(key, v){
   const list = SCALE_ANCHORS[key].anchors;
   // 하상은 bedName()의 이름과 구간을 그대로 쓰고 입자 크기만 덧붙인다
   if(key === 'bed') return { text: list.find(a=>a.label.startsWith(bedName(v) + ',')).label.split(', ')[1], own:false };
-  const near = list.reduce((a,b)=>Math.abs(b.v-v) < Math.abs(a.v-v) ? b : a);
-  return { text: near.v === v ? near.label : '약 ' + near.label.replace('약 ', ''), own: !!near.own };
+  const exact = list.find(a=>a.v === v);
+  if(exact) return { text: exact.label, own: !!exact.own };
+  // 피복률과 수초 피도는 1점이 10%라 사이 값도 그대로 환산된다
+  if(key === 'veg' || key === 'plant') return { text: list[0].label.replace('0%', Math.round(v*10) + '%'), own: true };
+  const lo = [...list].reverse().find(a=>a.v < v), hi = list.find(a=>a.v > v);
+  const lead = lo.label.split(' ')[0] + ' ';
+  return { text: `${lo.label} ~ ${hi.label.startsWith(lead) ? hi.label.slice(lead.length) : hi.label} 사이`, own: !!(lo.own || hi.own) };
 }
 function updateAnchors(inputs){
   ACTIVE_KEYS.filter(k=>SCALE_ANCHORS[k].anchors).forEach(k=>{
@@ -647,12 +652,14 @@ function renderCompare(){
     html += `<th>${escapeHtml(s.name)}<button class="site-x" data-id="${escapeHtml(s.id)}" title="삭제" aria-label="${escapeHtml(s.name)} 지점 삭제">×</button></th>`;
   });
   html += '</tr></thead><tbody>';
-  species.forEach(sp=>{
+  const totals = species.map(sp=>sites.map(s=>scoreSpecies(sp, s.inputs).total));
+  html += '<tr class="compare-sum"><td class="sp-cell">적합 이상인 종</td>' + sites.map((s,i)=>`<td>${totals.filter(t=>t[i] >= 60).length}종</td>`).join('') + '</tr>';
+  species.forEach((sp, row)=>{
+    const best = Math.max(...totals[row]), worst = Math.min(...totals[row]);
     html += `<tr><td class="sp-cell">${escapeHtml(sp.name)}<span class="conf-tag">신뢰도 ${confidence(sp).level}</span></td>`;
-    sites.forEach(s=>{
-      const sc = scoreSpecies(sp, s.inputs).total;
-      const v = verdict(sc);
-      html += `<td style="color:${v.color}">${sc}</td>`;
+    totals[row].forEach(sc=>{
+      const v = verdict(sc), top = best > worst && sc === best; // 모두 같으면 표시하지 않는다
+      html += `<td style="color:${v.color}">${sc}${top ? '<span class="best-tag">가장 높음</span>' : ''}</td>`;
     });
     html += '</tr>';
   });
