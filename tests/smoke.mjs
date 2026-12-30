@@ -651,6 +651,31 @@ async function testSite() {
     setInputs(base); savedSites = keep; storeSites(); beforeFit = null; showUndoFit(); render(); return out;
   });
   check(cmp.names === '지점 1,지점 2' && cmp.best && cmp.marked && cmp.sum && cmp.load && cmp.undo && cmp.old, `지점 비교 표시가 다름: ${JSON.stringify(cmp)}`);
+  // 조사표: 엑셀의 CP949 파일, 빈 값, 범위 밖·숫자 아님, 단위 다름, 같은 이름, 되돌리기
+  const sheet = await page.evaluate(async () => {
+    const keep = savedSites, base = readInputs(), hab = currentHabitat, mode = currentMode; savedSites = [];
+    switchHabitat('land');
+    const out = {}, file = (...parts) => new File(parts, 'a.csv');
+    // '지점,수온,수심(cm),유속,메모' + 두 지점(CP949)
+    const cp949 = new Uint8Array([0xC1,0xF6,0xC1,0xA1,0x2C,0xBC,0xF6,0xBF,0xC2,0x2C,0xBC,0xF6,0xBD,0xC9,0x28,0x63,0x6D,0x29,0x2C,0xC0,0xAF,0xBC,0xD3,0x2C,0xB8,0xDE,0xB8,0xF0]);
+    await importSheet(file(cp949, '\r\n<b>A</b>,18,33,0,x\r\n<b>A</b>,18,,20,"a,b"\r\nB,18,999,20,\r\nC,aa,10,20,\r\n,,,,\r\n'));
+    out.cp = currentHabitat === 'fresh' && currentMode === 'compare' && savedSites.length === 2 && savedSites[0].inputs.fdepth === 33 && savedSites[0].inputs.flow === 0;
+    out.names = savedSites.map(s => s.name).join() === '<b>A</b>,<b>A</b> (2)' && !document.querySelector('#view-compare b');
+    out.filled = savedSites[1].filled.join() === 'fdepth,bed,plant,fdist' && savedSites[1].inputs.fdepth === FRESH_DEFAULTS.fdepth && document.querySelector('.compare-filled').textContent.includes('수심') && compareCsv().includes('기본값으로 채움');
+    out.bad = document.querySelectorAll('#sheet-result li').length === 2 && /4번째 줄.*0~200 사이/.test(document.getElementById('sheet-result').textContent);
+    out.stored = JSON.parse(localStorage.getItem('sites')).length === 2;
+    undoSheet(); out.undo = savedSites.length === 0 && document.getElementById('sheet-result').hidden;
+    out.unit = !!readSheet('지점,수심(m),유속\nA,0.5,20').error && !!readSheet('종,학명\nA,B').error && !!readSheet('').error;
+    await importSheet(file('PK\u0003\u0004')); out.xlsx = /CSV/.test(document.getElementById('sheet-result').textContent) && !savedSites.length;
+    out.limit = readSheet('지점,수온\n' + 'A,10\n'.repeat(60)).over === 10;
+    // 양식에 값을 적어 넣으면 세 서식지 모두 그대로 들어온다
+    out.form = Object.keys(HABITATS).every(h => {
+      switchHabitat(h); const d = HABITATS[h].defaults, r = readSheet(sheetTemplate() + ['A', ...ACTIVE_KEYS.map(k => d[k])].join(','));
+      return r.habitat === h && r.sites.length === 1 && !r.sites[0].filled.length && !r.problems.length && !r.ignored.length && JSON.stringify(r.sites[0].inputs) === JSON.stringify(d);
+    });
+    savedSites = keep; storeSites(); switchHabitat(hab); setInputs(base); switchMode(mode); render(); return out;
+  });
+  check(Object.values(sheet).every(Boolean), `조사표 불러오기가 다름: ${JSON.stringify(sheet)}`);
   // 신뢰도 높은 순: 순서만 바뀌고 점수는 그대로, 묶어 보기와 동시에 켜지지 않는다
   const sorted = await page.evaluate(() => {
     const read = () => [...document.querySelectorAll('.card')].filter(c => c.style.display !== 'none').sort((a, b) => a.style.order - b.style.order)

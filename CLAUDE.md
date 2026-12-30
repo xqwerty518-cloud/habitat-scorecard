@@ -27,6 +27,7 @@
   - `js/twin-decor.js` — 풀·꽃·자갈·해초·빛줄기와 나무 모양. 장애물이 아닌 장식은 `buildTwinDecor()`에 넣고 화질 단계별 비율은 `TWIN_DECOR_SHARE`로 줄인다
   7. `js/twin.js` — 장면·동작 (`TWIN_MOTION`, `initTwin`, `updateTwin`)
   8. `js/site.js` — 사이트 틀: 상단 메뉴, 첫 화면 영상(`initHero`), 연구 사례(`SEOM_STUDY`, `CASE_STUDIES`), 자료 출처 목록 (`initSite`, `updateSeomLive`)
+  - `js/sheet.js` — 조사표(CSV) 불러오기: 열 이름 맞추기, 범위·단위 검사, 빈 양식(`readSheet`, `importSheet`, `sheetTemplate`). 빈 값은 기본값으로 채우고 `site.filled`에 남겨 표·CSV·PDF에 밝힌다
   9. `js/app.js` — `render()` 디스패처, 테마, 공유 링크, PDF, 지점 저장(localStorage `sites`), 조건 맞추기(`fitSpecies`, `fitPair`, `undoFit`), 비교 CSV, **맨 아래 초기화 코드**
   10. `js/analytics.js` — Vercel Web Analytics 설정. 공유 링크 해시를 빼고 보낸다. 바로 뒤에 `/_vercel/insights/script.js`(Vercel이 배포에서만 제공, 로컬에서는 404가 정상)
 - `css/style.css` — 모든 스타일. 색은 `:root` CSS 변수 토큰으로만.

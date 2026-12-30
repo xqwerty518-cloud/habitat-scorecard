@@ -648,23 +648,29 @@ function renderWarm(inputs){
     <tbody>${moved.map(r=>`<tr><th scope="row" class="sp-cell">${escapeHtml(r.sp.name)}</th><td>${r.now}</td>${r.next.map(v=>cell(v, r.now)).join('')}</tr>`).join('')}</tbody></table></div>` : ''}${same.length ? `<p class="warm-note warm-same">3℃ 올라도 그대로: ${same.map(r=>`${escapeHtml(r.sp.name)} ${r.now}점`).join(', ')}</p>` : ''}`;
 }
 
+// 조사표에서 비어 있어 사이트 기본값으로 채운 변수 이름
+function filledLabels(site){
+  return Array.isArray(site.filled) ? HABITATS[site.habitat].keys.filter(k=>site.filled.includes(k)).map(k=>LABELS[k]) : [];
+}
 function renderCompare(){
   const sites = savedSites.filter(s=>s.habitat===currentHabitat);
   const species = filteredSpecies();
   const wrap = document.getElementById('compare-table-wrap');
   document.getElementById('summary-line').textContent = sites.length ? `${sites.length}개 지점 비교 중` : '';
 
+  const sheetTools = '<button type="button" class="ghost-btn" data-action="pickSheet">조사표 불러오기</button><button type="button" class="ghost-btn" data-action="downloadSheetTemplate">빈 양식 받기</button>';
   if(sites.length===0){
-    wrap.innerHTML = `<p class="empty-note">저장된 지점이 없습니다. 환경 변수를 조정하고 저장하면 여러 지점의 종별 점수를 나란히 비교할 수 있습니다.<button type="button" class="save-btn" data-action="saveSite">지금 조건을 지점으로 저장</button></p>`;
+    wrap.innerHTML = `<p class="empty-note">저장된 지점이 없습니다. 환경 변수를 조정하고 저장하면 여러 지점의 종별 점수를 나란히 비교할 수 있습니다.<button type="button" class="save-btn" data-action="saveSite">지금 조건을 지점으로 저장</button></p><div class="sheet-start"><p>조사한 지점이 여러 개면 조사표(CSV)로 한 번에 넣을 수 있어요. 파일은 이 브라우저 안에서만 읽어요.</p><div class="sheet-tools">${sheetTools}</div></div>`;
     return;
   }
-  let html = '<div class="compare-tools"><p class="compare-hint">지점 이름을 누르면 그 조건을 불러와요</p><button type="button" class="ghost-btn" data-action="exportCompareCsv">표를 CSV로 저장</button></div><div class="compare-scroll"><table class="compare-table"><thead><tr><th>종</th>';
+  let html = '<div class="compare-tools"><p class="compare-hint">지점 이름을 누르면 그 조건을 불러와요</p><div class="sheet-tools">' + sheetTools + '<button type="button" class="ghost-btn" data-action="exportCompareCsv">표를 CSV로 저장</button></div></div><div class="compare-scroll"><table class="compare-table"><thead><tr><th>종</th>';
   sites.forEach(s=>{
     html += `<th><button type="button" class="site-load" data-action="loadSite" data-arg="${escapeHtml(s.id)}" title="이 지점 조건 불러오기" aria-label="${escapeHtml(s.name)} 조건 불러오기">${escapeHtml(s.name)}</button><button class="site-x" data-id="${escapeHtml(s.id)}" title="삭제" aria-label="${escapeHtml(s.name)} 지점 삭제">×</button></th>`;
   });
   html += '</tr></thead><tbody>';
   const totals = species.map(sp=>sites.map(s=>scoreSpecies(sp, s.inputs).total));
   html += '<tr class="compare-sum"><td class="sp-cell">적합 이상인 종</td>' + sites.map((s,i)=>`<td>${totals.filter(t=>t[i] >= 60).length}종</td>`).join('') + '</tr>';
+  if(sites.some(s=>filledLabels(s).length)) html += '<tr class="compare-sum compare-filled"><td class="sp-cell">기본값으로 채움</td>' + sites.map(s=>`<td>${filledLabels(s).join(', ') || '없음'}</td>`).join('') + '</tr>';
   species.forEach((sp, row)=>{
     const best = Math.max(...totals[row]), worst = Math.min(...totals[row]);
     html += `<tr><td class="sp-cell">${escapeHtml(sp.name)}<span class="conf-tag">신뢰도 ${confidence(sp).level}</span></td>`;

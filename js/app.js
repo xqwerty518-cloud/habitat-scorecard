@@ -92,7 +92,9 @@ function loadSite(id){
   setInputs(Object.fromEntries(ACTIVE_KEYS.filter(k=>Number.isFinite(site.inputs[k])).map(k=>[k, site.inputs[k]])));
   showUndoFit();
   render();
-  toast(`"${site.name}" 조건을 불러왔어요`);
+  // 슬라이더 간격보다 촘촘한 조사값은 가까운 눈금으로 맞춰진다
+  const now = readInputs(), rounded = ACTIVE_KEYS.some(k=>Number.isFinite(site.inputs[k]) && now[k] !== site.inputs[k]);
+  toast(`"${site.name}" 조건을 불러왔어요${rounded ? '. 일부 값은 슬라이더 눈금에 맞췄어요' : ''}`);
 }
 function undoFit(){
   if(beforeFit && beforeFit.habitat === currentHabitat) setInputs(beforeFit.inputs);
@@ -290,6 +292,8 @@ function buildReportPdfBlob(){
     } else {
       const rows = filteredSpecies().map(sp=>({ sp, totals:sites.map(s=>scoreSpecies(sp, s.inputs).total) }));
       body(`적합 이상인 종: ${sites.map((s,i)=>`[${s.name}] ${rows.filter(r=>r.totals[i] >= 60).length}종`).join('   ·   ')}`, 10);
+      const filled = sites.filter(s=>filledLabels(s).length);
+      if(filled.length) body(`조사표에 없어 기본값으로 채움: ${filled.map(s=>`[${s.name}] ${filledLabels(s).join(', ')}`).join('   ·   ')}`, 10);
       rows.forEach(({ sp, totals })=>{
         const best = Math.max(...totals), differ = best > Math.min(...totals);
         const line = sites.map((s,i)=>`[${s.name}] ${totals[i]}점${differ && totals[i] === best ? ' (가장 높음)' : ''}`).join('   ·   ');
@@ -376,14 +380,18 @@ function csvCell(v){
 function compareCsv(){
   const sites = savedSites.filter(s=>s.habitat === currentHabitat);
   const rows = [['종', '학명', '신뢰도', ...sites.map(s=>s.name)]];
+  if(sites.some(s=>filledLabels(s).length)) rows.push(['기본값으로 채움', '', '', ...sites.map(s=>filledLabels(s).join(', '))]);
   filteredSpecies().forEach(sp=>rows.push([sp.name, sp.latin, confidence(sp).level, ...sites.map(s=>scoreSpecies(sp, s.inputs).total)]));
   return '\uFEFF' + rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 }
 function exportCompareCsv(){
-  const url = URL.createObjectURL(new Blob([compareCsv()], { type:'text/csv;charset=utf-8' }));
+  saveCsv(compareCsv(), reportFilename().replace('리포트', '지점비교').replace('.pdf', '.csv'));
+}
+function saveCsv(text, filename){
+  const url = URL.createObjectURL(new Blob([text], { type:'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = reportFilename().replace('리포트', '지점비교').replace('.pdf', '.csv');
+  a.download = filename;
   document.body.append(a);
   a.click();
   a.remove();
@@ -435,6 +443,21 @@ document.getElementById('site-name-input').addEventListener('keydown', e=>{
 document.getElementById('name-modal').addEventListener('click', e=>{
   if(e.target.id === 'name-modal') cancelSiteModal();
 });
+
+// 조사표로 읽은 지점을 한꺼번에 저장한다. 되돌릴 때 쓸 id를 돌려준다
+async function addSites(sites){
+  if(backendDb && backendUserId){
+    try{
+      const at = Date.now();
+      await Promise.all(sites.map((s,i)=>sitesCol().add(Object.assign({}, s, { createdAt:at + i }))));
+      return [];
+    }catch(e){ console.warn('sites save failed, falling back to session-only', e); }
+  }
+  const stamp = Date.now(), added = sites.map((s,i)=>Object.assign({ id:`site-${stamp}-${i}` }, s));
+  savedSites.push(...added);
+  storeSites();
+  return added.map(s=>s.id);
+}
 
 function removeSite(id){
   if(backendDb && backendUserId){
@@ -523,6 +546,7 @@ function switchHabitat(h){
   hideTwinInfo();
   currentHabitat = h;
   ACTIVE_KEYS = HABITATS[h].keys;
+  if(sheetResult){ sheetResult = null; showSheetResult(); }
   showHabitatFields();
   setTaxFilter({});
   initCards(activeSpecies());
@@ -536,6 +560,7 @@ function switchMode(m){
   if(currentMode === 'twin') stopTwin();
   hideTwinInfo();
   currentMode = m;
+  if(sheetResult){ sheetResult = null; showSheetResult(); } // 불러오기 결과는 화면을 옮기면 접는다
   // 휴대폰에서는 패널이 탭 위에 있어, 패널이 사라지거나 나타나도 누른 탭이 제자리에 있게 한다
   const tabs = document.querySelector('.mode-tabs'), tabsTop = tabs.getBoundingClientRect().top;
   ['calc','compare','coexist','twin','directory'].forEach(k=>{
@@ -627,6 +652,10 @@ function stopSeason(){
 Object.values(HABITATS).flatMap(h=>h.keys).forEach(f=>{
   document.getElementById(f).addEventListener('input', render);
 });
+document.getElementById('sheet-file').addEventListener('change', e=>{
+  importSheet(e.target.files[0]);
+  e.target.value = ''; // 같은 파일을 고쳐서 다시 골라도 읽게 한다
+});
 document.getElementById('warm-box').addEventListener('toggle', ()=>renderWarm(readInputs()));
 document.getElementById('coexist-a').addEventListener('change', render);
 document.getElementById('coexist-b').addEventListener('change', render);
@@ -658,7 +687,7 @@ document.getElementById('twin-filters').addEventListener('click', e=>{
 // CSP가 인라인 onclick을 막으므로 data-action에 적힌 이름을 여기서 찾아 실행한다. 목록에 없는 이름은 무시한다.
 const ACTIONS = {
   switchHabitat, switchMode, toggleTheme, resetAll, saveSite, toggleSeason, shareLink, exportReport,
-  toggleModeledOnly, fitSpecies, fitPair, loadSite, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrustSort, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
+  toggleModeledOnly, fitSpecies, fitPair, loadSite, pickSheet, downloadSheetTemplate, undoSheet, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrustSort, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
   resetTax: ()=>onTaxChange('family', ''),
 };
 document.addEventListener('click', e=>{
