@@ -31,10 +31,12 @@ const MARINE_DEFAULTS = {wtemp:15,sal:30,depth:4,oxy:6.5,turb:5,mfood:5,mdist:4}
 // 산양·사향노루는 논문에 위쪽 끝이 없어 슬라이더 끝(60)까지로 두었다.
 const LAND_SPECIES = [
   { id:'otter', name:'수달', latin:'Lutra lutra', code:'MA-01', status:'멸종위기 야생생물 I급 · IUCN 준위협(NT)', habitat:'land', cls:'포유류',
-    src:{ text:'HSI 모델: 물가 100m 이내 1점, 1,000m 이상 0점. 도로·시가지에서 1,000m 이상 떨어지면 1점', url:'https://doi.org/10.13087/kosert.2020.23.1.63', level:'수치' }, factors:{
+    src:{ text:'HSI 모델: 물가 100m 이내 1점, 1,000m 이상 0점. 도로·시가지에서 1,000m 이상 떨어지면 1점', url:'https://doi.org/10.13087/kosert.2020.23.1.63', level:'수치',
+      also:{ text:'스페인 하천 추적(해외 자료): 웅덩이 이용은 먹이(물고기·가재·양서류) 총량으로 가장 잘 설명됨', url:'https://doi.org/10.1515/mamm.2007.003', level:'방향',
+      also:{ text:'대구 32곳 환경 DNA 조사: 수달 흔적은 어류 다양성과 뚜렷한 관계가 없음. 먹이의 양과 크기가 더 중요할 수 있다고 봄', url:'https://doi.org/10.1016/j.ecolind.2026.115503', level:'약함' } } }, factors:{
     temp:{type:'range',lo:5,hi:22,softness:15,basis:'없음'}, hum:{type:'range',lo:55,hi:85,softness:30,basis:'없음'},
     water:{type:'target',target:9,tol:4,weight:2.6,basis:'수치'}, veg:{type:'target',target:6,tol:5,basis:'없음'},
-    food:{type:'target',target:8,tol:5,weight:1.8,basis:'없음'}, dist:{type:'target',target:2,tol:5,weight:2,basis:'수치'},
+    food:{type:'target',target:8,tol:5,weight:1.8,basis:'경향'}, dist:{type:'target',target:2,tol:5,weight:2,basis:'수치'},
     elev:{type:'target',target:2,tol:6,weight:0.8,basis:'없음'} },
     limits:[{ key:'water', full:3, zero:0, basis:'zero' }] },
   { id:'goral', name:'산양', latin:'Naemorhedus caudatus', code:'MA-02', status:'멸종위기 야생생물 I급 · IUCN 취약(VU)', habitat:'land', cls:'포유류', terrain:'절벽과 바위 지대',
@@ -387,7 +389,8 @@ const MARINE_SPECIES = [
     src:{ text:'남부 개체군 분포 모형: 선호 수온 2~15℃', url:'https://doi.org/10.3390/ani13203260', level:'수치',
       also:{ text:'백령도 조사(2016~2021): 물범바위와 연봉바위에서 휴식, 8~9월에 가장 많고 약 200마리', url:'https://koreascience.kr/article/JAKO202433843304950.page', level:'약함',
       also:{ text:'랴오둥만 번식지 모형(해외 자료): 항로까지의 거리가 주요 변수 2개 중 하나', url:'https://www.mdpi.com/1424-2818/18/11/691', level:'방향',
-      also:{ text:'백령도 조사(2010): 선박이 다가오자 일부가 물속으로 피함', url:'https://koreascience.kr/article/JAKO201013351027060.page', level:'방향' } } } }, factors:{
+      also:{ text:'백령도 조사(2010): 선박이 다가오자 일부가 물속으로 피함', url:'https://koreascience.kr/article/JAKO201013351027060.page', level:'방향',
+      also:{ text:'랴오둥만 번식기 조사 2021~2024(해외 자료): 수심 3~10.5m의 얼음 위를 선호. 번식기만의 결과이고 지금 목표(약 20m)보다 얕아 신뢰도에는 넣지 않음', url:'https://doi.org/10.1016/j.gecco.2026.e04585', level:'방향' } } } } }, factors:{
     wtemp:{type:'range',lo:2,hi:15,softness:12,basis:'수치'}, sal:{type:'target',target:30,tol:8,basis:'없음'},
     depth:{type:'target',target:3,tol:4,basis:'없음'}, oxy:{type:'target',target:6,tol:4,basis:'없음'},
     turb:{type:'target',target:5,tol:5,basis:'없음'}, mfood:{type:'target',target:7,tol:5,weight:1.6,basis:'없음'},

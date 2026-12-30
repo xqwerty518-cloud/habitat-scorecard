@@ -378,7 +378,7 @@ async function testTwinCard() {
   await page.focus('.twin-legend-item[data-id="otter"]');
   await page.keyboard.press('Enter');
   const card = () => page.evaluate(() => ['num', 'conf', 'rec'].map(k => document.getElementById('twin-info-' + k).textContent));
-  check((await card()).join('|') === '52|신뢰도 보통 · 근거 2/7|수원을 높이면 52점에서 77점까지 오를 수 있어요', `수달 카드가 다름: ${await card()}`);
+  check((await card()).join('|') === '52|신뢰도 보통 · 근거 3/7|수원을 높이면 52점에서 77점까지 오를 수 있어요', `수달 카드가 다름: ${await card()}`);
   await setSliders(page, { water: await page.evaluate(() => idealOf(ALL_SPECIES.find(s => s.id === 'otter').factors.water)) });
   check((await card())[0] === '77', `값을 바꿔도 카드가 갱신되지 않음: ${await card()}`);
   await page.evaluate(() => { const sp = ALL_SPECIES.find(s => s.id === 'otter'); Object.keys(sp.factors).forEach(k => { document.getElementById(k).value = idealOf(sp.factors[k]); }); render(); });
