@@ -83,6 +83,17 @@ function fitPair(){
   render();
   toast(`${a.name}, ${b.name}의 조건을 함께 맞췄어요. 자체 기준값도 섞여 있어요`);
 }
+// 저장한 지점의 조건을 슬라이더로 불러온다. 예전에 저장해 빠진 변수는 지금 값을 그대로 둔다
+function loadSite(id){
+  const site = savedSites.find(s=>String(s.id) === id && s.habitat === currentHabitat);
+  if(!site) return;
+  stopSeason();
+  beforeFit = { habitat:currentHabitat, inputs:readInputs() };
+  setInputs(Object.fromEntries(ACTIVE_KEYS.filter(k=>Number.isFinite(site.inputs[k])).map(k=>[k, site.inputs[k]])));
+  showUndoFit();
+  render();
+  toast(`"${site.name}" 조건을 불러왔어요`);
+}
 function undoFit(){
   if(beforeFit && beforeFit.habitat === currentHabitat) setInputs(beforeFit.inputs);
   beforeFit = null;
@@ -644,7 +655,7 @@ document.getElementById('twin-filters').addEventListener('click', e=>{
 // CSP가 인라인 onclick을 막으므로 data-action에 적힌 이름을 여기서 찾아 실행한다. 목록에 없는 이름은 무시한다.
 const ACTIONS = {
   switchHabitat, switchMode, toggleTheme, resetAll, saveSite, toggleSeason, shareLink, exportReport,
-  toggleModeledOnly, fitSpecies, fitPair, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrustSort, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
+  toggleModeledOnly, fitSpecies, fitPair, loadSite, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrustSort, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
   resetTax: ()=>onTaxChange('family', ''),
 };
 document.addEventListener('click', e=>{

@@ -647,9 +647,9 @@ function renderCompare(){
     wrap.innerHTML = `<p class="empty-note">저장된 지점이 없습니다. 환경 변수를 조정하고 저장하면 여러 지점의 종별 점수를 나란히 비교할 수 있습니다.<button type="button" class="save-btn" data-action="saveSite">지금 조건을 지점으로 저장</button></p>`;
     return;
   }
-  let html = '<div class="compare-tools"><button type="button" class="ghost-btn" data-action="exportCompareCsv">표를 CSV로 저장</button></div><div class="compare-scroll"><table class="compare-table"><thead><tr><th>종</th>';
+  let html = '<div class="compare-tools"><p class="compare-hint">지점 이름을 누르면 그 조건을 불러와요</p><button type="button" class="ghost-btn" data-action="exportCompareCsv">표를 CSV로 저장</button></div><div class="compare-scroll"><table class="compare-table"><thead><tr><th>종</th>';
   sites.forEach(s=>{
-    html += `<th>${escapeHtml(s.name)}<button class="site-x" data-id="${escapeHtml(s.id)}" title="삭제" aria-label="${escapeHtml(s.name)} 지점 삭제">×</button></th>`;
+    html += `<th><button type="button" class="site-load" data-action="loadSite" data-arg="${escapeHtml(s.id)}" title="이 지점 조건 불러오기" aria-label="${escapeHtml(s.name)} 조건 불러오기">${escapeHtml(s.name)}</button><button class="site-x" data-id="${escapeHtml(s.id)}" title="삭제" aria-label="${escapeHtml(s.name)} 지점 삭제">×</button></th>`;
   });
   html += '</tr></thead><tbody>';
   const totals = species.map(sp=>sites.map(s=>scoreSpecies(sp, s.inputs).total));

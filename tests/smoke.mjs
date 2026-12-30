@@ -645,9 +645,12 @@ async function testSite() {
     const nums = rows.slice(1).map(r => r.map(c => parseInt(c.textContent, 10)));
     const out = { names: savedSites.map(s => s.name).join(), best: rows.slice(1).every((r, i) => r.every((c, j) => !!c.querySelector('.best-tag') === (nums[i][0] !== nums[i][1] && nums[i][j] === Math.max(...nums[i])))),
       marked: document.querySelectorAll('.best-tag').length > 0, sum: rows[0].every((c, j) => parseInt(c.textContent, 10) === nums.filter(n => n[j] >= 60).length) };
-    savedSites = keep; storeSites(); return out;
+    setInputs({ water: 5 }); const [first] = savedSites; loadSite(first.id);
+    out.load = readInputs().water === 9; undoFit(); out.undo = readInputs().water === 5;
+    delete first.inputs.slope; first.inputs.bogus = 3; loadSite(first.id); out.old = readInputs().water === 9;
+    setInputs(base); savedSites = keep; storeSites(); beforeFit = null; showUndoFit(); render(); return out;
   });
-  check(cmp.names === '지점 1,지점 2' && cmp.best && cmp.marked && cmp.sum, `지점 비교 표시가 다름: ${JSON.stringify(cmp)}`);
+  check(cmp.names === '지점 1,지점 2' && cmp.best && cmp.marked && cmp.sum && cmp.load && cmp.undo && cmp.old, `지점 비교 표시가 다름: ${JSON.stringify(cmp)}`);
   // 신뢰도 높은 순: 순서만 바뀌고 점수는 그대로, 묶어 보기와 동시에 켜지지 않는다
   const sorted = await page.evaluate(() => {
     const read = () => [...document.querySelectorAll('.card')].filter(c => c.style.display !== 'none').sort((a, b) => a.style.order - b.style.order)

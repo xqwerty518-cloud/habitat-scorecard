@@ -299,7 +299,7 @@
   .bar-key{width:18px;height:12px;border-radius:3px;background:var(--sage);}
   .bar-key.none{background:none;border:1px dashed var(--ink-soft);}
   .fit-btn{margin-top:16px;}
-  .compare-tools{display:flex;justify-content:flex-end;margin:0 0 12px;}
+  .compare-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 12px;}
   .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
   .cards:has(.card-more[open]){align-items:start;} /* 펼친 카드만 길어지고 옆 카드는 그대로 */
   @media (max-width:640px){ .cards{grid-template-columns:1fr;} }
@@ -359,7 +359,9 @@
   .best-tag{display:block;font-size:11px;font-weight:500;color:var(--ink-soft);}
   .compare-table td:not(.sp-cell){font-variant-numeric:tabular-nums;font-weight:600;}
   .sp-cell{font-family:'Noto Sans KR',sans-serif;font-weight:700;}
-  .site-x{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:12px;margin-left:6px;}
+  .site-load{background:none;border:none;padding:6px 0;font:inherit;color:var(--sage-deep);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+  .compare-hint{margin:0;font-size:12px;color:var(--ink-soft);}
+  .site-x{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:13px;min-width:32px;min-height:32px;}
   .site-x:hover{color:var(--rust);}
   .empty-note{color:var(--ink-soft);font-size:13.5px;background:var(--paper);border:1px dashed var(--line);border-radius:4px;padding:20px;}
 
