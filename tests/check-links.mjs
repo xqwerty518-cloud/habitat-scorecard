@@ -46,8 +46,8 @@ async function main() {
   await Promise.all([...lanes.values()].map(async list => {
     for (const url of list) {
       let r = await open(url);
-      // 한 번 끊긴 것은 잠깐의 문제일 수 있어 한 번 더 연다
-      if (['시간 초과', '그 밖의 오류'].includes(r.kind)) { await new Promise(f => setTimeout(f, 3000)); r = await open(url); }
+      // 한 번 끊긴 것은 잠깐의 문제일 수 있어 한 번 더 연다. 503은 연속 요청을 막는 경우가 많아 더 쉬었다 연다
+      if (['시간 초과', '그 밖의 오류'].includes(r.kind)) { await new Promise(f => setTimeout(f, r.note === 503 ? 12000 : 3000)); r = await open(url); }
       (found[r.kind] ||= []).push(`${r.note} ${url}`);
       console.error(`${++done}/${urls.length} ${r.kind} ${r.note} ${url}`);
       await new Promise(f => setTimeout(f, 1000));
