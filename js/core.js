@@ -78,6 +78,7 @@ function jumpToSpecies(id, openMore){
 // ---- 과·속·종 분류 ----
 // 계산기·지점 비교·디지털 트윈에 함께 적용된다. 빈 문자열이면 전체.
 let taxFilter = { family:'', genus:'', species:'' };
+let trustSort = false; // true면 계산기 카드를 신뢰도 높은 순(같으면 점수순)으로 놓는다. 순위 숫자는 점수 기준 그대로
 let taxGrouped = false; // true면 계산기 카드를 과별로 묶는다
 function taxOf(sp){
   const t = TAXONOMY[sp.id] || ['미분류','','미분류',''];
@@ -530,7 +531,10 @@ function renderCalc(inputs){
       members.sort((a,b)=>genera.indexOf(taxOf(a.sp).genus) - genera.indexOf(taxOf(b.sp).genus) || b.total - a.total)
         .forEach(r=>{ order[r.sp.id] = pos++; });
     });
-  } else results.forEach(r=>{ order[r.sp.id] = pos++; });
+  } else {
+    const level = r=>CONFIDENCE_ORDER.indexOf(confidence(r.sp).level);
+    (trustSort ? [...results].sort((a,b)=>level(b) - level(a) || b.total - a.total) : results).forEach(r=>{ order[r.sp.id] = pos++; });
+  }
   cardsEl.querySelectorAll('.tax-head').forEach(h=>{
     const f = h.dataset.family;
     const members = results.filter(r=>taxOf(r.sp).family===f);

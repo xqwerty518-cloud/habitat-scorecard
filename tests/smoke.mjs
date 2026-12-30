@@ -388,7 +388,7 @@ async function testTwinCard() {
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => cardRefs.otter.el.querySelector('.card-more').open, null, { timeout: 5000 }).catch(() => {});
   check(await page.evaluate(() => currentMode === 'calc' && cardRefs.otter.el.querySelector('.card-more').open), "'자세히 보기'가 계산기 카드를 펼치지 않음");
   // 휴대폰에서는 카드가 장면 아래에 있어야 함
   await page.setViewportSize({ width: 390, height: 844 });
@@ -635,6 +635,17 @@ async function testSite() {
   });
   check(pair.bad.length === 0 && pair.bars >= 2, `공존 조건 찾기가 다름: ${pair.bad} 막대 ${pair.bars}`);
   check(pair.slow < 1500, `공존 조건 찾기가 느림: ${pair.slow}ms`);
+  check(await page.evaluate(() => !Object.values(PREY_BY_NAME).some(p => /W\d{6,}/.test(p.note || ''))), '먹이 설명에 내부 번호가 보임');
+  // 신뢰도 높은 순: 순서만 바뀌고 점수는 그대로, 묶어 보기와 동시에 켜지지 않는다
+  const sorted = await page.evaluate(() => {
+    const read = () => [...document.querySelectorAll('.card')].filter(c => c.style.display !== 'none').sort((a, b) => a.style.order - b.style.order)
+      .map(c => { const sp = ALL_SPECIES.find(s => s.id === c.dataset.id); return { id: sp.id, level: CONFIDENCE_ORDER.indexOf(confidence(sp).level), total: scoreSpecies(sp, readInputs()).total }; });
+    const before = read(); toggleTrustSort(); const after = read();
+    const ok = after.every((c, i) => !i || after[i - 1].level > c.level || (after[i - 1].level === c.level && after[i - 1].total >= c.total));
+    toggleTaxGroup(); const single = taxGrouped && !trustSort; toggleTaxGroup();
+    return { ok, single, same: before.length === after.length, back: JSON.stringify(read()) === JSON.stringify(before), moved: JSON.stringify(after) !== JSON.stringify(before) };
+  });
+  check(Object.values(sorted).every(Boolean), `신뢰도순 정렬이 다름: ${JSON.stringify(sorted)}`);
   // 고른 테마는 새로고침해도 유지
   await page.click('#theme-toggle-header');
   await page.reload();

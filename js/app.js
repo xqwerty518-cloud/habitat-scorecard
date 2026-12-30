@@ -480,13 +480,23 @@ function showTaxBar(){
   // 종 목록은 환경 변수를 쓰지 않으므로 패널을 접고 표를 넓게 쓴다
   document.querySelector('.layout').classList.toggle('no-panel', currentMode==='directory');
   document.getElementById('tax-bar').style.display = ['calc','compare','twin'].includes(currentMode) ? '' : 'none';
-  document.getElementById('tax-group').style.display = currentMode==='calc' ? '' : 'none';
+  ['tax-group','trust-sort'].forEach(id=>{ document.getElementById(id).style.display = currentMode==='calc' ? '' : 'none'; });
 }
 function toggleTaxGroup(){
-  taxGrouped = !taxGrouped;
-  const btn = document.getElementById('tax-group');
-  btn.classList.toggle('active', taxGrouped);
-  btn.setAttribute('aria-pressed', String(taxGrouped));
+  setCardOrder(!taxGrouped, false);
+}
+function toggleTrustSort(){
+  setCardOrder(false, !trustSort);
+}
+// 묶어 보기와 신뢰도순은 카드 순서를 서로 다르게 정하므로 하나만 켠다
+function setCardOrder(grouped, byTrust){
+  taxGrouped = grouped;
+  trustSort = byTrust;
+  [['tax-group', grouped], ['trust-sort', byTrust]].forEach(([id, on])=>{
+    const btn = document.getElementById(id);
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  });
   render();
 }
 function switchHabitat(h){
@@ -630,7 +640,7 @@ document.getElementById('twin-filters').addEventListener('click', e=>{
 // CSP가 인라인 onclick을 막으므로 data-action에 적힌 이름을 여기서 찾아 실행한다. 목록에 없는 이름은 무시한다.
 const ACTIONS = {
   switchHabitat, switchMode, toggleTheme, resetAll, saveSite, toggleSeason, shareLink, exportReport,
-  toggleModeledOnly, fitSpecies, fitPair, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
+  toggleModeledOnly, fitSpecies, fitPair, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrustSort, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
   resetTax: ()=>onTaxChange('family', ''),
 };
 document.addEventListener('click', e=>{
