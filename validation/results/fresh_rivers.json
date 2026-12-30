@@ -1,0 +1,230 @@
+{
+ "macrocephala": {
+  "rivers": [
+   "섬강",
+   "임진강"
+  ],
+  "papers": [
+   "90911",
+   "91680",
+   "96877",
+   "99553"
+  ]
+ },
+ "brevibarba": {
+  "rivers": [
+   "방태천",
+   "북천",
+   "섬강",
+   "임진강"
+  ],
+  "papers": [
+   "2010",
+   "90911",
+   "91680",
+   "96877",
+   "99553",
+   "bangtae",
+   "bukcheon"
+  ]
+ },
+ "naktongensis": {
+  "rivers": [],
+  "papers": []
+ },
+ "nigra": {
+  "rivers": [
+   "금강(용담댐 하류)"
+  ],
+  "papers": [
+   "93825"
+  ]
+ },
+ "tenuicorpa": {
+  "rivers": [
+   "김화 남대천",
+   "벽계천",
+   "북천",
+   "임진강"
+  ],
+  "papers": [
+   "89010",
+   "99553",
+   "bukcheon",
+   "dmz"
+  ]
+ },
+ "koreensis": {
+  "rivers": [
+   "남강"
+  ],
+  "papers": [
+   "namgang"
+  ]
+ },
+ "mylodon": {
+  "rivers": [
+   "김화 남대천",
+   "방태천",
+   "북천",
+   "북한강 최상류",
+   "임진강"
+  ],
+  "papers": [
+   "99553",
+   "bangtae",
+   "bukcheon",
+   "dmz"
+  ]
+ },
+ "somjinensis": {
+  "rivers": [],
+  "papers": []
+ },
+ "pseudosericeus": {
+  "rivers": [
+   "벽계천",
+   "섬강"
+  ],
+  "papers": [
+   "2010",
+   "89010",
+   "90911",
+   "91680",
+   "96877"
+  ]
+ },
+ "semotilus": {
+  "rivers": [],
+  "papers": []
+ },
+ "choii": {
+  "rivers": [],
+  "papers": []
+ },
+ "spottedloach": {
+  "rivers": [
+   "남강"
+  ],
+  "papers": [
+   "namgang"
+  ]
+ },
+ "pumila": {
+  "rivers": [],
+  "papers": []
+ },
+ "brevifasciata": {
+  "rivers": [],
+  "papers": []
+ },
+ "brevicorpus": {
+  "rivers": [
+   "남강"
+  ],
+  "papers": [
+   "namgang"
+  ]
+ },
+ "obesus": {
+  "rivers": [],
+  "papers": []
+ },
+ "lenok": {
+  "rivers": [
+   "방태천",
+   "북천"
+  ],
+  "papers": [
+   "bangtae",
+   "bukcheon"
+  ]
+ },
+ "kawamebari": {
+  "rivers": [
+   "금강(용담댐 하류)"
+  ],
+  "papers": [
+   "93825"
+  ]
+ },
+ "cottus": {
+  "rivers": [
+   "김화 남대천",
+   "방태천",
+   "벽계천",
+   "북한강 최상류",
+   "섬강",
+   "왕숙천"
+  ],
+  "papers": [
+   "2010",
+   "89010",
+   "90911",
+   "91680",
+   "95808",
+   "96877",
+   "bangtae",
+   "dmz"
+  ]
+ },
+ "lamprey": {
+  "rivers": [
+   "김화 남대천",
+   "왕피천"
+  ],
+  "papers": [
+   "45210",
+   "dmz"
+  ]
+ },
+ "phoxinus": {
+  "rivers": [],
+  "papers": []
+ },
+ "signifer": {
+  "rivers": [
+   "김화 남대천",
+   "방태천",
+   "벽계천",
+   "북천",
+   "섬강",
+   "임진강"
+  ],
+  "papers": [
+   "2010",
+   "89010",
+   "90911",
+   "91680",
+   "96877",
+   "99553",
+   "bangtae",
+   "bukcheon",
+   "dmz"
+  ]
+ },
+ "lamprotula": {
+  "rivers": [],
+  "papers": []
+ },
+ "obscura": {
+  "rivers": [],
+  "papers": []
+ },
+ "hangiongensis": {
+  "rivers": [
+   "왕피천"
+  ],
+  "papers": [
+   "45210"
+  ]
+ },
+ "majusculus": {
+  "rivers": [
+   "남강"
+  ],
+  "papers": [
+   "namgang"
+  ]
+ }
+}
