@@ -11,8 +11,8 @@ const index = read('index.html');
 // 화면과 같은 함수로 글을 만들어, 카드와 소개 페이지의 내용이 어긋나지 않게 한다
 const ctx = vm.createContext({ document: { getElementById: () => null, querySelectorAll: () => [] }, window: {} });
 vm.runInContext(['js/data/species.js', 'js/data/prey.js', 'js/core.js', 'js/sheet.js'].map(read).join('\n')
-  + '\n;globalThis.api = { ALL_SPECIES, HABITATS, SHEET_UNITS, SCALE_ANCHORS, escapeHtml, taxOf, confidence, anchorText, bedName, srcHtml, limitsHtml, preyLabel, preyInfoHtml, hasPreyFactor };', ctx);
-const { ALL_SPECIES, HABITATS, SHEET_UNITS, SCALE_ANCHORS, escapeHtml: esc, taxOf, confidence, anchorText, bedName, srcHtml, limitsHtml, preyLabel, preyInfoHtml } = ctx.api;
+  + '\n;globalThis.api = { ALL_SPECIES, HABITATS, SHEET_UNITS, SCALE_ANCHORS, escapeHtml, taxOf, confidence, anchorText, bedName, srcHtml, limitsHtml, preyLabel, preyInfoHtml, hasPreyFactor, noBasis, lowReason };', ctx);
+const { ALL_SPECIES, HABITATS, SHEET_UNITS, SCALE_ANCHORS, escapeHtml: esc, taxOf, confidence, anchorText, bedName, srcHtml, limitsHtml, preyLabel, preyInfoHtml, noBasis, lowReason } = ctx.api;
 
 const SITE = 'https://habitat-scorecard.vercel.app';
 const BASIS = { '수치': '수치 있음', '경향': '경향만 있음', '없음': '근거 논문 없음' };
@@ -86,7 +86,7 @@ ${body}
 `;
 
 function speciesPage(sp) {
-  const tax = taxOf(sp), conf = confidence(sp), hab = HABITATS[sp.habitat].label;
+  const tax = taxOf(sp), conf = confidence(sp), hab = HABITATS[sp.habitat].label, lack = noBasis(sp), low = lowReason(sp);
   // 같은 과를 먼저, 모자라면 같은 서식지에서 다음 차례의 종으로 채운다
   const mates = HABITATS[sp.habitat].species, at = mates.indexOf(sp);
   const next = [...mates.slice(at + 1), ...mates.slice(0, at)];
@@ -104,19 +104,20 @@ function speciesPage(sp) {
       <dl class="card-facts">
         <div><dt>등급</dt><dd>${esc(sp.status)}</dd></div>
         <div><dt>분류</dt><dd>${esc(tax.family)} · ${esc(tax.genus)}</dd></div>
-        <div><dt>신뢰도</dt><dd>${conf.level}${sp.lack ? ' (근거 부족)' : ''} · 근거 있는 변수 ${conf.backed}/${conf.used}</dd></div>
+        <div><dt>신뢰도</dt><dd>${conf.level}${lack ? ' (근거 부족)' : ''} · 근거 있는 변수 ${conf.backed}/${conf.used}</dd></div>
       </dl>
-      <div class="hero-actions"><a class="btn-primary" href="${calcLink(sp)}">계산기에서 점수 보기</a><a class="btn-secondary" href="${calcLink(sp, 'twin')}">3D로 보기</a></div>
+      <div class="hero-actions"><a class="btn-primary" href="${calcLink(sp)}">${lack ? '계산기에서 보기' : '계산기에서 점수 보기'}</a><a class="btn-secondary" href="${calcLink(sp, 'twin')}">3D로 보기</a></div>
       <p class="block-note">그림은 특징을 단순화한 3D 모델이에요.</p>
     </div>
   </section>
   <div class="sp-grid">
     <section class="block">
-      <h2>점수에 쓰는 조건</h2>
+      <h2>점수에 쓰는 조건</h2>${lack ? `
+      <p>근거 부족. ${esc(low)}.</p>` : `
       <p class="block-sub">이 값에 가까울수록 점수가 높아요. 논문 값을 사이트 눈금에 맞춘 것이라 논문의 숫자와 똑같지 않을 수 있고, '근거 논문 없음'은 사이트가 정한 값이에요.</p>
       <ul class="sp-factors">
         ${factorRows(sp)}
-      </ul>
+      </ul>`}
     </section>
     <div class="sp-side">
       <section class="block">
@@ -138,9 +139,9 @@ function speciesPage(sp) {
   </div>
   <section class="block sp-sources">
     <h2>근거 자료</h2>
-    <div class="src-text">${srcHtml(sp.src)}</div>${conf.why ? `
-    <p class="block-note">${esc(conf.why)}. 그래서 근거가 많아도 신뢰도를 ${conf.level}으로 둡니다.</p>` : ''}${sp.lack ? `
-    <p class="block-note">근거 부족: ${esc(sp.lack)}. 계산기의 순위와 최고 적합종에서 뺐습니다.</p>` : ''}
+    <div class="src-text">${srcHtml(sp.src)}</div>${conf.why && !low ? `
+    <p class="block-note">${esc(conf.why)}. 그래서 근거가 많아도 신뢰도를 ${conf.level}으로 둡니다.</p>` : ''}${low && !lack ? `
+    <p class="block-note">${esc(low)}.</p>` : ''}
   </section>
   <section>
     <h2 class="section-title">함께 볼 만한 종</h2>

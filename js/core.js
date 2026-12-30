@@ -106,6 +106,21 @@ function confidence(sp){
 function lowerConfidence(a, b){
   return CONFIDENCE_ORDER[Math.min(CONFIDENCE_ORDER.indexOf(confidence(a).level), CONFIDENCE_ORDER.indexOf(confidence(b).level))];
 }
+// 근거 있는 변수가 하나도 없는 종은 점수, 등급, 막대, 개선 문구를 어디에도 보여주지 않고 '근거 부족'만 적는다
+function noBasis(sp){ return !confidence(sp).backed; }
+const LACK_TEXT = '근거 부족';
+function scoreText(sp, total){ return noBasis(sp) ? LACK_TEXT : `${total}점`; }
+// 신뢰도 낮음인 종은 점수가 높아도 좋은 곳처럼 보이지 않게 회색으로 칠한다
+function toneOf(sp, score){ return confidence(sp).level === '낮음' ? 'var(--ink-soft)' : barColor(score); }
+// 신뢰도가 낮은 까닭 한 줄. 데이터에 적힌 근거 상태만 옮긴다
+function lowReason(sp){
+  const conf = confidence(sp);
+  if(conf.level !== '낮음') return '';
+  if(sp.lack) return `${sp.lack}. 그래서 점수를 보여주지 않아요`;
+  if(conf.why) return `${conf.why}. 그래서 신뢰도를 낮췄어요`;
+  const none = Object.keys(sp.factors).filter(k=>sp.factors[k].basis === '없음').map(k=>LABELS[k]);
+  return `${withObjectParticle(none.join(', '))} 뒷받침하는 자료를 찾지 못해 신뢰도가 낮아요`;
+}
 let trustedOnly = false; // true면 신뢰도 보통 이상인 종만 보여준다 (공존 분석은 제외)
 function passesTrust(sp){ return !trustedOnly || confidence(sp).level !== '낮음'; }
 function setTrustedOnly(on){
@@ -123,7 +138,8 @@ function toggleTrust(){
 function rankSpecies(inputs){
   const all = filteredSpecies().map(sp=>({ sp, ...scoreSpecies(sp, inputs) })).sort((a,b)=>b.total-a.total);
   const isRef = r=>confidence(r.sp).level === '낮음';
-  return { ranked:all.filter(r=>!isRef(r)), refs:all.filter(isRef) };
+  const refs = all.filter(isRef);
+  return { ranked:all.filter(r=>!isRef(r)), refs:[...refs.filter(r=>!noBasis(r.sp)), ...refs.filter(r=>noBasis(r.sp))] };
 }
 function topLine({ ranked }){
   const top = ranked[0];
@@ -437,10 +453,10 @@ function preyLabel(name){
   return p.level ? `먹이원: ${p.guild}${p.level === 4 ? ' (추정)' : ''}` : '양분을 얻는 방식';
 }
 function preyInfoHtml(name){
-  const p = PREY_BY_NAME[name], r = p.ref, sp = MODELED_MAP[name];
+  const p = PREY_BY_NAME[name], sp = MODELED_MAP[name];
   return [
     `${escapeHtml(p.note)} <span class="src-level">${PREY_LEVELS[p.level]}</span>`,
-    r && `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a> (${r.year}, ${escapeHtml(r.region)})${accessTag(r.url)}`,
+    ...[p.ref, p.ref2].filter(Boolean).map(r=>`<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a> (${r.year}, ${escapeHtml(r.region)})${accessTag(r.url)}`),
     p.level && `풍부도 지표: ${escapeHtml(PREY_GUILDS[p.guild].metric)} <span class="src-level">자체 기준</span>`,
     sp && !hasPreyFactor(sp) && '먹이원은 이 종의 점수에 반영되지 않습니다.',
   ].filter(Boolean).map(t=>`<div>${t}</div>`).join('');
@@ -460,7 +476,7 @@ function buildCard(sp){
   card.dataset.id = sp.id;
 
   const keys = Object.keys(sp.factors);
-  const tax = taxOf(sp), conf = confidence(sp);
+  const tax = taxOf(sp), conf = confidence(sp), lack = noBasis(sp), low = lowReason(sp);
   const breakdown = keys.map(f =>
     `<div class="factor${sp.factors[f].basis === '없음' ? ' no-basis' : ''}"><div class="factor-track"><div class="factor-fill" data-f="${f}" style="height:0%"></div><span class="factor-zero" hidden>0</span></div><div class="factor-label">${LABELS[f]}</div></div>`
   ).join('');
@@ -469,12 +485,13 @@ function buildCard(sp){
     <div class="card-top">
       ${portraitHtml(sp)}
       <div class="card-name"><div class="tag-name">${escapeHtml(sp.name)}</div><div class="tag-latin">${escapeHtml(sp.latin)}</div></div>
-      <div class="card-score"><span class="score-num">0</span><span class="score-max">점</span><div class="verdict">–</div></div>
+      <div class="card-score">${lack ? `<div class="verdict">${LACK_TEXT}</div>` : '<span class="score-num">0</span><span class="score-max">점</span><div class="verdict">–</div>'}</div>
     </div>
-    <div class="score-bar"><div class="score-bar-fill" style="width:0%"></div></div>
-    <div class="card-conf"><strong>신뢰도 ${conf.level}</strong>${sp.lack ? ' · <strong>근거 부족</strong>' : ''} · 근거 있는 변수 ${conf.backed}/${conf.used}</div>
-    <div class="breakdown">${breakdown}</div>
-    <div class="recommend"></div>
+    ${lack ? '' : '<div class="score-bar"><div class="score-bar-fill" style="width:0%"></div></div>'}
+    <div class="card-conf"><strong>신뢰도 ${conf.level}</strong>${lack ? ` · <strong>${LACK_TEXT}</strong>` : ''} · 근거 있는 변수 ${conf.backed}/${conf.used}</div>
+    ${low ? `<p class="card-why">${escapeHtml(low)}</p>` : ''}
+    ${lack ? '' : `<div class="breakdown">${breakdown}</div>
+    <div class="recommend"></div>`}
     <details class="card-more"><summary>자세히 보기</summary>
       <dl class="card-facts">
         <div><dt>순위</dt><dd class="rank"></dd></div>
@@ -484,13 +501,12 @@ function buildCard(sp){
         ${sp.terrain ? `<div><dt>지형</dt><dd class="terrain-line">필요한 지형: ${escapeHtml(sp.terrain)} (점수에는 넣지 않음)</dd></div>` : ''}
         ${sp.src ? `<div><dt>자료</dt><dd class="src-text">${srcHtml(sp.src)}</dd></div>` : ''}
         <div><dt>근거</dt><dd>${basisHtml(sp)}</dd></div>
-        ${conf.why ? `<div><dt>참고</dt><dd class="conf-why">${escapeHtml(conf.why)}. 그래서 근거가 많아도 ${conf.level}으로 둡니다.</dd></div>` : ''}
-        ${sp.lack ? `<div><dt>참고</dt><dd class="conf-why">근거 부족: ${escapeHtml(sp.lack)}. 순위와 최고 적합종에서 뺐습니다.</dd></div>` : ''}
+        ${conf.why && !low ? `<div><dt>참고</dt><dd class="conf-why">${escapeHtml(conf.why)}. 그래서 근거가 많아도 ${conf.level}으로 둡니다.</dd></div>` : ''}
         ${sp.limits ? `<div><dt>한계</dt><dd class="src-text">${limitsHtml(sp)}</dd></div>` : ''}
       </dl>
-      <div class="sens-title">점수에 영향이 큰 변수</div>
+      ${lack ? '' : `<div class="sens-title">점수에 영향이 큰 변수</div>
       <div class="sens-list"></div>
-      <button type="button" class="ghost-btn fit-btn" data-action="fitSpecies" data-arg="${escapeHtml(sp.id)}">이 종에 맞는 조건으로 맞추기</button>
+      <button type="button" class="ghost-btn fit-btn" data-action="fitSpecies" data-arg="${escapeHtml(sp.id)}">이 종에 맞는 조건으로 맞추기</button>`}
       <a class="ghost-btn fit-btn" href="/species/${escapeHtml(sp.id)}.html">소개 페이지 보기</a>
     </details>
   `;
@@ -587,24 +603,25 @@ function renderCalc(inputs){
   results.forEach((r, i)=>{
     const ref = cardRefs[r.sp.id];
     const v = verdict(r.total);
-    const color = barColor(r.total);
+    const color = toneOf(r.sp, r.total);
 
     ref.el.style.order = order[r.sp.id];
     ref.el.style.borderColor = r===ranked[0] ? 'var(--sage)' : 'var(--line)';
     ref.rank.textContent = `${i < ranked.length ? `${i+1}위` : '참고 (순위 없음)'} · ${r.sp.code}`;
 
+    if(noBasis(r.sp)){ ref.verdict.style.color = color; return; }
     animateNumber(ref.scoreNum, lastScores[r.sp.id], r.total, 500);
     lastScores[r.sp.id] = r.total;
 
     ref.scoreBarFill.style.width = r.total + '%';
     ref.scoreBarFill.style.background = color;
     ref.verdict.textContent = v.text;
-    ref.verdict.style.color = v.color;
+    ref.verdict.style.color = color;
 
     Object.keys(r.perFactor).forEach(f=>{
       const pct = Math.round(r.perFactor[f]*100);
       ref.factorFills[f].style.height = pct + '%';
-      ref.factorFills[f].style.background = barColor(pct);
+      ref.factorFills[f].style.background = toneOf(r.sp, pct);
       // 0점은 빈칸이 아니라 '가장 안 맞음'이라 빨간 바닥선과 숫자로 밝힌다
       ref.factorFills[f].parentElement.classList.toggle('zero', pct === 0);
       ref.factorFills[f].nextElementSibling.hidden = pct !== 0;
@@ -645,6 +662,7 @@ const WARM_STEPS = [1.5, 2, 3];
 function warmRows(inputs){
   const k = WARM_KEY[currentHabitat];
   return filteredSpecies()
+    .filter(sp=>!noBasis(sp))
     .filter(sp=>(sp.factors[k] && sp.factors[k].basis !== '없음') || (sp.limits || []).some(l=>l.key === k))
     .map(sp=>({ sp, now:scoreSpecies(sp, inputs).total, next:WARM_STEPS.map(d=>scoreSpecies(sp, Object.assign({}, inputs, {[k]:inputs[k]+d})).total) }))
     .sort((a,b)=>(a.next[2]-a.now) - (b.next[2]-b.now) || b.now - a.now);
@@ -693,7 +711,7 @@ function changeParts(sp, before, after){
   }).sort((a, b)=>Math.abs(b.part) - Math.abs(a.part));
 }
 function changeRows(a, b){
-  return filteredSpecies().map(sp=>{
+  return filteredSpecies().filter(sp=>!noBasis(sp)).map(sp=>{
     const before = scoreSpecies(sp, a.inputs), after = scoreSpecies(sp, b.inputs);
     return { sp, before:before.total, after:after.total, diff:after.total - before.total, limitedBy:after.limitedBy, parts:changeParts(sp, a.inputs, b.inputs) };
   }).sort((x, y)=>Math.abs(y.diff) - Math.abs(x.diff));
@@ -717,6 +735,7 @@ function changeFilledText(a, b){
   const keys = ACTIVE_KEYS.filter(k=>[a, b].some(s=>Array.isArray(s.filled) && s.filled.includes(k)) && a.inputs[k] !== b.inputs[k]);
   return keys.length ? `${keys.map(k=>LABELS[k]).join(', ')}: 한쪽을 사이트 기본값으로 채운 변수라 실제 변화가 아닐 수 있어요.` : '';
 }
+function lackNames(){ return filteredSpecies().filter(noBasis).map(sp=>sp.name).join(', '); }
 function changePair(){
   const find = id=>savedSites.find(s=>s.habitat === currentHabitat && String(s.id) === document.getElementById(id).value);
   return [find('change-a'), find('change-b')];
@@ -745,6 +764,7 @@ function renderChange(sites){
     ${moved.length ? `<div class="compare-scroll" tabindex="0" role="region" aria-label="전후 점수 변화"><table class="compare-table warm-table change-table"><thead><tr><th scope="col">종과 바뀐 까닭</th><th scope="col">전</th><th scope="col">후</th></tr></thead>
     <tbody>${moved.map(r=>`<tr><th scope="row" class="sp-cell">${escapeHtml(r.sp.name)}<span class="conf-tag">신뢰도 ${confidence(r.sp).level}</span><span class="change-why">${escapeHtml(changeReason(r, b.inputs))}</span></th><td>${r.before}</td><td>${r.after}<span class="warm-diff ${r.diff < 0 ? 'down' : 'up'}">${signed(r.diff)}</span></td></tr>`).join('')}</tbody></table></div>` : ''}
     ${same.length ? `<p class="warm-note warm-same">점수가 그대로인 종: ${same.map(r=>escapeHtml(r.sp.name)).join(', ')}</p>` : ''}
+    ${lackNames() ? `<p class="warm-note warm-same">${LACK_TEXT}으로 비교하지 않은 종: ${escapeHtml(lackNames())}</p>` : ''}
     <p class="warm-note warm-same">두 조건의 적합도 점수 차이예요. 실제 개체 수가 변했다거나 공사 때문이라는 뜻은 아니에요. 변수별 점수는 반올림해서 합이 조금 다를 수 있어요.</p>`;
 }
 
@@ -770,14 +790,15 @@ function renderCompare(){
   });
   html += '</tr></thead><tbody>';
   const totals = species.map(sp=>sites.map(s=>scoreSpecies(sp, s.inputs).total));
-  html += '<tr class="compare-sum"><td class="sp-cell">적합 이상인 종</td>' + sites.map((s,i)=>`<td>${totals.filter(t=>t[i] >= 60).length}종</td>`).join('') + '</tr>';
+  html += '<tr class="compare-sum"><td class="sp-cell">적합 이상인 종</td>' + sites.map((s,i)=>`<td>${totals.filter((t,k)=>t[i] >= 60 && !noBasis(species[k])).length}종</td>`).join('') + '</tr>';
   if(sites.some(s=>filledLabels(s).length)) html += '<tr class="compare-sum compare-filled"><td class="sp-cell">기본값으로 채움</td>' + sites.map(s=>`<td>${filledLabels(s).join(', ') || '없음'}</td>`).join('') + '</tr>';
   species.forEach((sp, row)=>{
     const best = Math.max(...totals[row]), worst = Math.min(...totals[row]);
     html += `<tr><td class="sp-cell">${escapeHtml(sp.name)}<span class="conf-tag">신뢰도 ${confidence(sp).level}</span></td>`;
     totals[row].forEach(sc=>{
-      const v = verdict(sc), top = best > worst && sc === best; // 모두 같으면 표시하지 않는다
-      html += `<td style="color:${v.color}">${sc}${top ? '<span class="best-tag">가장 높음</span>' : ''}</td>`;
+      if(noBasis(sp)){ html += `<td class="lack-cell">${LACK_TEXT}</td>`; return; }
+      const top = best > worst && sc === best; // 모두 같으면 표시하지 않는다
+      html += `<td style="color:${toneOf(sp, sc)}">${sc}${top ? '<span class="best-tag">가장 높음</span>' : ''}</td>`;
     });
     html += '</tr>';
   });
@@ -804,7 +825,8 @@ function renderCoexist(inputs){
   const rA = scoreSpecies(spA, inputs);
   const rB = scoreSpecies(spB, inputs);
   const coexistScore = pairScore(rA.total, rB.total);
-  const v = verdict(coexistScore);
+  const v = verdict(coexistScore), lack = [spA, spB].filter(noBasis);
+  const who = (sp, r)=>`<div class="coexist-sp">${portraitHtml(sp)}<span class="tag-name">${escapeHtml(sp.name)}</span>${noBasis(sp) ? `<div class="lack-label">${LACK_TEXT}</div>` : `<div class="score-num" style="color:${toneOf(sp, r.total)}">${r.total}</div>`}<span class="conf-tag">신뢰도 ${confidence(sp).level}</span></div>`;
 
   const keys = Object.keys(spA.factors).filter(k=>k in spB.factors); // 두 종 모두 근거가 있는 변수만 비교
   const conflicts = keys.map(k=>({key:k, diff: Math.abs(rA.perFactor[k]-rB.perFactor[k])}))
@@ -815,21 +837,22 @@ function renderCoexist(inputs){
   document.getElementById('coexist-result').innerHTML = `
     <div class="coexist-card">
       <div class="coexist-pair">
-        <div class="coexist-sp">${portraitHtml(spA)}<span class="tag-name">${escapeHtml(spA.name)}</span><div class="score-num" style="color:${barColor(rA.total)}">${rA.total}</div><span class="conf-tag">신뢰도 ${confidence(spA).level}</span></div>
+        ${who(spA, rA)}
         <div class="coexist-x">×</div>
-        <div class="coexist-sp">${portraitHtml(spB)}<span class="tag-name">${escapeHtml(spB.name)}</span><div class="score-num" style="color:${barColor(rB.total)}">${rB.total}</div><span class="conf-tag">신뢰도 ${confidence(spB).level}</span></div>
+        ${who(spB, rB)}
       </div>
       <div class="coexist-combined">
         <div class="combined-label">동시 서식 적합도</div>
-        <div class="combined-num" style="color:${v.color}">${coexistScore}</div>
-        <div class="combined-verdict">${v.text} · 신뢰도 ${lowerConfidence(spA, spB)}</div>
-        ${[[spA,rA],[spB,rB]].filter(([,r])=>r.limitedBy).map(([sp,r])=>`<div class="combined-limit">${escapeHtml(sp.name)}: ${limitText(r.limitedBy, inputs)}</div>`).join('')}
+        ${lack.length ? `<div class="lack-label">${LACK_TEXT}</div>
+        <div class="combined-verdict">${escapeHtml([...new Set(lack.map(sp=>sp.name))].join(', '))}의 값을 뒷받침하는 자료가 없어 계산하지 않아요 · 신뢰도 ${lowerConfidence(spA, spB)}</div>` : `<div class="combined-num" style="color:${lowerConfidence(spA, spB) === '낮음' ? 'var(--ink-soft)' : v.color}">${coexistScore}</div>
+        <div class="combined-verdict">${v.text} · 신뢰도 ${lowerConfidence(spA, spB)}</div>`}
+        ${lack.length ? '' : [[spA,rA],[spB,rB]].filter(([,r])=>r.limitedBy).map(([sp,r])=>`<div class="combined-limit">${escapeHtml(sp.name)}: ${limitText(r.limitedBy, inputs)}</div>`).join('')}
       </div>
-      <button type="button" class="save-btn pair-btn" data-action="fitPair">두 종 모두에게 가장 좋은 조건 찾기</button>
+      ${lack.length ? '' : `<button type="button" class="save-btn pair-btn" data-action="fitPair">두 종 모두에게 가장 좋은 조건 찾기</button>
       <div class="conflict-title">변수별로 얼마나 맞는지 (차이가 큰 순서)</div>
       ${conflicts.map(c=>`<div class="conflict-row"><span>${LABELS[c.key]}</span><div class="pair-bars">${[[spA,rA],[spB,rB]].map(([sp,r])=>{
         const p = Math.round(r.perFactor[c.key]*100);
-        return `<div><span class="pair-name">${escapeHtml(sp.name)}</span><span class="pair-track"><span style="width:${p}%;background:${barColor(p)}"></span></span><span class="pair-val">${p}점</span></div>`;
-      }).join('')}</div></div>`).join('')}
+        return `<div><span class="pair-name">${escapeHtml(sp.name)}</span><span class="pair-track"><span style="width:${p}%;background:${toneOf(sp, p)}"></span></span><span class="pair-val">${p}점</span></div>`;
+      }).join('')}</div></div>`).join('')}`}
     </div>`;
 }

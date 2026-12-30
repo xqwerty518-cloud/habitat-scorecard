@@ -61,10 +61,11 @@ const LAND_SPECIES = [
     src:{ text:'철원 월동지 조사: 거주지에서 2.5km까지는 멀수록 밀도 증가', url:'https://db.koreascholar.com/Article/Detail/284192', level:'수치',
       also:{ text:'철원 월동지 조사: 이용할 수 있는 농경지가 넓고 거주지와 큰 도로에서 멀수록 밀도 증가', url:'https://koreascience.kr/article/JAKO201404164659761.page?lang=ko', level:'방향',
       also:{ text:'철원 월동지 모형: 농경지가 넓을수록 출현 확률 증가(자료의 최대 면적 13km²)', url:'https://www.mdpi.com/2071-1050/8/6/576/htm', level:'방향',
-      also:{ text:'옌청 월동지(해외 자료): 갈대를 베고 물을 댄 뒤 갈대밭 이용 비율이 2.9%에서 61.0%로 증가', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC6746218/', level:'방향' } } } }, factors:{
+      also:{ text:'옌청 월동지(해외 자료): 갈대를 베고 물을 댄 뒤 갈대밭 이용 비율이 2.9%에서 61.0%로 증가', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC6746218/', level:'방향',
+      also:{ text:'철원 월동지 조사(1997~1998년): 떨어진 볍씨가 많은 구역일수록 두루미가 많음. 구역 3곳만 비교했고 동료 심사는 거치지 않은 보고서', url:'https://pubs.usgs.gov/of/2001/0403/report.pdf', level:'방향' } } } } }, factors:{
     temp:{type:'range',lo:-12,hi:12,softness:15,basis:'없음'}, hum:{type:'range',lo:45,hi:90,softness:30,basis:'없음'},
     water:{type:'target',target:9,tol:4,weight:2.6,basis:'경향'}, veg:{type:'target',target:3,tol:5,weight:0.9,basis:'경향'},
-    food:{type:'target',target:7,tol:5,weight:1.5,basis:'없음'}, dist:{type:'target',target:1,tol:4,weight:2.2,basis:'수치'},
+    food:{type:'target',target:7,tol:5,weight:1.5,basis:'경향'}, dist:{type:'target',target:1,tol:4,weight:2.2,basis:'수치'},
     elev:{type:'target',target:1,tol:5,weight:1,basis:'없음'},
     paddy:{type:'range',lo:17,hi:100,softness:17,weight:1.5,basis:'경향'} } }, // 논문에 최적값은 없다. 17%는 농경지 최대 면적 13km²를 반경 5km 원으로 환산한 제안값
   { id:'cat', name:'삵', latin:'Prionailurus bengalensis', code:'MA-04', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류',
@@ -80,7 +81,8 @@ const LAND_SPECIES = [
   { id:'squirrel', name:'하늘다람쥐', latin:'Pteromys volans', code:'MA-05', status:'멸종위기 야생생물 II급 · IUCN 최소관심(LC)', habitat:'land', cls:'포유류',
     src:{ text:'배설 흔적 411건: 평균 고도 483m, 하천까지 평균 236m', url:'https://link.springer.com/article/10.1186/s41610-021-00190-1', level:'수치',
       also:{ text:'원주 조사: 둥지는 주로 조림지 침엽수, 배설 흔적은 주로 활엽수에서 확인', url:'https://koreascience.kr/article/JAKO201336049119162.page', level:'방향',
-      also:{ text:'핀란드 조사(해외 자료): 도시 구간을 더 빨리 지나감. 출현에는 영향이 없다는 핀란드의 다른 연구도 있어 교란 근거로 세지 않음', url:'https://doi.org/10.1186/s40462-016-0071-z', level:'방향' } } }, factors:{
+      also:{ text:'강원 산지 추적 조사: 위치 891건 중 54%가 활엽수림, 59%가 수관이 빽빽한 숲. 오래된 활엽수림 선호', url:'https://www.mdpi.com/2076-2615/10/8/1378', level:'방향',
+      also:{ text:'핀란드 조사(해외 자료): 도시 구간을 더 빨리 지나감. 출현에는 영향이 없다는 핀란드의 다른 연구도 있어 교란 근거로 세지 않음', url:'https://doi.org/10.1186/s40462-016-0071-z', level:'방향' } } } }, factors:{
     temp:{type:'range',lo:-10,hi:20,softness:15,basis:'없음'}, hum:{type:'range',lo:40,hi:80,softness:30,basis:'없음'},
     water:{type:'target',target:3,tol:6,basis:'수치'}, veg:{type:'target',target:9,tol:4,weight:2.4,basis:'경향'},
     food:{type:'target',target:6,tol:5,basis:'없음'}, dist:{type:'target',target:1,tol:4,weight:2.4,basis:'없음'},
@@ -184,11 +186,13 @@ const LAND_SPECIES = [
       also:{ text:'거제도 조사(2019~2023): 둥지 47개. 적합한 곳이 교란이 적은 습한 활엽수 계곡에 몰려 있음', url:'https://doi.org/10.1016/j.gecco.2025.e03939', level:'방향' } }, factors:{
     hum:{type:'range',lo:65,hi:100,softness:30,basis:'경향'}, water:{type:'target',target:7,tol:5,weight:1.6,basis:'경향'}, veg:{type:'target',target:9,tol:4,weight:2.4,basis:'경향'}, dist:{type:'target',target:1,tol:4,weight:2,basis:'경향'}, elev:{type:'target',target:5,tol:4,weight:1.8,basis:'수치'} } },
   { id:'flycatcher', name:'긴꼬리딱새', latin:'Terpsiphone atrocaudata', code:'AV-08', status:'멸종위기 야생생물 II급', habitat:'land', cls:'조류',
-    src:{ text:'물이 있는 저지대나 계곡의 어두운 활엽수림, 평지~산기슭', url:'https://encykorea.aks.ac.kr/Article/E0075077', level:'약함' }, factors:{
-    water:{type:'target',target:7,tol:5,weight:1.8,basis:'경향'}, veg:{type:'target',target:8,tol:4,weight:2.2,basis:'경향'}, dist:{type:'target',target:2,tol:4,weight:1.6,basis:'없음'}, elev:{type:'target',target:2,tol:5,weight:1.3,basis:'경향'} } },
+    src:{ text:'전국 서식지 52곳 조사: 평균 수계거리 13.58m, 고도 161.62m. 활엽수림 73%, 수관이 빽빽한 숲 선호', url:'https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART002318297', level:'수치',
+      also:{ text:'물이 있는 저지대나 계곡의 어두운 활엽수림, 평지~산기슭', url:'https://encykorea.aks.ac.kr/Article/E0075077', level:'약함' } }, factors:{
+    water:{type:'target',target:9,tol:5,weight:1.8,basis:'수치'}, veg:{type:'target',target:8,tol:4,weight:2.2,basis:'경향'}, dist:{type:'target',target:2,tol:4,weight:1.6,basis:'없음'}, elev:{type:'target',target:2,tol:5,weight:1.3,basis:'수치'} } }, // 수원 환산: 눈금 50m = 8, 물가 = 10 사이. 고도 환산: 100m = 1, 500m = 5 사이
   { id:'narrowmouth', name:'맹꽁이', latin:'Kaloula borealis', code:'AM-01', status:'멸종위기 야생생물 II급', habitat:'land', cls:'양서류',
-    src:{ text:'서식지 적합성 지수(HSI): 산란지 고도 400m 이하, 습지·초지·논에서 150m 이내', url:'https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=JAKO201514751393898&dbt=NART', level:'수치' }, factors:{
-    water:{type:'target',target:8,tol:5,weight:2.2,basis:'수치'}, veg:{type:'target',target:3,tol:5,basis:'없음'}, dist:{type:'target',target:3,tol:5,weight:1.4,basis:'없음'}, elev:{type:'target',target:1,tol:5,weight:1.8,basis:'수치'} },
+    src:{ text:'서식지 적합성 지수(HSI): 산란지 고도 400m 이하, 습지·초지·논에서 150m 이내', url:'https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=JAKO201514751393898&dbt=NART', level:'수치',
+      also:{ text:'부산 명지지구 조사: 물억새군락에서 가장 많이, 맨땅에서 가장 적게 잡힘. 풀이 빽빽할수록 활동이 많았으나 최적 피복률은 없음', url:'https://koreascience.or.kr/article/JAKO201710758143388.page', level:'방향' } }, factors:{
+    water:{type:'target',target:8,tol:5,weight:2.2,basis:'수치'}, veg:{type:'target',target:3,tol:5,basis:'경향'}, dist:{type:'target',target:3,tol:5,weight:1.4,basis:'없음'}, elev:{type:'target',target:1,tol:5,weight:1.8,basis:'수치'} },
     limits:[{ key:'water', full:3, zero:0, basis:'제안' }] },
   // 수원 환산: 기준점(50m = 8, 500m = 2)에 맞춰 논문의 50m 이내 1점, 500m 이상 0점을 옮김. 고도는 5~30m → 0, 100m 이상 0점 → 허용폭 1. 척도 환산과 가중치는 가정
   { id:'goldfrog', name:'금개구리', latin:'Pelophylax chosenicus', code:'AM-02', status:'멸종위기 야생생물 II급', habitat:'land', cls:'양서류',

@@ -118,8 +118,8 @@ function applyCasePreset(c, preset){
 function renderSources(){
   const cited = ALL_SPECIES.filter(sp=>sp.src);
   const rest = ALL_SPECIES.length - cited.length;
-  const lack = ALL_SPECIES.filter(sp=>sp.lack).map(sp=>sp.name);
-  document.getElementById('source-summary').textContent = `계산기에 있는 ${ALL_SPECIES.length}종${rest ? ` 가운데 ${cited.length}종` : ' 모두'}에 참고한 논문이나 자료를 한 줄 요약과 링크로 달아 두었습니다. 자료 하나가 모든 변수의 수치를 뒷받침하지는 않습니다.${lack.length ? ` 서술 자료만 있고 계산 값을 뒷받침하는 자료를 찾지 못한 종은 '근거 부족'으로 표시하고 순위에서 뺐습니다: ${lack.join(', ')}.` : ''}${rest ? ` 나머지 ${rest}종은 아직 자료를 정리하지 못했습니다.` : ''}`;
+  const lack = ALL_SPECIES.filter(noBasis).map(sp=>sp.name);
+  document.getElementById('source-summary').textContent = `계산기에 있는 ${ALL_SPECIES.length}종${rest ? ` 가운데 ${cited.length}종` : ' 모두'}에 참고한 논문이나 자료를 한 줄 요약과 링크로 달아 두었습니다. 자료 하나가 모든 변수의 수치를 뒷받침하지는 않습니다.${lack.length ? ` 서술 자료만 있고 계산 값을 뒷받침하는 자료를 찾지 못한 종은 점수를 보여주지 않고 '근거 부족'으로 표시합니다: ${lack.join(', ')}.` : ''}${rest ? ` 나머지 ${rest}종은 아직 자료를 정리하지 못했습니다.` : ''}`;
   document.getElementById('source-list').innerHTML = Object.values(HABITATS).map(h=>{
     const list = h.species.filter(sp=>sp.src);
     if(!list.length) return '';

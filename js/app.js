@@ -25,7 +25,7 @@ function setInputs(values){
 function showUndoFit(){ document.getElementById('undo-fit').hidden = !(beforeFit && beforeFit.habitat === currentHabitat); }
 function fitSpecies(id){
   const sp = activeSpecies().find(s=>s.id === id);
-  if(!sp) return;
+  if(!sp || noBasis(sp)) return;
   stopSeason();
   beforeFit = { habitat:currentHabitat, inputs:readInputs() };
   const next = {};
@@ -74,7 +74,7 @@ function bestPairInputs(spA, spB, start){
 function fitPair(){
   const get = id=>activeSpecies().find(s=>s.id === document.getElementById(id).value);
   const a = get('coexist-a'), b = get('coexist-b');
-  if(!a || !b) return;
+  if(!a || !b || noBasis(a) || noBasis(b)) return;
   stopSeason();
   beforeFit = { habitat:currentHabitat, inputs:readInputs() };
   setInputs(bestPairInputs(a, b, beforeFit.inputs));
@@ -247,10 +247,12 @@ function buildReportPdfBlob(){
     put(r.sp.name, marginX + 20, 10.5, true, '#2D372A');
     const nameW = g.measureText(r.sp.name).width;
     put(r.sp.latin, marginX + 20 + nameW + 6, 8.5, false, '#555A4E');
+    if(noBasis(r.sp)){ put(`${LACK_TEXT} · 신뢰도 ${confidence(r.sp).level}`, barX, 9.5, false, '#555A4E'); y += 17; return; }
+    const low = confidence(r.sp).level === '낮음';
     g.fillStyle = '#E6EAE1'; g.fillRect(barX, y - 7, barW, 6);
-    g.fillStyle = '#3E5A3E'; g.fillRect(barX, y - 7, barW*r.total/100, 6);
+    g.fillStyle = low ? '#555A4E' : '#3E5A3E'; g.fillRect(barX, y - 7, barW*r.total/100, 6);
     put(`${r.total}점`, barX + barW + 12, 10.5, true, '#2D372A');
-    put(`${text} · 신뢰도 ${confidence(r.sp).level}${r.sp.lack ? ' (근거 부족)' : ''}`, barX + barW + 48, 9.5, false, '#555A4E');
+    put(`${text} · 신뢰도 ${confidence(r.sp).level}`, barX + barW + 48, 9.5, false, '#555A4E');
     y += 17;
   }
   startPage();
@@ -299,10 +301,11 @@ function buildReportPdfBlob(){
       body('저장된 지점이 없습니다.', 10.5);
     } else {
       const rows = filteredSpecies().map(sp=>({ sp, totals:sites.map(s=>scoreSpecies(sp, s.inputs).total) }));
-      body(`적합 이상인 종: ${sites.map((s,i)=>`[${s.name}] ${rows.filter(r=>r.totals[i] >= 60).length}종`).join('   ·   ')}`, 10);
+      body(`적합 이상인 종: ${sites.map((s,i)=>`[${s.name}] ${rows.filter(r=>r.totals[i] >= 60 && !noBasis(r.sp)).length}종`).join('   ·   ')}`, 10);
       const filled = sites.filter(s=>filledLabels(s).length);
       if(filled.length) body(`조사표에 없어 기본값으로 채움: ${filled.map(s=>`[${s.name}] ${filledLabels(s).join(', ')}`).join('   ·   ')}`, 10);
       rows.forEach(({ sp, totals })=>{
+        if(noBasis(sp)){ body(`${sp.name} (신뢰도 ${confidence(sp).level}): ${LACK_TEXT}`, 10); return; }
         const best = Math.max(...totals), differ = best > Math.min(...totals);
         const line = sites.map((s,i)=>`[${s.name}] ${totals[i]}점${differ && totals[i] === best ? ' (가장 높음)' : ''}`).join('   ·   ');
         body(`${sp.name} (신뢰도 ${confidence(sp).level}): ${line}`, 10);
@@ -318,6 +321,7 @@ function buildReportPdfBlob(){
         list.filter(r=>r.diff).forEach(r=>body(`${r.sp.name}: ${r.before}점에서 ${r.after}점 (${signed(r.diff)}) · ${changeReason(r, b.inputs)}`, 10));
         const same = list.filter(r=>!r.diff);
         if(same.length) body(`점수가 그대로인 종: ${same.map(r=>r.sp.name).join(', ')}`, 10);
+        if(lackNames()) body(`${LACK_TEXT}으로 비교하지 않은 종: ${lackNames()}`, 10);
         body('두 조건의 적합도 점수 차이이며, 실제 개체 수 변화나 공사의 영향을 뜻하지 않습니다.', 9);
       }
     }
@@ -334,8 +338,8 @@ function buildReportPdfBlob(){
     const spB = species.find(s=>s.id===selB) || species[1] || species[0];
     const rA = scoreSpecies(spA, inputs), rB = scoreSpecies(spB, inputs);
     const coexistScore = pairScore(rA.total, rB.total);
-    body(`${spA.name} ${rA.total}점 (신뢰도 ${confidence(spA).level})   ×   ${spB.name} ${rB.total}점 (신뢰도 ${confidence(spB).level})`, 11);
-    body(`동시 서식 적합도: ${coexistScore}점 (${verdict(coexistScore).text}, 신뢰도 ${lowerConfidence(spA, spB)})`, 11);
+    body(`${spA.name} ${scoreText(spA, rA.total)} (신뢰도 ${confidence(spA).level})   ×   ${spB.name} ${scoreText(spB, rB.total)} (신뢰도 ${confidence(spB).level})`, 11);
+    body([spA, spB].some(noBasis) ? `동시 서식 적합도: ${LACK_TEXT} (신뢰도 ${lowerConfidence(spA, spB)})` : `동시 서식 적합도: ${coexistScore}점 (${verdict(coexistScore).text}, 신뢰도 ${lowerConfidence(spA, spB)})`, 11);
   }
 
   y += 10;
@@ -402,7 +406,7 @@ function compareCsv(){
   const sites = savedSites.filter(s=>s.habitat === currentHabitat);
   const rows = [['종', '학명', '신뢰도', ...sites.map(s=>s.name)]];
   if(sites.some(s=>filledLabels(s).length)) rows.push(['기본값으로 채움', '', '', ...sites.map(s=>filledLabels(s).join(', '))]);
-  filteredSpecies().forEach(sp=>rows.push([sp.name, sp.latin, confidence(sp).level, ...sites.map(s=>scoreSpecies(sp, s.inputs).total)]));
+  filteredSpecies().forEach(sp=>rows.push([sp.name, sp.latin, confidence(sp).level, ...sites.map(s=>noBasis(sp) ? LACK_TEXT : scoreSpecies(sp, s.inputs).total)]));
   return '\uFEFF' + rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 }
 function exportCompareCsv(){

@@ -271,8 +271,13 @@ async function testTwin(habitat) {
     render();
     activeSpecies().forEach(sp => {
       document.querySelector(`.twin-legend-item[data-id="${sp.id}"]`).click();
-      const c = cardRefs[sp.id].el, conf = confidence(sp), rec = c.querySelector('.recommend').textContent;
+      const c = cardRefs[sp.id].el, conf = confidence(sp), rec = (c.querySelector('.recommend') || { textContent: '' }).textContent;
       const r = scoreSpecies(sp, readInputs());
+      if (text('twin-info-reason') !== lowReason(sp) || !!lowReason(sp) !== (conf.level === '낮음') || (c.querySelector('.card-why') || { textContent: '' }).textContent !== lowReason(sp)) bad.push(sp.name + ' 낮은 까닭');
+      if (noBasis(sp)) {
+        if (text('twin-info-num') || text('twin-info-verdict') !== '근거 부족' || text('twin-info-rec')) bad.push(sp.name + ' 근거 부족인데 점수가 보임');
+        return;
+      }
       if (text('twin-info-name') !== sp.name || Number(text('twin-info-num')) !== r.total) bad.push(sp.name + ' 점수');
       if (text('twin-info-conf') !== `신뢰도 ${conf.level}${sp.lack ? ' · 근거 부족' : ''} · 근거 ${conf.backed}/${conf.used}` || !c.querySelector('.card-conf').textContent.includes('신뢰도 ' + conf.level)) bad.push(sp.name + ' 신뢰도');
       if (text('twin-info-rec') !== (recommend(sp, readInputs(), r.perFactor, r.total, r.limitedBy) || '') || document.getElementById('twin-info-rec').hidden !== !text('twin-info-rec')) bad.push(sp.name + ' 개선 문구 ' + rec);
@@ -586,6 +591,7 @@ async function testSite() {
       switchHabitat(h);
       const before = JSON.stringify(readInputs());
       activeSpecies().forEach(sp => {
+        if (noBasis(sp)) { fitSpecies(sp.id); if (JSON.stringify(readInputs()) !== before) out.push(`${sp.name} 근거 부족인데 맞춤`); return; }
         fitSpecies(sp.id);
         const t = scoreSpecies(sp, readInputs()).total;
         if (t < 90) out.push(`${sp.name} ${t}`);
@@ -617,7 +623,7 @@ async function testSite() {
     const bad = []; let slow = 0;
     for (const h of Object.keys(HABITATS)) {
       switchHabitat(h); switchMode('coexist'); render();
-      const list = activeSpecies(), score = (a, b, x) => pairScore(scoreSpecies(a, x).total, scoreSpecies(b, x).total);
+      const list = activeSpecies().filter(s => !noBasis(s)), score = (a, b, x) => pairScore(scoreSpecies(a, x).total, scoreSpecies(b, x).total);
       for (let i = 0; i < 4; i++) {
         const a = list[i], b = list[list.length - 1 - i], before = JSON.stringify(readInputs());
         document.getElementById('coexist-a').value = a.id; document.getElementById('coexist-b').value = b.id;
@@ -709,7 +715,7 @@ async function testSite() {
       const cards = [...document.querySelectorAll('#cards > .card')];
       out[h] = cards.every(c => c.querySelector('.portrait img').alt === c.querySelector('.tag-name').textContent + ' 그림' && c.querySelector('.portrait img').loading === 'lazy'
         && !!c.querySelector('.card-more .prey-info') && [...c.querySelectorAll('.prey-info, .terrain-line')].every(e => e.closest('.card-more')));
-      out[h + 'Label'] = cards.every(c => { const r = [...c.querySelectorAll('.factor-label')].map(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }), box = c.getBoundingClientRect();
+      out[h + 'Label'] = cards.filter(c => !noBasis(ALL_SPECIES.find(s => s.id === c.dataset.id))).every(c => { const r = [...c.querySelectorAll('.factor-label')].map(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }), box = c.getBoundingClientRect();
         return getComputedStyle(c.querySelector('.factor-label')).fontSize === '13px' && r.every((x, i) => x.left >= box.left && x.right <= box.right && (!i || x.left > r[i - 1].right)); });
       switchMode('twin'); document.querySelector('.mode-tabs').scrollIntoView({ behavior: 'instant', block: 'start' });
       const s = document.querySelector('.twin-canvas-holder').getBoundingClientRect();
@@ -737,7 +743,7 @@ async function testSite() {
     switchHabitat('land'); resetAll(); out.cat = /^최고 적합종: 삵 \(88점/.test(line('summary-line'));
     const zero = (id, f) => { const t = document.querySelector(`.card[data-id="${id}"] .factor-fill[data-f="${f}"]`).parentElement, s = getComputedStyle(t), n = t.querySelector('.factor-zero');
       return !n.hidden && n.textContent === '0' && s.borderBottomStyle === 'solid' && s.borderBottomWidth === '2px'; };
-    out.zero = zero('racerunner', 'elev') && zero('muskdeer', 'slope') && [...document.querySelectorAll('.card')].every(c => { const p = scoreSpecies(ALL_SPECIES.find(s => s.id === c.dataset.id), readInputs()).perFactor; return Object.keys(p).every(f => c.querySelector(`.factor-fill[data-f="${f}"]`).nextElementSibling.hidden === (Math.round(p[f] * 100) !== 0)); });
+    out.zero = zero('racerunner', 'elev') && zero('muskdeer', 'slope') && [...document.querySelectorAll('.card')].filter(c => !noBasis(ALL_SPECIES.find(s => s.id === c.dataset.id))).every(c => { const p = scoreSpecies(ALL_SPECIES.find(s => s.id === c.dataset.id), readInputs()).perFactor; return Object.keys(p).every(f => c.querySelector(`.factor-fill[data-f="${f}"]`).nextElementSibling.hidden === (Math.round(p[f] * 100) !== 0)); });
     setTaxFilter({ species: 'ratsnake' }); render(); out.none = line('summary-line') === '신뢰도 보통 이상인 종이 없어요' && line('panel-top') === line('summary-line');
     setTaxFilter({}); const theme = document.documentElement.getAttribute('data-theme'), scheme = t => { document.documentElement.setAttribute('data-theme', t); return getComputedStyle(document.documentElement).colorScheme; };
     out.scheme = scheme('dark') === 'dark' && scheme('light') === 'light'; if (theme) document.documentElement.setAttribute('data-theme', theme); else document.documentElement.removeAttribute('data-theme');
@@ -851,11 +857,53 @@ jobs.push(async () => {
   await calm.close();
 });
 
+jobs.push(async () => { // 근거 있는 변수가 0개인 종은 카드, 트윈 목록, 지점 비교, 공존 분석, CSV, PDF, 공유 링크 어디에도 점수가 없다
+  const page = await openPage({ width: 390, height: 844 });
+  const open = async (m, extra) => {
+    await page.goto('about:blank');
+    await page.goto('http://local/index.html#s=' + encodeURIComponent(JSON.stringify({ h: 'fresh', m, sp: 'majusculus', ...extra })));
+    await page.waitForSelector('#cards > .card', { state: 'attached' });
+  };
+  await open('calc');
+  const card = await page.evaluate(() => { const c = cardRefs.majusculus.el; return { text: c.innerText, bars: c.querySelectorAll('.score-num,.score-bar,.breakdown,.recommend,.sens-list,[data-action=fitSpecies]').length, all: ALL_SPECIES.filter(noBasis).length }; });
+  check(card.all > 0 && card.bars === 0 && card.text.includes('근거 부족') && !/\d+\s*점|오를 수|적합|보통/.test(card.text), `근거 부족 카드에 점수가 보임: ${JSON.stringify(card)}`);
+  check(await page.evaluate(() => { const c = document.documentElement; return c.scrollWidth <= c.clientWidth; }), '근거 부족 카드에서 가로 스크롤이 생김');
+  await page.locator('[data-id="majusculus"]').first().screenshot({ path: path.join(SHOTS, 'mobile-lack-card.png') });
+  const rest = await page.evaluate(() => {
+    const keep = savedSites, base = readInputs(), out = {};
+    savedSites = [{ id: 1, name: '가', habitat: 'fresh', inputs: base }, { id: 2, name: '나', habitat: 'fresh', inputs: { ...base, flow: base.flow + 20 } }];
+    setTaxFilter({}); switchMode('compare'); document.getElementById('change-box').open = true; render();
+    const row = [...document.querySelectorAll('#compare-table-wrap tbody tr')].find(r => r.textContent.includes('큰줄납자루'));
+    out.compare = [...row.children].slice(1).every(c => c.textContent === '근거 부족');
+    out.change = !changeRows(savedSites[0], savedSites[1]).some(r => noBasis(r.sp)) && document.getElementById('change-body').textContent.includes('근거 부족으로 비교하지 않은 종: 큰줄납자루');
+    out.csv = compareCsv().split('\r\n').find(l => l.includes('큰줄납자루')).endsWith('"근거 부족","근거 부족"');
+    switchMode('coexist'); document.getElementById('coexist-a').value = 'majusculus'; render();
+    const box = document.getElementById('coexist-result');
+    out.coexist = box.querySelectorAll('.combined-num,.pair-track,.pair-btn').length === 0 && box.querySelectorAll('.score-num').length === 1 && box.querySelectorAll('.lack-label').length === 2;
+    // PDF에 적는 글자를 모아 큰줄납자루 줄에 점수가 없는지 본다
+    const P = CanvasRenderingContext2D.prototype, draw = P.fillText; const words = [];
+    P.fillText = function (t, x, y) { words.push([t, y]); return draw.apply(this, arguments); };
+    const near = name => { const at = words.find(w => w[0] === name || w[0].startsWith(name + ' ')); return words.filter(w => at && w[1] === at[1]).map(w => w[0]).join('|'); };
+    try {
+      buildReportPdfBlob(); out.pdfPair = words.some(w => w[0].includes('동시 서식 적합도: 근거 부족')) && !words.some(w => /큰줄납자루 \d+점/.test(w[0]));
+      words.length = 0; switchMode('calc'); buildReportPdfBlob(); out.pdfRow = /근거 부족/.test(near('큰줄납자루')) && !/\d+점/.test(near('큰줄납자루'));
+      words.length = 0; switchMode('compare'); buildReportPdfBlob(); out.pdfCompare = words.some(w => w[0].includes('큰줄납자루 (신뢰도 낮음): 근거 부족'));
+    } finally { P.fillText = draw; }
+    savedSites = keep; storeSites(); return out;
+  });
+  check(Object.values(rest).length === 7 && Object.values(rest).every(Boolean), `근거 부족인 종의 점수가 남아 있음: ${JSON.stringify(rest)}`);
+  await open('twin');
+  await page.waitForSelector('.twin-legend-item[data-id="majusculus"]', { timeout: 30000 });
+  const legend = await page.evaluate(() => { setTaxFilter({}); render(); const e = document.getElementById('twin-legend'), kids = [...e.children], at = kids.findIndex(k => k.classList.contains('twin-legend-head')); return { split: at > 0 && kids.every((k, i) => i === at || (confidence(ALL_SPECIES.find(s => s.id === k.dataset.id)).level === '낮음') === (i > at)), lack: document.querySelector('.twin-legend-item[data-id="majusculus"] .twin-legend-score').textContent }; });
+  check(legend.split && legend.lack === '근거 부족', `트윈 목록의 참고 묶음이 다름: ${JSON.stringify(legend)}`);
+  await page.close();
+});
+
 jobs.push(async () => { // 신뢰도 표시와 필터, 예전 링크
   const page = await openPage({ width: 390, height: 844 });
   const clash = () => page.evaluate(() => [...document.querySelectorAll('#cards > .card')].filter(c => c.offsetParent).filter(c => {
     const box = s => c.querySelector(s).getBoundingClientRect(), k = box('.card-conf');
-    return ['.card-name', '.card-score', '.breakdown'].some(s => { const b = box(s); return b.bottom > k.top + 1 && b.top < k.bottom - 1 && b.right > k.left && b.left < k.right; }) || c.scrollWidth > c.clientWidth + 1;
+    return ['.card-name', '.card-score', '.breakdown'].filter(s => c.querySelector(s)).some(s => { const b = box(s); return b.bottom > k.top + 1 && b.top < k.bottom - 1 && b.right > k.left && b.left < k.right; }) || c.scrollWidth > c.clientWidth + 1;
   }).length);
   const shown = () => page.$$eval('#cards > .card', e => e.filter(c => c.offsetParent).length);
   for (const h of ['land', 'fresh', 'marine']) {
