@@ -1,0 +1,135 @@
+{
+ "surveyed": 3042,
+ "species": {
+  "macrocephala": {
+   "name": "꾸구리",
+   "sites": 30,
+   "years": 15
+  },
+  "brevibarba": {
+   "name": "돌상어",
+   "sites": 95,
+   "years": 15
+  },
+  "naktongensis": {
+   "name": "흰수마자",
+   "sites": 17,
+   "years": 12
+  },
+  "nigra": {
+   "name": "감돌고기",
+   "sites": 52,
+   "years": 15
+  },
+  "tenuicorpa": {
+   "name": "가는돌고기",
+   "sites": 123,
+   "years": 15
+  },
+  "koreensis": {
+   "name": "모래주사",
+   "sites": 11,
+   "years": 6
+  },
+  "mylodon": {
+   "name": "어름치",
+   "sites": 78,
+   "years": 15
+  },
+  "somjinensis": {
+   "name": "임실납자루",
+   "sites": 38,
+   "years": 14
+  },
+  "pseudosericeus": {
+   "name": "한강납줄개",
+   "sites": 32,
+   "years": 13
+  },
+  "semotilus": {
+   "name": "버들가지",
+   "sites": 0,
+   "years": 0
+  },
+  "choii": {
+   "name": "미호종개",
+   "sites": 5,
+   "years": 6
+  },
+  "spottedloach": {
+   "name": "얼룩새코미꾸리",
+   "sites": 56,
+   "years": 15
+  },
+  "pumila": {
+   "name": "부안종개",
+   "sites": 4,
+   "years": 15
+  },
+  "brevifasciata": {
+   "name": "좀수수치",
+   "sites": 3,
+   "years": 6
+  },
+  "brevicorpus": {
+   "name": "꼬치동자개",
+   "sites": 5,
+   "years": 5
+  },
+  "obesus": {
+   "name": "퉁사리",
+   "sites": 11,
+   "years": 9
+  },
+  "lenok": {
+   "name": "열목어",
+   "sites": 27,
+   "years": 15
+  },
+  "kawamebari": {
+   "name": "꺽저기",
+   "sites": 33,
+   "years": 15
+  },
+  "cottus": {
+   "name": "둑중개",
+   "sites": 50,
+   "years": 14
+  },
+  "lamprey": {
+   "name": "다묵장어",
+   "sites": 7,
+   "years": 5
+  },
+  "phoxinus": {
+   "name": "연준모치",
+   "sites": 13,
+   "years": 12
+  },
+  "signifer": {
+   "name": "묵납자루",
+   "sites": 151,
+   "years": 15
+  },
+  "lamprotula": {
+   "name": "두드럭조개",
+   "sites": 0,
+   "years": 0
+  },
+  "obscura": {
+   "name": "남방동사리",
+   "sites": 1,
+   "years": 7
+  },
+  "hangiongensis": {
+   "name": "한둑중개",
+   "sites": 12,
+   "years": 15
+  },
+  "majusculus": {
+   "name": "큰줄납자루",
+   "sites": 63,
+   "years": 15
+  }
+ }
+}
