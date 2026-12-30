@@ -100,6 +100,7 @@ function confidence(sp){
   // 근거끼리 어긋나는 종은 정해 둔 단계(confCap)보다 높이지 않는다
   const cap = sp.confCap, capped = !!cap && CONFIDENCE_ORDER.indexOf(level) > CONFIDENCE_ORDER.indexOf(cap.level);
   if(capped) level = cap.level;
+  if(sp.lack) level = '낮음'; // 값을 뒷받침할 자료가 없는 종은 순위와 최고 적합종에서 뺀다
   return { level, ratio, backed, used: defs.length, why: cap ? cap.why : '' };
 }
 function lowerConfidence(a, b){
@@ -471,7 +472,7 @@ function buildCard(sp){
       <div class="card-score"><span class="score-num">0</span><span class="score-max">점</span><div class="verdict">–</div></div>
     </div>
     <div class="score-bar"><div class="score-bar-fill" style="width:0%"></div></div>
-    <div class="card-conf"><strong>신뢰도 ${conf.level}</strong> · 근거 있는 변수 ${conf.backed}/${conf.used}</div>
+    <div class="card-conf"><strong>신뢰도 ${conf.level}</strong>${sp.lack ? ' · <strong>근거 부족</strong>' : ''} · 근거 있는 변수 ${conf.backed}/${conf.used}</div>
     <div class="breakdown">${breakdown}</div>
     <div class="recommend"></div>
     <details class="card-more"><summary>자세히 보기</summary>
@@ -484,6 +485,7 @@ function buildCard(sp){
         ${sp.src ? `<div><dt>자료</dt><dd class="src-text">${srcHtml(sp.src)}</dd></div>` : ''}
         <div><dt>근거</dt><dd>${basisHtml(sp)}</dd></div>
         ${conf.why ? `<div><dt>참고</dt><dd class="conf-why">${escapeHtml(conf.why)}. 그래서 근거가 많아도 ${conf.level}으로 둡니다.</dd></div>` : ''}
+        ${sp.lack ? `<div><dt>참고</dt><dd class="conf-why">근거 부족: ${escapeHtml(sp.lack)}. 순위와 최고 적합종에서 뺐습니다.</dd></div>` : ''}
         ${sp.limits ? `<div><dt>한계</dt><dd class="src-text">${limitsHtml(sp)}</dd></div>` : ''}
       </dl>
       <div class="sens-title">점수에 영향이 큰 변수</div>

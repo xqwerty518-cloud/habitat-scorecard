@@ -104,7 +104,7 @@ function speciesPage(sp) {
       <dl class="card-facts">
         <div><dt>등급</dt><dd>${esc(sp.status)}</dd></div>
         <div><dt>분류</dt><dd>${esc(tax.family)} · ${esc(tax.genus)}</dd></div>
-        <div><dt>신뢰도</dt><dd>${conf.level} · 근거 있는 변수 ${conf.backed}/${conf.used}</dd></div>
+        <div><dt>신뢰도</dt><dd>${conf.level}${sp.lack ? ' (근거 부족)' : ''} · 근거 있는 변수 ${conf.backed}/${conf.used}</dd></div>
       </dl>
       <div class="hero-actions"><a class="btn-primary" href="${calcLink(sp)}">계산기에서 점수 보기</a><a class="btn-secondary" href="${calcLink(sp, 'twin')}">3D로 보기</a></div>
       <p class="block-note">그림은 특징을 단순화한 3D 모델이에요.</p>
@@ -139,7 +139,8 @@ function speciesPage(sp) {
   <section class="block sp-sources">
     <h2>근거 자료</h2>
     <div class="src-text">${srcHtml(sp.src)}</div>${conf.why ? `
-    <p class="block-note">${esc(conf.why)}. 그래서 근거가 많아도 신뢰도를 ${conf.level}으로 둡니다.</p>` : ''}
+    <p class="block-note">${esc(conf.why)}. 그래서 근거가 많아도 신뢰도를 ${conf.level}으로 둡니다.</p>` : ''}${sp.lack ? `
+    <p class="block-note">근거 부족: ${esc(sp.lack)}. 계산기의 순위와 최고 적합종에서 뺐습니다.</p>` : ''}
   </section>
   <section>
     <h2 class="section-title">함께 볼 만한 종</h2>

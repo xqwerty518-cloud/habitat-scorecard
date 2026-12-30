@@ -274,7 +274,7 @@ async function testTwin(habitat) {
       const c = cardRefs[sp.id].el, conf = confidence(sp), rec = c.querySelector('.recommend').textContent;
       const r = scoreSpecies(sp, readInputs());
       if (text('twin-info-name') !== sp.name || Number(text('twin-info-num')) !== r.total) bad.push(sp.name + ' 점수');
-      if (text('twin-info-conf') !== `신뢰도 ${conf.level} · 근거 ${conf.backed}/${conf.used}` || !c.querySelector('.card-conf').textContent.includes('신뢰도 ' + conf.level)) bad.push(sp.name + ' 신뢰도');
+      if (text('twin-info-conf') !== `신뢰도 ${conf.level}${sp.lack ? ' · 근거 부족' : ''} · 근거 ${conf.backed}/${conf.used}` || !c.querySelector('.card-conf').textContent.includes('신뢰도 ' + conf.level)) bad.push(sp.name + ' 신뢰도');
       if (text('twin-info-rec') !== (recommend(sp, readInputs(), r.perFactor, r.total, r.limitedBy) || '') || document.getElementById('twin-info-rec').hidden !== !text('twin-info-rec')) bad.push(sp.name + ' 개선 문구 ' + rec);
     });
     hideTwinInfo();
@@ -861,7 +861,8 @@ jobs.push(async () => { // 신뢰도 표시와 필터, 예전 링크
   for (const h of ['land', 'fresh', 'marine']) {
     if (h !== 'land') await page.click(`#tab-${h}`);
     check(await clash() === 0, `${h}: 휴대폰에서 신뢰도가 다른 글자와 겹침`);
-    check((await page.$$eval('.card-conf', e => e.map(x => x.textContent))).every(t => /^신뢰도 (높음|보통|낮음) · 근거 있는 변수 \d\/\d$/.test(t)), `${h}: 신뢰도 문구가 다름`);
+    // '근거 부족'은 lack이 있는 종에만, 그리고 반드시 붙는다
+    check(await page.$$eval('.card-conf', e => e.every(x => (ALL_SPECIES.find(s => s.id === x.closest('[data-id]').dataset.id).lack ? /^신뢰도 낮음 · 근거 부족 · 근거 있는 변수 \d\/\d$/ : /^신뢰도 (높음|보통|낮음) · 근거 있는 변수 \d\/\d$/).test(x.textContent))), `${h}: 신뢰도 문구가 다름`);
     check(/· 신뢰도 (높음|보통)\)$/.test(await page.textContent('#summary-line')), `${h}: 요약 줄에 신뢰도가 없음`);
     await page.click('#trust-filter');
     const want = await page.evaluate(() => activeSpecies().filter(s => confidence(s).level !== '낮음').length);

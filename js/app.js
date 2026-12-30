@@ -250,7 +250,7 @@ function buildReportPdfBlob(){
     g.fillStyle = '#E6EAE1'; g.fillRect(barX, y - 7, barW, 6);
     g.fillStyle = '#3E5A3E'; g.fillRect(barX, y - 7, barW*r.total/100, 6);
     put(`${r.total}점`, barX + barW + 12, 10.5, true, '#2D372A');
-    put(`${text} · 신뢰도 ${confidence(r.sp).level}`, barX + barW + 48, 9.5, false, '#555A4E');
+    put(`${text} · 신뢰도 ${confidence(r.sp).level}${r.sp.lack ? ' (근거 부족)' : ''}`, barX + barW + 48, 9.5, false, '#555A4E');
     y += 17;
   }
   startPage();

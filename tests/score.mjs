@@ -1,6 +1,7 @@
 // 점수 시험: 생존 한계와 신뢰도가 정한 값대로 나오는지 브라우저 없이 확인한다. 실행: node tests/score.mjs
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { classify } from './check-links.mjs';
 
 const read = f => fs.readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
 const ctx = vm.createContext({ localStorage: { getItem: () => null }, document: { getElementById: () => null, querySelectorAll: () => [] }, window: {} });
@@ -58,16 +59,16 @@ HABITATS.land.species.forEach(sp => same(`${sp.name} 예전 지점`, scoreSpecie
 // 산양: 설악산 논문 조건(물에서 약 50m)에서 물을 멀리하라고 안내하지 않는다
 same('산양 수원', scoreSpecies(by('산양'), best(by('산양'), { water: 8 })).perFactor.water, 1);
 
-// HSI 자료집 반영: 기본 조건 점수와 한 변수만 바꾼 점수(수심 0·10, 유속 0·100, 하상 0·10)
-Object.entries({묵납자루: 94, 열목어: 80, 감돌고기: 94, 돌상어: 79, 가는돌고기: 94, 미호종개: 74, 어름치: 94, 꺽저기: 73, 큰줄납자루: 94}).forEach(([n, want]) => same(`${n} 기본 점수`, scoreSpecies(by(n), HABITATS.fresh.defaults).total, want));
+// 논문 값을 합친 담수어류: 기본 조건 점수와 한 변수만 바꾼 점수(수심 0·10, 유속 0·100, 하상 0·10)
+Object.entries({묵납자루: 94, 열목어: 67, 감돌고기: 94, 돌상어: 56, 가는돌고기: 94, 미호종개: 74, 어름치: 94, 꺽저기: 73, 큰줄납자루: 94}).forEach(([n, want]) => same(`${n} 기본 점수`, scoreSpecies(by(n), HABITATS.fresh.defaults).total, want));
 [
   ['묵납자루', [0, 87, 92, 69, 93, 93]],
-  ['열목어', [0, 59, 84, 89, 81, 100]],
+  ['열목어', [0, 39, 79, 81, 81, 100]],
   ['감돌고기', [0, 56, 85, 78, 79, 95]],
-  ['돌상어', [0, 88, 71, 100, 79, 95]],
+  ['돌상어', [0, 88, 71, 100, 74, 95]],
   ['가는돌고기', [0, 56, 100, 71, 74, 95]],
   ['미호종개', [0, 90, 100, 76, 89, 73]],
-  ['어름치', [0, 56, 78, 71, 74, 89]],
+  ['어름치', [0, 56, 90, 71, 74, 89]],
   ['꺽저기', [0, 43, 100, 76, 93, 90]],
   ['큰줄납자루', [0, 41, 93, 71, 79, 89]],
 ].forEach(([n, want]) => same(`${n} 한 변수씩`, [['fdepth', 0], ['fdepth', 10], ['flow', 0], ['flow', 100], ['bed', 0], ['bed', 10]].map(([k, v]) => total(by(n), { [k]: v })), want));
@@ -88,7 +89,12 @@ ALL_SPECIES.forEach(sp => {
   Object.entries(sp.factors).forEach(([k, d]) => { if (!['수치', '경향', '없음'].includes(d.basis)) fail.push(`${sp.name} ${k}: basis가 없음`); });
   (sp.limits || []).forEach(l => { if (!['full', 'zero', '제안'].includes(l.basis)) fail.push(`${sp.name} ${l.key}: 한계의 basis가 없음`); });
 });
-same('신뢰도 높음/보통/낮음', [levels['높음'], levels['보통'], levels['낮음']], [20, 27, 6]);
+same('신뢰도 높음/보통/낮음', [levels['높음'], levels['보통'], levels['낮음']], [19, 27, 7]);
+same('근거 부족인 종', ALL_SPECIES.filter(s => s.lack).map(s => [s.name, confidence(s).level]), [['큰줄납자루', '낮음']]);
+// 안 열려서 뺀 출처가 다시 들어오지 않게 한다
+['water.nier.go.kr/web/board', 'publish.csiro.au', 'KSL.2021.54.2.079', '10.5109/22054'].forEach(u => { if (read('data/species.js').includes(u)) fail.push(`뺀 출처가 남아 있음: ${u}`); });
+// 링크 점검: 200이어도 권한 경고면 실패, 로봇 확인은 직접 확인
+[[200, '<body>접근 권한이 없습니다</body>', '권한 경고'], [200, '<script>alert("접근 권한이 없습니다")</script>', '권한 경고'], [200, '자동등록방지를 위해 보안절차를 거치고 있습니다', '직접 확인'], [403, 'Just a moment...', '직접 확인'], [403, '', '403'], [404, '', '404'], [200, '<p>논문 초록</p>', 'ok']].forEach(([code, body, want]) => same(`링크 분류 ${code} ${body}`, classify(code, body), want));
 same('금개구리는 근거 변수가 2개라 보통', confidence(by('금개구리')).level, '보통');
 
 if (fail.length) { console.error('점수 시험 실패:\n- ' + fail.join('\n- ')); process.exit(1); }

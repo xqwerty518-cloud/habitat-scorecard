@@ -360,7 +360,7 @@ function showTwinInfo(id){
   document.getElementById('twin-info-num').textContent = r.total;
   document.getElementById('twin-info-num').style.color = barColor(r.total);
   document.getElementById('twin-info-verdict').textContent = v.text;
-  document.getElementById('twin-info-conf').textContent = `신뢰도 ${conf.level} · 근거 ${conf.backed}/${conf.used}`;
+  document.getElementById('twin-info-conf').textContent = `신뢰도 ${conf.level}${sp.lack ? ' · 근거 부족' : ''} · 근거 ${conf.backed}/${conf.used}`;
   const recEl = document.getElementById('twin-info-rec');
   recEl.textContent = rec || '';
   recEl.hidden = !rec;
