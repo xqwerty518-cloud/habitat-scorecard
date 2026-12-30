@@ -358,6 +358,13 @@
   .sens-bar{flex:1;height:6px;background:var(--track);border-radius:3px;overflow:hidden;}
   .sens-bar div{height:100%;background:var(--sage);border-radius:3px;}
 
+  .change-pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px;font-size:13px;}
+  .change-pick[hidden]{display:none;}
+  .change-pick label{display:flex;align-items:center;gap:8px;min-width:0;}
+  .change-pick select{font-family:'Noto Sans KR',sans-serif;font-size:13.5px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink);min-width:0;max-width:220px;}
+  .change-sum{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 10px;font-size:15px;}
+  .change-table td{vertical-align:top;}
+  .change-why{display:block;margin-top:3px;font-size:12.5px;font-weight:400;color:var(--ink-soft);white-space:normal;}
   .sheet-tools{display:flex;flex-wrap:wrap;gap:8px;}
   .sheet-start{display:grid;gap:12px;margin-top:14px;padding:20px;background:var(--paper);border:1px solid var(--line);border-radius:14px;font-size:13.5px;}
   .sheet-start p{margin:0;color:var(--ink-soft);}

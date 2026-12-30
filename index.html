@@ -240,6 +240,15 @@
       <div id="view-compare" style="display:none">
         <input type="file" id="sheet-file" accept=".csv,.tsv,.txt,text/csv" aria-label="조사표 파일" hidden>
         <div class="sheet-result" id="sheet-result" role="status" hidden></div>
+        <details class="warm-box" id="change-box" hidden>
+          <summary>공사 전후 비교: 무엇 때문에 점수가 바뀌었을까요</summary>
+          <div class="change-pick" id="change-pick">
+            <label>전 <select id="change-a"></select></label>
+            <label>후 <select id="change-b"></select></label>
+            <button type="button" class="ghost-btn" data-action="swapChange">전후 바꾸기</button>
+          </div>
+          <div id="change-body"></div>
+        </details>
         <div id="compare-table-wrap"></div>
       </div>
 

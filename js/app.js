@@ -299,6 +299,19 @@ function buildReportPdfBlob(){
         const line = sites.map((s,i)=>`[${s.name}] ${totals[i]}점${differ && totals[i] === best ? ' (가장 높음)' : ''}`).join('   ·   ');
         body(`${sp.name} (신뢰도 ${confidence(sp).level}): ${line}`, 10);
       });
+      // 화면에서 전후 비교를 펼쳐 두었을 때만 함께 적는다
+      const [a, b] = changePair();
+      if(document.getElementById('change-box').open && a && b && a !== b){
+        const list = changeRows(a, b), filledText = changeFilledText(a, b);
+        y += 6;
+        heading(`전후 비교: [${a.name}]에서 [${b.name}]`, 12);
+        body(`바뀐 조건: ${changedInputsText(a, b) || '없음'}`, 10);
+        if(filledText) body(filledText, 10);
+        list.filter(r=>r.diff).forEach(r=>body(`${r.sp.name}: ${r.before}점에서 ${r.after}점 (${signed(r.diff)}) · ${changeReason(r, b.inputs)}`, 10));
+        const same = list.filter(r=>!r.diff);
+        if(same.length) body(`점수가 그대로인 종: ${same.map(r=>r.sp.name).join(', ')}`, 10);
+        body('두 조건의 적합도 점수 차이이며, 실제 개체 수 변화나 공사의 영향을 뜻하지 않습니다.', 9);
+      }
     }
   } else if(currentMode === 'directory'){
     heading('전체 종 목록 (필터링된 결과)', 12);
@@ -457,6 +470,12 @@ async function addSites(sites){
   savedSites.push(...added);
   storeSites();
   return added.map(s=>s.id);
+}
+
+function swapChange(){
+  const a = document.getElementById('change-a'), b = document.getElementById('change-b');
+  [a.value, b.value] = [b.value, a.value];
+  render();
 }
 
 function removeSite(id){
@@ -656,6 +675,9 @@ document.getElementById('sheet-file').addEventListener('change', e=>{
   importSheet(e.target.files[0]);
   e.target.value = ''; // 같은 파일을 고쳐서 다시 골라도 읽게 한다
 });
+document.getElementById('change-box').addEventListener('toggle', render);
+document.getElementById('change-a').addEventListener('change', render);
+document.getElementById('change-b').addEventListener('change', render);
 document.getElementById('warm-box').addEventListener('toggle', ()=>renderWarm(readInputs()));
 document.getElementById('coexist-a').addEventListener('change', render);
 document.getElementById('coexist-b').addEventListener('change', render);
@@ -687,7 +709,7 @@ document.getElementById('twin-filters').addEventListener('click', e=>{
 // CSP가 인라인 onclick을 막으므로 data-action에 적힌 이름을 여기서 찾아 실행한다. 목록에 없는 이름은 무시한다.
 const ACTIONS = {
   switchHabitat, switchMode, toggleTheme, resetAll, saveSite, toggleSeason, shareLink, exportReport,
-  toggleModeledOnly, fitSpecies, fitPair, loadSite, pickSheet, downloadSheetTemplate, undoSheet, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrustSort, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
+  toggleModeledOnly, fitSpecies, fitPair, swapChange, loadSite, pickSheet, downloadSheetTemplate, undoSheet, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrustSort, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
   resetTax: ()=>onTaxChange('family', ''),
 };
 document.addEventListener('click', e=>{

@@ -648,6 +648,85 @@ function renderWarm(inputs){
     <tbody>${moved.map(r=>`<tr><th scope="row" class="sp-cell">${escapeHtml(r.sp.name)}</th><td>${r.now}</td>${r.next.map(v=>cell(v, r.now)).join('')}</tr>`).join('')}</tbody></table></div>` : ''}${same.length ? `<p class="warm-note warm-same">3℃ 올라도 그대로: ${same.map(r=>`${escapeHtml(r.sp.name)} ${r.now}점`).join(', ')}</p>` : ''}`;
 }
 
+// ---- 전후 비교: 두 지점의 점수 차이를 변수별 몫으로 나눈다. 점수 계산은 scoreSpecies() 그대로다 ----
+function rawTotal(sp, inputs){
+  const r = scoreSpecies(sp, inputs);
+  let sum = 0, wsum = 0;
+  Object.keys(sp.factors).forEach(f=>{ const w = sp.factors[f].weight || 1; sum += r.perFactor[f]*w; wsum += w; });
+  return sum/wsum*r.gate*100;
+}
+// 바뀐 변수를 어떤 순서로 바꾸든 치우치지 않게, 모든 순서의 평균(섀플리 값)을 그 변수의 몫으로 본다. 몫을 더하면 전체 차이와 같다
+function changeParts(sp, before, after){
+  const used = new Set([...Object.keys(sp.factors), ...(sp.limits || []).map(l=>l.key)]);
+  const keys = Object.keys(before).filter(k=>used.has(k) && before[k] !== after[k]), n = keys.length;
+  const fact = [1]; for(let i=1; i<=n; i++) fact[i] = fact[i-1]*i;
+  const val = Array.from({ length:1 << n }, (_, m)=>rawTotal(sp, Object.assign({}, before, Object.fromEntries(keys.filter((k, i)=>m >> i & 1).map(k=>[k, after[k]])))));
+  return keys.map((key, i)=>{
+    let part = 0;
+    for(let m=0; m<val.length; m++){
+      if(m >> i & 1) continue;
+      let size = 0; for(let b=m; b; b &= b-1) size++;
+      part += fact[size]*fact[n-size-1]/fact[n]*(val[m | 1 << i] - val[m]);
+    }
+    return { key, part };
+  }).sort((a, b)=>Math.abs(b.part) - Math.abs(a.part));
+}
+function changeRows(a, b){
+  return filteredSpecies().map(sp=>{
+    const before = scoreSpecies(sp, a.inputs), after = scoreSpecies(sp, b.inputs);
+    return { sp, before:before.total, after:after.total, diff:after.total - before.total, limitedBy:after.limitedBy, parts:changeParts(sp, a.inputs, b.inputs) };
+  }).sort((x, y)=>Math.abs(y.diff) - Math.abs(x.diff));
+}
+const signed = v=>v ? (v > 0 ? '+' : '−') + Math.abs(v) : '0';
+// 몫이 1점보다 작은 변수는 줄이고, 근거 논문이 없는 변수는 밝힌다
+function changeReason(r, inputs){
+  const big = r.parts.filter(p=>Math.abs(p.part) >= 1);
+  const text = (big.length ? big : r.parts.slice(0, 1)).map(p=>{
+    const f = r.sp.factors[p.key], v = Math.round(p.part);
+    return `${LABELS[p.key]}\u00A0${v ? signed(v) + '점' : '1점 미만'}${f && f.basis === '없음' ? '(근거 논문 없음)' : ''}`;
+  }).join(', ');
+  return text + (r.limitedBy ? `. ${limitText(r.limitedBy, inputs)}` : '');
+}
+function changedInputsText(a, b){
+  const show = (k, v)=>k === 'bed' ? bedName(v) + `(${v})` : v + (SHEET_UNITS[k] ? SHEET_UNITS[k][0] : '');
+  return ACTIVE_KEYS.filter(k=>a.inputs[k] !== b.inputs[k]).map(k=>`${LABELS[k]} ${show(k, a.inputs[k])} → ${show(k, b.inputs[k])}`).join(', ');
+}
+// 채운 값은 조사한 값이 아니라서, 그 변수 때문에 생긴 차이는 실제 변화가 아닐 수 있다
+function changeFilledText(a, b){
+  const keys = ACTIVE_KEYS.filter(k=>[a, b].some(s=>Array.isArray(s.filled) && s.filled.includes(k)) && a.inputs[k] !== b.inputs[k]);
+  return keys.length ? `${keys.map(k=>LABELS[k]).join(', ')}: 한쪽을 사이트 기본값으로 채운 변수라 실제 변화가 아닐 수 있어요.` : '';
+}
+function changePair(){
+  const find = id=>savedSites.find(s=>s.habitat === currentHabitat && String(s.id) === document.getElementById(id).value);
+  return [find('change-a'), find('change-b')];
+}
+function renderChange(sites){
+  const box = document.getElementById('change-box'), body = document.getElementById('change-body');
+  box.hidden = !sites.length;
+  document.getElementById('change-pick').hidden = sites.length < 2;
+  const opts = sites.map(s=>`<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
+  ['change-a', 'change-b'].forEach((id, i)=>{
+    const el = document.getElementById(id), old = el.value;
+    if(el.dataset.opts === opts) return;
+    el.dataset.opts = opts;
+    el.innerHTML = opts;
+    el.value = sites.some(s=>String(s.id) === old) ? old : sites[i] ? sites[i].id : '';
+  });
+  if(!box.open || !sites.length) return;
+  if(sites.length < 2){ body.innerHTML = '<p class="warm-note">지점을 하나 더 저장하면 공사 전과 후처럼 두 조건을 비교할 수 있어요.</p>'; return; }
+  const [a, b] = changePair();
+  if(a === b){ body.innerHTML = '<p class="warm-note">전과 후에 서로 다른 지점을 골라 주세요.</p>'; return; }
+  const inputs = changedInputsText(a, b), filled = changeFilledText(a, b);
+  if(!inputs){ body.innerHTML = '<p class="warm-note">두 지점의 환경값이 같아서 바뀐 점수가 없어요.</p>'; return; }
+  const rows = changeRows(a, b), moved = rows.filter(r=>r.diff), same = rows.filter(r=>!r.diff), up = moved.filter(r=>r.diff > 0).length;
+  body.innerHTML = `<p class="change-sum"><strong>오른 종 ${up}</strong><strong>내린 종 ${moved.length - up}</strong><strong>그대로 ${same.length}</strong></p>
+    <p class="warm-note">바뀐 조건: ${escapeHtml(inputs)}</p>${filled ? `<p class="warm-note">${escapeHtml(filled)}</p>` : ''}
+    ${moved.length ? `<div class="compare-scroll" tabindex="0" role="region" aria-label="전후 점수 변화"><table class="compare-table warm-table change-table"><thead><tr><th scope="col">종과 바뀐 까닭</th><th scope="col">전</th><th scope="col">후</th></tr></thead>
+    <tbody>${moved.map(r=>`<tr><th scope="row" class="sp-cell">${escapeHtml(r.sp.name)}<span class="conf-tag">신뢰도 ${confidence(r.sp).level}</span><span class="change-why">${escapeHtml(changeReason(r, b.inputs))}</span></th><td>${r.before}</td><td>${r.after}<span class="warm-diff ${r.diff < 0 ? 'down' : 'up'}">${signed(r.diff)}</span></td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${same.length ? `<p class="warm-note warm-same">점수가 그대로인 종: ${same.map(r=>escapeHtml(r.sp.name)).join(', ')}</p>` : ''}
+    <p class="warm-note warm-same">두 조건의 적합도 점수 차이예요. 실제 개체 수가 변했다거나 공사 때문이라는 뜻은 아니에요. 변수별 점수는 반올림해서 합이 조금 다를 수 있어요.</p>`;
+}
+
 // 조사표에서 비어 있어 사이트 기본값으로 채운 변수 이름
 function filledLabels(site){
   return Array.isArray(site.filled) ? HABITATS[site.habitat].keys.filter(k=>site.filled.includes(k)).map(k=>LABELS[k]) : [];
@@ -657,6 +736,7 @@ function renderCompare(){
   const species = filteredSpecies();
   const wrap = document.getElementById('compare-table-wrap');
   document.getElementById('summary-line').textContent = sites.length ? `${sites.length}개 지점 비교 중` : '';
+  renderChange(sites);
 
   const sheetTools = '<button type="button" class="ghost-btn" data-action="pickSheet">조사표 불러오기</button><button type="button" class="ghost-btn" data-action="downloadSheetTemplate">빈 양식 받기</button>';
   if(sites.length===0){

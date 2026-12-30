@@ -676,6 +676,30 @@ async function testSite() {
     savedSites = keep; storeSites(); switchHabitat(hab); setInputs(base); switchMode(mode); render(); return out;
   });
   check(Object.values(sheet).every(Boolean), `조사표 불러오기가 다름: ${JSON.stringify(sheet)}`);
+  // 전후 비교: 변수별 몫의 합은 점수 차이와 같고, 안 바뀐 변수는 나오지 않는다. 바꾸면 부호가 뒤집힌다
+  const change = await page.evaluate(() => {
+    const keep = savedSites, hab = currentHabitat, mode = currentMode, out = { sum: true, keys: true }; savedSites = [];
+    const t0 = performance.now();
+    for (const h of Object.keys(HABITATS)) {
+      const lo = {}, hi = {}; switchHabitat(h);
+      ACTIVE_KEYS.forEach((k, i) => { const r = sheetRange(k); lo[k] = r.min + (r.max - r.min) * .2; hi[k] = i ? r.min + (r.max - r.min) * .7 : lo[k]; });
+      activeSpecies().forEach(sp => { const p = changeParts(sp, lo, hi);
+        if (Math.abs(p.reduce((t, x) => t + x.part, 0) - (rawTotal(sp, hi) - rawTotal(sp, lo))) > 1e-6 || Math.round(rawTotal(sp, hi)) !== scoreSpecies(sp, hi).total) out.sum = false;
+        if (p.some(x => x.key === ACTIVE_KEYS[0])) out.keys = false; });
+    }
+    out.fast = performance.now() - t0 < 1500;
+    switchHabitat('fresh'); switchMode('compare');
+    const box = document.getElementById('change-box'), text = () => document.getElementById('change-body').textContent; render(); out.none = box.hidden;
+    box.open = true; savedSites = [{ id: 'a', name: '<i>전</i>', habitat: 'fresh', inputs: { ...FRESH_DEFAULTS } }]; render(); out.one = !box.hidden && text().includes('하나 더');
+    savedSites.push({ id: 'b', name: '후', habitat: 'fresh', inputs: { ...FRESH_DEFAULTS, flow: 5, plant: 8 }, filled: ['plant'] }); render();
+    const read = () => [...document.querySelectorAll('.change-table tbody tr')].map(r => Number(r.children[2].firstChild.textContent) - Number(r.children[1].textContent));
+    const first = read(); out.rows = first.length > 5 && first.every(d => d) && first.every((d, i) => !i || Math.abs(first[i - 1]) >= Math.abs(d));
+    out.text = text().includes('유속 30cm/s → 5cm/s') && text().includes('수초: 한쪽을') && !document.querySelector('#change-box i');
+    ACTIONS.swapChange(); out.swap = read().reduce((t, d) => t + d, 0) === -first.reduce((t, d) => t + d, 0);
+    document.getElementById('change-a').value = document.getElementById('change-b').value; render(); out.same = text().includes('서로 다른');
+    box.open = false; savedSites = keep; switchHabitat(hab); switchMode(mode); render(); return out;
+  });
+  check(Object.values(change).every(Boolean), `전후 비교가 다름: ${JSON.stringify(change)}`);
   // 신뢰도 높은 순: 순서만 바뀌고 점수는 그대로, 묶어 보기와 동시에 켜지지 않는다
   const sorted = await page.evaluate(() => {
     const read = () => [...document.querySelectorAll('.card')].filter(c => c.style.display !== 'none').sort((a, b) => a.style.order - b.style.order)
