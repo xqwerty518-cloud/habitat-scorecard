@@ -251,7 +251,7 @@ function buildReportPdfBlob(){
     g.fillStyle = '#3E5A3E'; g.fillRect(barX, y - 7, barW*r.total/100, 6);
     put(`${r.total}점`, barX + barW + 12, 10.5, true, '#2D372A');
     put(`${text} · 신뢰도 ${confidence(r.sp).level}`, barX + barW + 48, 9.5, false, '#555A4E');
-    y += 18;
+    y += 17;
   }
   startPage();
 
