@@ -716,6 +716,12 @@ async function testSite() {
   await info.goto('about:blank');
   await info.goto(home + 'index.html#s=' + encodeURIComponent('{"h":"fresh","m":"twin","sp":"otter"}'), { waitUntil: 'load' });
   check(await info.evaluate(() => linkedSpecies === null && currentMode === 'twin' && (typeof THREE === 'undefined' || !!twinRafId)), '트윈 링크로 들어오면 3D가 시작되지 않거나 다른 서식지의 종을 받음');
+  // 방문 집계: ?notrack=1이면 보내지 않고 ?notrack=0이면 다시 보낸다. 자동화 브라우저는 늘 뺀다
+  const sends = async (q, robot) => { await info.goto(home + 'index.html' + q, { waitUntil: 'load' });
+    return info.evaluate(robot => { if (!robot) Object.defineProperty(navigator, 'webdriver', { get: () => false, configurable: true });
+      const out = [...window.vaq].find(a => a[0] === 'beforeSend')[1]({ type: 'pageview', url: 'http://local/#s=x' }); return [out && out.url, location.search].join('|'); }, robot); };
+  const track = [await sends(''), await sends('', true), await sends('?notrack=1'), await sends(''), await sends('?notrack=0'), await sends('')].join();
+  check(track === 'http://local/|,|,|,|,http://local/|,http://local/|', `방문 집계 제외가 다름: ${track}`);
   check(infoErrors.length === 0, `소개 페이지 오류: ${infoErrors}`);
   await info.close();
   // 신뢰도 높은 순: 순서만 바뀌고 점수는 그대로, 묶어 보기와 동시에 켜지지 않는다
