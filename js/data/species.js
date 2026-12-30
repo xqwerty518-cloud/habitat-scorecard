@@ -276,11 +276,13 @@ const FRESH_SPECIES = [
     src:{ text:'수심 20~50cm, 완만한 흐름, 차고 맑은 물, 모래·자갈·바위가 섞인 바닥', url:'https://encykorea.aks.ac.kr/Article/E0024355', level:'약함' }, factors:{
     fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:1,basis:'경향'}, fdepth:{type:'range',lo:20,hi:50,softness:60,softLo:20,weight:1.6,basis:'경향'}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2,basis:'경향'}, bed:{type:'target',target:5,tol:6,weight:1.4,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:10, zero:0, basis:'제안' }, { key:'fwtemp', full:25, zero:30, basis:'제안' }] },
-  { id:'brevifasciata', name:'좀수수치', latin:'Kichulchoia brevifasciata', code:'PI-14', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
-    src:{ text:'수심 20~80cm, 얕고 흐름이 빠른 자갈 바닥의 작은 하천', url:'https://encykorea.aks.ac.kr/Article/E0052884', level:'약함',
-      also:{ text:'고흥반도·거금도·금오도 일대 21개 지점 중 5곳에서만 서식 확인', url:'https://koreascience.kr/article/JAKO201214350260383.page', level:'방향',
-      also:{ text:'서식지 조사: 서식지 파괴와 하천 개조가 주요 위협. 수심 5~65cm, 자갈에 모래가 섞인 바닥, 느린 흐름이라 위 자료의 빠른 흐름과 다름', url:'https://doi.org/10.5109/22054', level:'방향' } } }, factors:{
-    fdepth:{type:'range',lo:20,hi:80,softness:60,softLo:20,weight:1.6,basis:'경향'}, flow:{type:'range',lo:40,hi:120,softness:40,weight:2,basis:'경향'}, bed:{type:'target',target:6,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
+  // 유속 0~62: 두 실측 조사(소 0~5, 여울 5~20, 하천별 14.0~61.6cm/s)를 합친 범위
+  { id:'brevifasciata', name:'좀수수치', latin:'Kichulchoia brevifasciata', code:'PI-14', status:'멸종위기 야생생물 I급', habitat:'fresh', confCap:{ level:'보통', why:'흐름이 빠르다는 자료와 느리다는 자료가 엇갈려요' }, cls:'어류',
+    src:{ text:'국내 21개 지점 중 서식이 확인된 5곳: 유속 14.0~61.6cm/s. 주로 깊지 않은 소(물이 느린 웅덩이)의 가장자리에서 관찰', url:'https://koreascience.kr/article/JAKO201214350260383.page', level:'수치',
+      also:{ text:'산란기 조사: 여울 유속 5~20cm/s, 소 0~5cm/s. 암컷과 치어는 주로 소, 수컷은 여울에서만 채집', url:'https://www.koreascience.kr/article/JAKO201426247306512.pdf', level:'수치',
+      also:{ text:'서식지 조사: 서식지 파괴와 하천 개조가 주요 위협. 수심 5~65cm, 자갈에 모래가 섞인 바닥, 느린 흐름', url:'https://doi.org/10.5109/22054', level:'방향',
+      also:{ text:'수심 20~80cm, 얕고 흐름이 빠른 자갈 바닥의 작은 하천. 유속 수치는 없고 위 자료의 느린 흐름과 다름', url:'https://encykorea.aks.ac.kr/Article/E0052884', level:'약함' } } } }, factors:{
+    fdepth:{type:'range',lo:20,hi:80,softness:60,softLo:20,weight:1.6,basis:'경향'}, flow:{type:'range',lo:0,hi:62,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:6,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:10, zero:0, basis:'제안' }] },
   { id:'brevicorpus', name:'꼬치동자개', latin:'Pseudobagrus brevicorpus', code:'PI-15', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
     src:{ text:'서식지 조사: 수심 30~60cm, 상층부 유속 약 10cm/s', url:'https://koreascience.kr/article/JAKO200714364665537.page?lang=ko', level:'수치',
