@@ -89,7 +89,7 @@ ALL_SPECIES.forEach(sp => {
   Object.entries(sp.factors).forEach(([k, d]) => { if (!['수치', '경향', '없음'].includes(d.basis)) fail.push(`${sp.name} ${k}: basis가 없음`); });
   (sp.limits || []).forEach(l => { if (!['full', 'zero', '제안'].includes(l.basis)) fail.push(`${sp.name} ${l.key}: 한계의 basis가 없음`); });
 });
-same('신뢰도 높음/보통/낮음', [levels['높음'], levels['보통'], levels['낮음']], [21, 25, 7]);
+same('신뢰도 높음/보통/낮음', [levels['높음'], levels['보통'], levels['낮음']], [21,27,5]);
 // 근거 있는 변수가 0개인 종과 lack을 적은 종은 같아야 하고, 신뢰도 낮음인 종에는 까닭이 있어야 한다
 same('근거 있는 변수가 0개인 종', ALL_SPECIES.filter(noBasis).map(s => s.name), ALL_SPECIES.filter(s => s.lack).map(s => s.name));
 same('까닭이 있는 종', ALL_SPECIES.filter(s => lowReason(s)).map(s => s.name), ALL_SPECIES.filter(s => confidence(s).level === '낮음').map(s => s.name));

@@ -130,10 +130,12 @@ const LAND_SPECIES = [
   { id:'owl', name:'수리부엉이', latin:'Bubo bubo', code:'AV-04', status:'멸종위기 야생생물 II급 · 천연기념물 제324-2호', habitat:'land', cls:'조류',
     src:{ text:'중서부 둥지 44곳: 번식쌍당 이소한 새끼 수가 습지 1.9마리, 비습지 1.3마리. 먹이에 꿩류가 많을수록 알에서 이소까지 가는 비율이 높음', url:'https://agris.fao.org/search/en/records/65dfac204c5aef494fe439d7', level:'방향',
       also:{ text:'해외 자료(48개 영역, 공사 전후 비교): 풍력단지·송전선 공사장 4~5km 안에서는 41%, 더 먼 곳은 23%의 영역이 비었음', url:'https://doi.org/10.3390/ani12091089', level:'방향',
-      also:{ text:'이스라엘 둥지 73곳(해외 자료): 번식은 채석장과 동굴이 있는지에 좌우되고 주변 환경과는 관계가 없었음', url:'https://doi.org/10.3390/d14060438', level:'방향' } } }, factors:{
+      also:{ text:'이스라엘 둥지 73곳(해외 자료): 번식은 채석장과 동굴이 있는지에 좌우되고 주변 환경과는 관계가 없었음', url:'https://doi.org/10.3390/d14060438', level:'방향',
+      also:{ text:'스웨덴 북부 둥지 60곳(해외 자료, 학부 논문): 반경 3km 안 숲이 58%까지는 많을수록 번식 확률이 높고, 그보다 많으면 더 오르지 않음', url:'https://openalex.org/W7128670355', level:'방향',
+      also:{ text:'스페인 절벽 87곳(해외 자료): 둥지가 있는 절벽은 주변에 숲이 더 많고 포장도로에서 더 멂', url:'https://doi.org/10.1034/j.1600-0587.2003.03368.x', level:'방향' } } } } }, factors:{
     temp:{type:'range',lo:-10,hi:25,softness:15,basis:'없음'}, hum:{type:'range',lo:35,hi:75,softness:30,basis:'없음'},
     // 물: 습지 쪽 번식 성적이 좋다는 경향을 5로 옮김. 척도 환산은 가정
-    water:{type:'target',target:5,tol:6,basis:'경향'}, veg:{type:'target',target:5,tol:5,basis:'없음'},
+    water:{type:'target',target:5,tol:6,basis:'경향'}, veg:{type:'target',target:5,tol:5,basis:'경향'},
     food:{type:'target',target:7,tol:5,weight:1.4,basis:'경향'}, dist:{type:'target',target:2,tol:4,weight:2.4,basis:'경향'},
     elev:{type:'target',target:6,tol:6,weight:1,basis:'없음'} } },
   { id:'falcon', name:'매', latin:'Falco peregrinus', code:'AV-05', status:'멸종위기 야생생물 II급 · 천연기념물 제323-7호', habitat:'land', cls:'조류', terrain:'둥지를 틀 해안 절벽',
@@ -141,11 +143,12 @@ const LAND_SPECIES = [
       also:{ text:'알프스 번식지 연구(해외 자료): 길고 가파른 절벽을 번식지로 선택', url:'https://link.springer.com/article/10.1007/s10336-005-0028-2', level:'방향',
       also:{ text:'캐나다 북극권 번식지 모형(해외 자료): 고도가 낮고 물이 가까운 험한 지형을 선택, 둥지 주변은 식생이 적음', url:'https://www.uqar.ca/app/uploads/2024/05/225._2020_galipeau_et_al._as.pdf', level:'방향',
       also:{ text:'영국 번식지 80곳 분석(해외 자료): 먹이 밀도와 생물량이 번식 성공의 차이를 설명. 번식은 도시에서 더 잘됨', url:'https://link.springer.com/article/10.1007/s11252-018-0799-x', level:'방향',
-      also:{ text:'카나리아 제도 아종 26쌍(해외 자료): 도로와 집에서 더 떨어진 높은 절벽을 선택. 도시에서 번식이 잘된다는 위 연구와 달라 교란 근거로 세지 않음', url:'https://doi.org/10.5253/078.095.0205', level:'방향' } } } } }, factors:{
+      also:{ text:'카나리아 제도 아종 26쌍(해외 자료): 도로와 집에서 더 떨어진 높은 절벽을 선택. 도시에서 번식이 잘된다는 위 연구와 달라 교란 근거로 세지 않음', url:'https://doi.org/10.5253/078.095.0205', level:'방향',
+      also:{ text:'서해 무인도 조사: 둥지 10곳의 높이는 해발 평균 105m', url:'https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE01387240', level:'수치' } } } } } }, factors:{
     temp:{type:'range',lo:-8,hi:28,softness:15,basis:'없음'}, hum:{type:'range',lo:40,hi:85,softness:30,basis:'없음'},
     water:{type:'target',target:6,tol:5,weight:1.2,basis:'경향'}, veg:{type:'target',target:2,tol:5,weight:0.8,basis:'경향'},
     food:{type:'target',target:7,tol:5,weight:1.4,basis:'경향'}, dist:{type:'target',target:3,tol:5,weight:1.5,basis:'없음'},
-    elev:{type:'target',target:2,tol:5,weight:1,basis:'경향'} } },
+    elev:{type:'target',target:1,tol:5,weight:1,basis:'수치'} } },
   { id:'pondturtle', name:'남생이', latin:'Mauremys reevesii', code:'RE-01', status:'멸종위기 야생생물 II급 · 천연기념물 제453호 · IUCN 위기(EN)', habitat:'land', cls:'파충류',
     src:{ text:'경주 저수지 조사: 수몰나무 지대에서만 발견', url:'https://doi.org/10.13047/KJEE.2019.33.4.402', level:'방향',
       also:{ text:'중국 후베이 23개체 추적(해외 자료): 은신처가 많은 얕은 물가 선호. 고른 자리의 풀 덮임 78.3%, 무작위 지점 55.8%', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC10177400/', level:'방향',
@@ -796,6 +799,8 @@ const CLIMATE_OUTLOOK = {
     { id:'marten', now:'18.9%', next:'24~188% 증가', note:'모형 하나는 시나리오에 따라 96% 감소~89% 증가' },
   ] };
 const PAID_SOURCES = new Set([
+  'https://doi.org/10.1034/j.1600-0587.2003.03368.x',
+  'https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE01387240',
   'https://db.koreascholar.com/Article/Detail/408625',
   'https://doi.org/10.1007/s10228-012-0300-4',
   'https://doi.org/10.1007/s10336-020-01806-4',
