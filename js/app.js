@@ -547,7 +547,11 @@ function showHabitatFields(){
 function showTaxBar(){
   // 종 목록은 환경 변수를 쓰지 않으므로 패널을 접고 표를 넓게 쓴다
   document.querySelector('.layout').classList.toggle('no-panel', currentMode==='directory');
-  document.getElementById('tax-bar').style.display = ['calc','compare','twin'].includes(currentMode) ? '' : 'none';
+  const box = document.getElementById('tax-box'), twinMode = currentMode === 'twin';
+  box.style.display = ['calc','compare','twin'].includes(currentMode) ? '' : 'none';
+  // 트윈은 3D 장면이 먼저 보이도록 접어서 연다. 다른 화면에서는 늘 펼친다
+  box.classList.toggle('foldable', twinMode);
+  box.open = !twinMode;
   ['tax-group','trust-sort'].forEach(id=>{ document.getElementById(id).style.display = currentMode==='calc' ? '' : 'none'; });
 }
 function toggleTaxGroup(){

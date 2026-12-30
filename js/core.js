@@ -162,6 +162,9 @@ function renderTaxBar(){
   spSel.value = taxFilter.species;
   const active = !!(taxFilter.family || taxFilter.genus || taxFilter.species);
   document.getElementById('tax-reset').disabled = !active;
+  // 트윈에서는 접혀 있으므로 지금 걸린 조건을 제목 옆에 적는다
+  const picked = [taxFilter.species ? (activeSpecies().find(s=>s.id === taxFilter.species) || {}).name : taxFilter.genus || taxFilter.family, trustedOnly && '신뢰도 보통 이상'].filter(Boolean);
+  document.getElementById('tax-picked').textContent = picked.length ? picked.join(', ') : '모든 종';
 }
 function onTaxChange(level, value){
   const f = Object.assign({}, taxFilter, { [level]:value });
@@ -445,9 +448,9 @@ function preyDetailsHtml(name){
   return `<details class="dir-prey"><summary>${escapeHtml(preyLabel(name))}</summary>${preyInfoHtml(name)}</details>`;
 }
 
-// 디지털 트윈의 3D 모델을 찍은 그림. 이름이 바로 옆에 있어 대체 글은 비운다
+// 디지털 트윈의 3D 모델을 찍은 그림
 function portraitHtml(sp, cls){
-  return `<span class="portrait portrait-${sp.habitat}${cls ? ' ' + cls : ''}"><img src="img/sp/${escapeHtml(sp.id)}.webp" width="240" height="180" alt="" loading="lazy" decoding="async"></span>`;
+  return `<span class="portrait portrait-${sp.habitat}${cls ? ' ' + cls : ''}"><img src="img/sp/${escapeHtml(sp.id)}.webp" width="240" height="180" alt="${escapeHtml(sp.name)} 그림" loading="lazy" decoding="async"></span>`;
 }
 
 function buildCard(sp){
@@ -470,15 +473,14 @@ function buildCard(sp){
     <div class="score-bar"><div class="score-bar-fill" style="width:0%"></div></div>
     <div class="card-conf"><strong>신뢰도 ${conf.level}</strong> · 근거 있는 변수 ${conf.backed}/${conf.used}</div>
     <div class="breakdown">${breakdown}</div>
-    <div class="prey-line">${escapeHtml(preyLabel(sp.name))}</div>
-    ${sp.terrain ? `<div class="prey-line terrain-line">필요한 지형: ${escapeHtml(sp.terrain)} (점수에는 넣지 않음)</div>` : ''}
     <div class="recommend"></div>
     <details class="card-more"><summary>자세히 보기</summary>
       <dl class="card-facts">
         <div><dt>순위</dt><dd class="rank"></dd></div>
         <div><dt>분류</dt><dd>${escapeHtml(tax.family)} · ${escapeHtml(tax.genus)}</dd></div>
         ${sp.status ? `<div><dt>등급</dt><dd>${escapeHtml(sp.status)}</dd></div>` : ''}
-        <div><dt>먹이</dt><dd class="src-text prey-info">${preyInfoHtml(sp.name)}</dd></div>
+        <div><dt>먹이</dt><dd class="src-text prey-info"><strong>${escapeHtml(preyLabel(sp.name))}</strong>${preyInfoHtml(sp.name)}</dd></div>
+        ${sp.terrain ? `<div><dt>지형</dt><dd class="terrain-line">필요한 지형: ${escapeHtml(sp.terrain)} (점수에는 넣지 않음)</dd></div>` : ''}
         ${sp.src ? `<div><dt>자료</dt><dd class="src-text">${srcHtml(sp.src)}</dd></div>` : ''}
         <div><dt>근거</dt><dd>${basisHtml(sp)}</dd></div>
         ${conf.why ? `<div><dt>참고</dt><dd class="conf-why">${escapeHtml(conf.why)}. 그래서 근거가 많아도 ${conf.level}으로 둡니다.</dd></div>` : ''}

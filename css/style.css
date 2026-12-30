@@ -281,8 +281,8 @@
   .field.season-live .field-value{color:var(--sage-deep);}
   .field.season-live input[type=range]::-webkit-slider-thumb{box-shadow:0 0 0 1px var(--sage),0 0 0 5px var(--track);}
   .field.season-live input[type=range]::-moz-range-thumb{box-shadow:0 0 0 1px var(--sage),0 0 0 5px var(--track);}
-  .field-now{font-size:12.5px;color:var(--ink);margin-top:8px;}
-  .field-hint{font-size:11.5px;color:var(--ink-soft);margin-top:4px;}
+  .field-now{font-size:13px;color:var(--ink);margin-top:8px;}
+  .field-hint{font-size:13px;line-height:1.5;color:var(--ink-soft);margin-top:4px;}
 
   input[type=range]{--tone:var(--sage);-webkit-appearance:none;width:100%;height:6px;background:linear-gradient(to right,var(--tone) var(--fill,50%),var(--track) var(--fill,50%));border-radius:3px;outline:none;}
   .marine-fields input[type=range]{--tone:var(--ocean);}
@@ -315,6 +315,9 @@
   .season-label:empty{display:none;}
   .tax-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 18px;}
   .tax-bar select{flex:1 1 130px;min-width:0;font-size:13px;padding:8px 9px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);text-overflow:ellipsis;}
+  .tax-box > summary{display:none;}
+  .tax-box.foldable > summary{display:list-item;list-style-position:inside;width:fit-content;margin:0 0 12px;font-size:13px;font-weight:500;color:var(--sage-deep);cursor:pointer;}
+  #tax-picked{margin-left:4px;font-weight:400;color:var(--ink-soft);}
   .tax-actions #tax-reset:disabled{display:none;}
   .tax-actions{display:contents;}
   .ghost-btn.active{background:var(--sage-deep);border-color:var(--sage-deep);color:var(--paper);}
@@ -355,7 +358,8 @@
   .compare-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 12px;}
   .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
   .cards:has(.card-more[open]){align-items:start;} /* 펼친 카드만 길어지고 옆 카드는 그대로 */
-  @media (max-width:640px){ .cards{grid-template-columns:1fr;} }
+  /* 변수가 8개인 카드에서도 막대 이름이 겹치지 않도록, 카드가 좁아지는 폭에서는 한 줄에 하나만 둔다 */
+  @media (max-width:760px), (min-width:861px) and (max-width:1100px){ .cards{grid-template-columns:1fr;} }
 
   .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;transition:border-color .2s ease,box-shadow .2s ease;will-change:transform;}
   @media (hover:hover){ .card:hover{box-shadow:0 6px 18px var(--shadow);} }
@@ -392,11 +396,10 @@
   .factor-track.zero .factor-fill{display:none;}
   .factor-zero{font-size:12px;font-weight:700;line-height:1;color:var(--rust);}
   .factor-zero[hidden]{display:none;}
-  .factor-label{font-size:11px;color:var(--ink-soft);letter-spacing:-0.03em;white-space:nowrap;}
+  .factor-label{font-size:13px;line-height:1.4;color:var(--ink-soft);letter-spacing:-0.04em;text-align:center;} /* '논 비율'처럼 긴 이름은 띄어쓰기에서 두 줄로 */
 
-  .prey-line{font-size:13px;margin-top:14px;}
-  .prey-line + .recommend, .prey-line + .terrain-line{margin-top:4px;}
   .prey-info{display:grid;gap:5px;}
+  .prey-info > strong{font-weight:600;}
   .prey-info .src-level,.dir-prey .src-level{white-space:normal;}
   .prey-info a,.dir-prey a{overflow-wrap:anywhere;}
   .recommend{font-size:13px;color:var(--ink-soft);margin-top:14px;line-height:1.5;}
@@ -408,7 +411,7 @@
   .card-facts dd{margin:0;}
   .sens-title{color:var(--ink-soft);}
   .sens-row{display:flex;align-items:center;gap:8px;margin:6px 0 0;}
-  .sens-row span{width:52px;font-size:12px;color:var(--ink-soft);flex-shrink:0;}
+  .sens-row span{width:56px;font-size:13px;color:var(--ink-soft);flex-shrink:0;}
   .sens-bar{flex:1;height:6px;background:var(--track);border-radius:3px;overflow:hidden;}
   .sens-bar div{height:100%;background:var(--sage);border-radius:3px;}
 
@@ -509,7 +512,7 @@
   .twin-info-verdict{font-size:10.5px;color:var(--ink-soft);margin-top:3px;}
   .twin-info-close{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--ink-soft);font-size:15px;cursor:pointer;line-height:1;padding:2px;}
   .twin-info-close:hover{color:var(--rust);}
-  .twin-caption{padding:14px 18px;font-size:13.5px;color:var(--ink-soft);border-top:1px solid var(--line);}
+  .twin-caption{margin:0;padding:14px 18px;font-size:13.5px;color:var(--ink-soft);border-top:1px solid var(--line);}
   .twin-legend{display:flex;flex-wrap:wrap;gap:10px 18px;padding:14px 18px;border-top:1px solid var(--line);}
   .twin-legend-item{display:flex;align-items:center;gap:7px;font:inherit;font-size:12.5px;color:var(--ink);background:none;border:none;padding:2px 0;cursor:pointer;}
   .twin-legend-item:hover .twin-legend-name{text-decoration:underline;text-underline-offset:3px;}
@@ -522,11 +525,14 @@
   .twin-legend-score{color:var(--ink-soft);font-variant-numeric:tabular-nums;}
   .twin-note{font-size:11.5px;color:var(--ink-soft);padding:0 18px 14px;}
 
-  .twin-filters{display:flex;flex-wrap:wrap;gap:8px;padding:16px 18px 14px;}
-  .twin-motion{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:0 18px 14px;font-size:12.5px;color:var(--ink-soft);}
+  /* 장면 위에 겹친 버튼. 버튼 사이 빈 곳은 눌러도 장면이 받는다 */
+  .twin-filters{position:absolute;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none;}
+  .twin-motion{position:absolute;right:12px;bottom:12px;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 8px;font-size:12.5px;color:var(--ink);pointer-events:none;}
+  .twin-motion .ghost-btn{pointer-events:auto;}
+  .twin-motion #twin-motion-text{padding:6px 10px;border-radius:4px;background:var(--paper);border:1px solid var(--line);}
   .twin-motion #twin-motion-text:empty{display:none;}
   .twin-motion.off .ghost-btn{background:var(--sage-deep);border-color:var(--sage-deep);color:var(--paper);}
-  .twin-chip{font-family:'Noto Sans KR',sans-serif;font-size:11.5px;padding:6px 12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ink-soft);cursor:pointer;}
+  .twin-chip{font-family:'Noto Sans KR',sans-serif;font-size:12.5px;padding:6px 12px;border-radius:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink-soft);cursor:pointer;pointer-events:auto;}
   .twin-chip.active{background:var(--sage-deep);border-color:var(--sage-deep);color:var(--paper);}
 
   .directory-controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}

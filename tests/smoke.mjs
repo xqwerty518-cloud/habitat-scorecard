@@ -700,6 +700,24 @@ async function testSite() {
     box.open = false; savedSites = keep; switchHabitat(hab); switchMode(mode); render(); return out;
   });
   check(Object.values(change).every(Boolean), `전후 비교가 다름: ${JSON.stringify(change)}`);
+  // 카드 앞면에는 점수·신뢰도·막대·개선 팁만, 막대 이름은 13px로 겹치지 않게, 트윈 필터는 접힌 채 장면이 바로 보이게
+  const face = await page.evaluate(() => {
+    const out = {}, hab = currentHabitat, narrow = document.documentElement.clientWidth;
+    switchMode('calc');
+    for (const h of Object.keys(HABITATS)) {
+      switchHabitat(h);
+      const cards = [...document.querySelectorAll('#cards > .card')];
+      out[h] = cards.every(c => c.querySelector('.portrait img').alt === c.querySelector('.tag-name').textContent + ' 그림' && c.querySelector('.portrait img').loading === 'lazy'
+        && !!c.querySelector('.card-more .prey-info') && [...c.querySelectorAll('.prey-info, .terrain-line')].every(e => e.closest('.card-more')));
+      out[h + 'Label'] = cards.every(c => { const r = [...c.querySelectorAll('.factor-label')].map(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }), box = c.getBoundingClientRect();
+        return getComputedStyle(c.querySelector('.factor-label')).fontSize === '13px' && r.every((x, i) => x.left >= box.left && x.right <= box.right && (!i || x.left > r[i - 1].right)); });
+      switchMode('twin'); document.querySelector('.mode-tabs').scrollIntoView({ behavior: 'instant', block: 'start' });
+      const s = document.querySelector('.twin-canvas-holder').getBoundingClientRect();
+      out[h + 'Twin'] = !document.getElementById('tax-box').open && s.top < innerHeight / 2 && s.bottom <= innerHeight; switchMode('calc'); out[h + 'Open'] = document.getElementById('tax-box').open;
+    }
+    out.fits = document.documentElement.scrollWidth <= narrow; switchHabitat(hab); return out;
+  });
+  check(Object.values(face).every(Boolean), `카드 앞면이나 트윈 첫 화면이 다름: ${JSON.stringify(face)}`);
   // 최고 적합종은 신뢰도 보통 이상에서만 뽑고 계산기·패널·트윈·PDF가 같다. 낮음은 맨 아래 참고 묶음. 0점 막대는 숫자로 밝힌다
   const top = await page.evaluate(() => {
     const out = {}, hab = currentHabitat, base = readInputs(), line = id => document.getElementById(id).textContent;

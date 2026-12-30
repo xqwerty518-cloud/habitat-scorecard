@@ -215,6 +215,8 @@
         </div>
       </div>
 
+      <details class="tax-box" id="tax-box" open>
+        <summary>종 골라 보기 <span id="tax-picked"></span></summary>
       <div class="tax-bar" id="tax-bar">
         <select id="tax-family" aria-label="과 선택"></select>
         <select id="tax-genus" aria-label="속 선택"></select>
@@ -226,6 +228,7 @@
           <button class="ghost-btn" id="tax-reset" data-action="resetTax" disabled>분류 해제</button>
         </div>
       </div>
+      </details>
 
       <div id="view-calc">
         <p class="feedback-note">수치가 이상하거나 더 좋은 논문을 아시나요? <a href="https://docs.google.com/forms/d/e/1FAIpQLScEeMWbxGuIqJLXw-MR1cwZq-dqnBqg-GLHCGWpS0fXPnB-5g/viewform" target="_blank" rel="noopener noreferrer">의견 보내기</a></p>
@@ -263,15 +266,15 @@
 
       <div id="view-twin" style="display:none">
         <div class="twin-wrap">
-          <div class="twin-filters" id="twin-filters"></div>
-          <div class="twin-motion" id="twin-motion">
-            <span id="twin-motion-text" role="status"></span>
-            <button type="button" class="ghost-btn" data-action="toggleTwinMotion"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="twin-motion-icon" d="M5 3v10M11 3v10"/></svg><span id="twin-motion-label">움직임 멈추기</span></button>
-          </div>
           <div class="twin-stage">
             <div class="twin-canvas-holder">
               <canvas id="twin-canvas"></canvas>
               <div class="twin-loading" id="twin-loading">3D 장면을 준비하는 중…</div>
+              <div class="twin-filters" id="twin-filters"></div>
+              <div class="twin-motion" id="twin-motion">
+                <span id="twin-motion-text" role="status"></span>
+                <button type="button" class="ghost-btn" data-action="toggleTwinMotion"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="twin-motion-icon" d="M5 3v10M11 3v10"/></svg><span id="twin-motion-label">움직임 멈추기</span></button>
+              </div>
             </div>
             <div class="twin-info" id="twin-info" role="region" aria-label="고른 생물" tabindex="-1" style="display:none">
               <div class="twin-info-badge" id="twin-info-badge"></div>
