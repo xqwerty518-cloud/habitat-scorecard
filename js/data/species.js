@@ -228,7 +228,7 @@ const FRESH_SPECIES = [
     fdepth:{type:'range',lo:30,hi:60,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:20,hi:70,softness:40,weight:2,basis:'수치'}, bed:{type:'range',lo:4,hi:9,softness:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }] },
   { id:'tenuicorpa', name:'가는돌고기', latin:'Pseudopungtungia tenuicorpa', code:'PI-05', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
-    src:{ text:'홍천 중방대천 조사: 1~2년생 수심 30~100cm, 3년생 이상 100~200cm, 유속 0~0.5m/s. 암반, 바위, 큰 돌에 살고 자갈이나 모래 바닥에는 나오지 않음', url:'https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=DIKO0012486580&dbt=DIKO', level:'수치',
+    src:{ text:'홍천 중방대천 조사: 1~2년생 수심 30~100cm, 3년생 이상 100~200cm, 유속 0~0.5m/s. 암반, 바위, 큰 돌에 살고 자갈이나 모래 바닥에는 나오지 않음', url:'https://www.riss.kr/search/detail/DetailView.do?p_mat_type=be54d9b8bc7cdb09&control_no=8dde7bd389a1fa25ffe0bdc3ef48d419&outLink=K', level:'수치',
       also:{ text:'맑은 물의 암반과 큰 돌이 깔린 소나 약한 여울', url:'https://encykorea.aks.ac.kr/Article/E0000070', level:'약함',
       also:{ text:'방태천 조사: 맑은 물이 흐르고 자갈이 깔린 여울에 사는 종으로 설명해 위 중방대천 조사와 다름. 중하류에 다수 서식', url:'https://koreascience.kr/article/JAKO202217140244546.page?lang=ko', level:'방향',
       also:{ text:'평창강 조사: 서식지 파괴와 오염에 쉽게 줄어드는 민감종으로 분류', url:'https://koreascience.kr/article/JAKO200118317177573.page', level:'방향' } } } }, factors:{
