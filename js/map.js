@@ -9,17 +9,46 @@ const MAP_LAYERS = {
   paddy:{ data:'500m 격자, 2023년', text:x=>`약 ${Math.round(x)}%` },
 };
 const MAP_LANDS = ['', 'none', 'farm', 'city'];
-// 위치를 짐작하게 하는 도시 이름
+// 멀리서 볼 때의 도시 이름. 확대하면 grid/lines.json의 시군구, 읍면 이름을 쓴다
 const MAP_CITIES = [['서울',37.57,126.98,1],['인천',37.46,126.71],['춘천',37.88,127.73],['강릉',37.75,128.88,1],['원주',37.34,127.92],['대전',36.35,127.38,1],['청주',36.64,127.49],['전주',35.82,127.15,1],['광주',35.16,126.85,1],['목포',34.81,126.39],['여수',34.76,127.66],['대구',35.87,128.6,1],['안동',36.57,128.73],['포항',36.02,129.34],['울산',35.54,129.31],['부산',35.18,129.08,1],['진주',35.18,128.11],['제주',33.5,126.53,1],['속초',38.21,128.59],['태백',37.16,128.99],['철원',38.15,127.31],['울릉도',37.5,130.87,1],['독도',37.24,131.87,1]];
 const MAP_COS = Math.cos(36*Math.PI/180), MAP_BOX = { w:124.5, e:132, s:33, n:38.7 };
-let mapGrid = null, mapLoading = null, mapPicked = null, mapBase = null;
+let mapGrid = null, mapLines = null, mapLoading = null, mapPicked = null, mapBase = null;
 const mapView = { lat:35.85, lon:128.25, zoom:1, cursor:null };
 
-async function loadMapGrid(){
+async function loadMapFile(name){
   const get = async url=>{ const r = await fetch(url); if(!r.ok) throw new Error(`${url} ${r.status}`); return r; };
-  const [meta, bin] = await Promise.all([get('grid/land.json').then(r=>r.json()), get('grid/land.bin')]);
+  const [meta, bin] = await Promise.all([get(`grid/${name}.json`).then(r=>r.json()), get(`grid/${name}.bin`)]);
   const raw = new Uint8Array(await new Response(bin.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   if(raw.length !== meta.bytes) throw new Error('grid size');
+  return [meta, raw];
+}
+// 길잡이 선(도로, 강, 호수)과 지명. 선은 0.5도 칸마다 묶어 화면에 보이는 묶음만 그린다
+async function loadMapLines(){
+  const [meta, raw] = await loadMapFile('lines'), lines = meta.groups.reduce((s, g)=>s + g.lines, 0), points = meta.groups.reduce((s, g)=>s + g.points, 0);
+  const plane = (at, n, i)=>raw[at + i] | raw[at + n + i] << 8, xAt = lines*2, yAt = xAt + points*2, out = { names:meta.names };
+  let line = 0, i = 0, px = 0, py = 0;
+  meta.groups.forEach(g=>{
+    const cells = new Map();
+    for(const end = line + g.lines; line < end; line++){
+      let cell;
+      for(let n = plane(0, lines, line), j = 0; j < n; j++, i++){
+        px = (px + plane(xAt, points, i)) & 65535; py = (py + plane(yAt, points, i)) & 65535;
+        const x = px/meta.per*MAP_COS, y = py/meta.per; // 위도 1도를 1로 본 좌표
+        if(!j){
+          const key = `${Math.floor(x*2)},${Math.floor(y*2)}`;
+          cell = cells.get(key);
+          if(!cell) cells.set(key, cell = { path:new Path2D(), x0:x, x1:x, y0:y, y1:y });
+          cell.path.moveTo(x, y);
+        } else cell.path.lineTo(x, y);
+        cell.x0 = Math.min(cell.x0, x); cell.x1 = Math.max(cell.x1, x); cell.y0 = Math.min(cell.y0, y); cell.y1 = Math.max(cell.y1, y);
+      }
+    }
+    out[g.key] = [...cells.values()];
+  });
+  return out;
+}
+async function loadMapGrid(){
+  const [meta, raw] = await loadMapFile('land');
   const grid = { west:meta.west, north:meta.north };
   let at = 0;
   // 칸마다 왼쪽 칸과의 차이를 아래 바이트, 위 바이트로 나눠 담았다
@@ -73,6 +102,27 @@ function clampMapView(){
   mapView.lat = fit(mapView.lat, MAP_BOX.s, MAP_BOX.n);
   mapView.lon = fit(mapView.lon, MAP_BOX.w, MAP_BOX.e);
 }
+function mapLabels(){
+  const z = mapView.zoom;
+  if(!mapLines || z < 3) return MAP_CITIES.filter(c=>c[3] || z >= 2);
+  const metro = MAP_CITIES.filter(([name])=>!mapLines.names.some(n=>n[0].slice(0, -1) === name && n[3] === 0)); // 시군 이름에 없는 광역시와 섬
+  return [...metro, ...mapLines.names.filter(n=>n[3] === 0 || (n[3] === 1 && z >= 8) || (n[3] === 2 && z >= 12))];
+}
+function drawMapLines(ctx, ratio, x, y, s, w, h, color){
+  if(!mapLines) return;
+  const z = mapView.zoom, grow = Math.min(2, .7 + z/12);
+  const draw = (key, paint)=>mapLines[key].forEach(c=>{ if(x + c.x1*s > 0 && x + c.x0*s < w && y + c.y1*s > 0 && y + c.y0*s < h) paint(c.path); });
+  const stroke = (key, name, width, alpha)=>{ ctx.strokeStyle = color(name); ctx.globalAlpha = alpha; ctx.lineWidth = width*grow/s; draw(key, p=>ctx.stroke(p)); };
+  ctx.save();
+  ctx.setTransform(ratio*s, 0, 0, ratio*s, ratio*x, ratio*y);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.fillStyle = color(z >= 2 ? '--map-river' : '--tile-water');
+  draw('lake', p=>ctx.fill(p, 'evenodd'));
+  if(z >= 2) stroke('river', '--map-river', 1.3, 1);
+  if(z >= 5) stroke('road', '--ink-soft', .8, .55);
+  if(z >= 2) stroke('big', '--rust', 1.1, .7);
+  ctx.restore();
+}
 function drawMap(){
   const el = document.getElementById('map-canvas');
   if(!mapGrid || !el.clientWidth) return;
@@ -85,12 +135,15 @@ function drawMap(){
   const s = mapScale(el), [x, y] = mapToScreen(el, MAP_BOX.n, MAP_BOX.w);
   ctx.imageSmoothingEnabled = mapView.zoom < 12;
   ctx.drawImage(mapBase, x, y, (MAP_BOX.e - MAP_BOX.w)*MAP_COS*s, (MAP_BOX.n - MAP_BOX.s)*s);
+  drawMapLines(ctx, ratio, x, y, s, w, h, color);
   ctx.font = "500 12px 'Noto Sans KR', sans-serif"; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-  MAP_CITIES.forEach(([name, lat, lon, big])=>{
-    if(!big && mapView.zoom < 2) return;
-    const [cx, cy] = mapToScreen(el, lat, lon), half = ctx.measureText(name).width/2;
+  const placed = [];
+  mapLabels().forEach(([name, lat, lon])=>{
+    const [cx, cy] = mapToScreen(el, lat, lon);
     if(cx < 0 || cy < 0 || cx > w || cy > h) return;
-    const tx = Math.max(half + 4, Math.min(w - half - 4, cx));
+    const half = ctx.measureText(name).width/2, tx = Math.max(half + 4, Math.min(w - half - 4, cx));
+    if(placed.some(p=>Math.abs(p[0] - tx) < p[2] + half + 6 && Math.abs(p[1] - cy) < 20)) return; // 겹치면 앞의 큰 지명만 남긴다
+    placed.push([tx, cy, half]);
     ctx.fillStyle = color('--ink'); ctx.beginPath(); ctx.arc(cx, cy, 2, 0, 7); ctx.fill();
     ctx.strokeStyle = color('--paper'); ctx.lineWidth = 3; ctx.strokeText(name, tx, cy - 6); ctx.fillText(name, tx, cy - 6);
   });
@@ -168,6 +221,7 @@ function openMap(){
     status.textContent = '';
     document.getElementById('map-body').hidden = false;
     drawMap();
+    loadMapLines().then(l=>{ mapLines = l; drawMap(); }).catch(e=>console.warn('map lines failed', e)); // 길잡이라 없어도 지점은 고를 수 있다
   }).catch(e=>{
     console.warn('map load failed', e);
     status.textContent = '지도 자료를 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';

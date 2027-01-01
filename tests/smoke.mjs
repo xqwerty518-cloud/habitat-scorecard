@@ -665,6 +665,7 @@ async function testSite() {
   check(await page.evaluate(() => !mapGrid && !performance.getEntriesByType('resource').some(e => e.name.includes('/grid/'))), '지도를 열기 전에 격자를 받음');
   await page.evaluate(() => { document.getElementById('map-box').open = true; });
   await page.waitForFunction(() => mapGrid && !document.getElementById('map-body').hidden, null, { timeout: 20000 });
+  await page.waitForFunction(() => mapLines, null, { timeout: 20000 });
   const map = await page.evaluate(() => {
     const out = {}, hab = currentHabitat, mode = currentMode, keepIn = readInputs(), near = (x, lo, hi) => x >= lo && x <= hi;
     const halla = mapValuesAt(33.3617, 126.5292), gimje = mapValuesAt(35.8, 126.8), seoul = mapValuesAt(37.5663, 126.978);
@@ -673,6 +674,8 @@ async function testSite() {
     out.seoul = seoul.land === 'city' && near(Number(seoul.temp), 11, 14);
     out.dokdo = !!mapValuesAt(37.2405, 131.869) && Number(mapValuesAt(37.2405, 131.869).dist) > 50000;
     out.outside = [[37.97, 126.55], [34.4, 129.33], [36, 130.5], [0, 0], [NaN, NaN]].every(([a, b]) => mapValuesAt(a, b) === null);
+    const zoom = mapView.zoom, labels = z => { mapView.zoom = z; return mapLabels().map(n => n[0]); };
+    out.lines = ['lake', 'river', 'big', 'road'].every(k => mapLines[k].length > 20) && !labels(1).includes('양구군') && labels(3).includes('양구군') && labels(3).includes('서울') && !labels(3).includes('해안면') && labels(12).includes('해안면'); mapView.zoom = zoom;
     const find = (a, b) => { document.getElementById('map-lat').value = a; document.getElementById('map-lon').value = b; findMapPoint(); };
     find('36', '130.5'); out.sea = document.getElementById('map-result').textContent.includes('가까운 땅') && !document.querySelector('[data-action="applyMapPoint"]');
     const last = mapPicked; find('99', '127'); find('<b>', ''); find('', ''); out.bad = mapPicked === last;
