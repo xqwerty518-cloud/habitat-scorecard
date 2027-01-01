@@ -186,7 +186,7 @@ const LAND_SPECIES = [
     limits:[{ key:'veg', full:3, zero:0, basis:'제안' }] },
   { id:'pitta', name:'팔색조', latin:'Pitta nympha', code:'AV-07', status:'멸종위기 야생생물 II급', habitat:'land', cls:'조류',
     src:{ text:'제주 번식지는 고도 400~600m 선호, 어둡고 습한 계곡 활엽수림, 수관이 빽빽한 곳', url:'https://koreascience.kr/article/JAKO201303537263478.page?lang=ko', level:'수치',
-      also:{ text:'거제도 조사(2019~2023): 둥지 47개. 적합한 곳이 교란이 적은 습한 활엽수 계곡에 몰려 있음', url:'https://doi.org/10.1016/j.gecco.2025.e03939', level:'방향' } }, factors:{
+      also:{ text:'거제도 조사(2019~2023): 둥지 47개. 적합한 곳이 교란이 적은 습한 활엽수 계곡에 몰려 있음', url:'https://digitalcommons.mtu.edu/michigantech-p2/2143/', level:'방향' } }, factors:{
     hum:{type:'range',lo:65,hi:100,softness:30,basis:'경향'}, water:{type:'target',target:7,tol:5,weight:1.6,basis:'경향'}, veg:{type:'target',target:9,tol:4,weight:2.4,basis:'경향'}, dist:{type:'target',target:1,tol:4,weight:2,basis:'경향'}, elev:{type:'target',target:5,tol:4,weight:1.8,basis:'수치'} } },
   { id:'flycatcher', name:'긴꼬리딱새', latin:'Terpsiphone atrocaudata', code:'AV-08', status:'멸종위기 야생생물 II급', habitat:'land', cls:'조류',
     src:{ text:'전국 서식지 52곳 조사: 평균 수계거리 13.58m, 고도 161.62m. 활엽수림 73%, 수관이 빽빽한 숲 선호', url:'https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART002318297', level:'수치',
@@ -387,7 +387,7 @@ const MARINE_SPECIES = [
       also:{ text:'서해 조사: 78%가 수심 20~50m에서 발견. 10m보다 얕거나 60m보다 깊은 곳은 드묾', url:'https://koreascience.kr/article/JAKO200424839370785.page', level:'방향',
       also:{ text:'양쯔강 항구 음향 조사(해외 자료, 민물 집단): 물고기 밀도가 높을수록 먹이를 찾는 소리가 많음. 표본 22쌍', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC4019666/', level:'방향',
       also:{ text:'우한 음향 조사(해외 자료, 민물 집단): 배가 다니지 않을 때 활동이 많음', url:'https://doi.org/10.1002/ece3.11247', level:'방향',
-      also:{ text:'일본 미카와만 10년 조사(해외 자료): 선박 소음이 늘어도 출현이 꾸준히 줄지는 않음. 결과가 엇갈려 교란의 근거로 세지 않음', url:'https://doi.org/10.1016/j.ecolind.2026.115847', level:'방향',
+      also:{ text:'일본 미카와만 10년 조사(해외 자료): 선박 소음이 늘어도 출현이 꾸준히 줄지는 않음. 결과가 엇갈려 교란의 근거로 세지 않음', url:'https://repository.kulib.kyoto-u.ac.jp/handle/2433/304720', level:'방향',
       also:{ text:'국내 양식장 주변 음향 조사(2021년 9~10월): 염분이 낮아지거나 수온이 오르면 활동이 줄어듦. 한 해역의 두 달 자료이고 염분 목표값을 뒷받침하지는 않아 근거로 세지 않음', url:'https://doi.org/10.3390/jmse14110961', level:'방향' } } } } } }, factors:{
     wtemp:{type:'range',lo:8,hi:26,softness:12,basis:'수치'}, sal:{type:'target',target:28,tol:10,basis:'없음'},
     depth:{type:'target',target:3,tol:4,weight:1.5,basis:'경향'}, oxy:{type:'target',target:6,tol:4,basis:'없음'},
