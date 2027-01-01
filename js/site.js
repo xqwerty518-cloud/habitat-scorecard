@@ -165,6 +165,19 @@ function openChangelog(){
   box.querySelector('summary').focus({ preventScroll:true });
 }
 
+// ---- 인용 문구 ----
+const CITE_AUTHOR = '김환';
+function citation(){
+  return `${CITE_AUTHOR} (${DATA_VERSION.slice(0, 4)}). 서식지 적합도 스코어카드 (데이터 버전 ${DATA_VERSION}) [웹사이트]. https://habitat-scorecard.vercel.app/ (접속일: ${todayText()})`;
+}
+async function copyCitation(){
+  const el = document.getElementById('cite-text');
+  el.textContent = citation(); // 자정을 넘겨 열어 두어도 오늘 날짜로
+  if(await copyText(el.textContent)){ toast('인용 문구를 복사했습니다'); return; }
+  getSelection().selectAllChildren(el);
+  toast('복사에 실패했어요. 선택된 문구를 직접 복사해주세요.', 'error');
+}
+
 // ---- 첫 화면 영상 ----
 // 디지털 트윈을 미리 녹화한 영상 세 편을 차례로 보여 준다. 한 편이 끝나면 다음 서식지로 넘어간다.
 // 화면 밖이거나 다른 탭을 보는 동안, '동작 줄이기'를 켠 기기에서는 재생하지 않는다.
@@ -230,6 +243,7 @@ function initSite(){
   renderSources();
   renderScales();
   renderChangelog();
+  document.getElementById('cite-text').textContent = citation();
   document.getElementById('menu-btn').addEventListener('click', e=>{
     setMenuOpen(e.currentTarget.getAttribute('aria-expanded') !== 'true');
   });

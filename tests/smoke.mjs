@@ -619,6 +619,26 @@ async function testSite() {
     return { out, csv: csv.split('\r\n').length, safe: csv.includes('"\'=1+1"'), paid: [...document.querySelectorAll('.src-level')].filter(e => e.textContent === '본문 유료').length };
   });
   check(fit.out.length === 0, `맞추기 점수가 낮거나 되돌리지 못함: ${fit.out}`);
+  // 점수표 CSV: 모든 서식지에서 카드와 같은 값이고, 칸 수가 맞고, 수식으로 시작하는 글자는 막는다
+  const table = await page.evaluate(() => {
+    const out = {}, hab = currentHabitat, set = { ...taxFilter };
+    for (const h of Object.keys(HABITATS)) {
+      switchHabitat(h); setTaxFilter({}); render();
+      const text = scoreCsv(), rows = parseSheetRows(text), head = rows[0], at = n => head.indexOf(n), x = readInputs();
+      out[h] = text.startsWith('\uFEFF') && rows.length === activeSpecies().length + 1 && rows.every(r => r.length === head.length) && new Set(head).size === head.length && at('최저점') > 0
+        && activeSpecies().every(sp => {
+          const r = rows.find(c => c[at('종')] === sp.name), s = scoreSpecies(sp, x), g = scoreRange(sp, s), lack = noBasis(sp);
+          return r[at('학명')] === sp.latin && r[at('점수')] === (lack ? '근거 부족' : String(s.total)) && r[at('최저점')] === (g ? String(g.low) : '') && r[at('최고점')] === (g ? String(g.high) : '') && r[at('신뢰도')] === confidence(sp).level
+            && ACTIVE_KEYS.every(k => Number(r[head.findIndex(c => c.startsWith(`입력 ${LABELS[k]}(`))]) === x[k] && r[at(`${LABELS[k]} 근거`)] === (k in sp.factors ? sp.factors[k].basis : '쓰지 않음') && (lack || !(k in sp.factors) ? r[at(`${LABELS[k]} 점수(0~1)`)] === '' : Math.abs(r[at(`${LABELS[k]} 점수(0~1)`)] - s.perFactor[k]) < 0.001))
+            && r[at('출처 링크')].startsWith(sp.src.url) && r[at('데이터 버전')] === DATA_VERSION && /^\d{4}-\d\d-\d\d$/.test(r[at('저장한 날짜')]);
+        });
+    }
+    switchHabitat('land'); const sp = activeSpecies()[0], name = sp.name; sp.name = '=1+1'; out.formula = scoreCsv().includes('"\'=1+1"'); sp.name = name;
+    out.cells = ['=1', '+1', '-1', '@a', ' =1', '\t=1'].every(v => csvCell(v).startsWith('"\'')) && csvCell(-5) === '"-5"' && csvCell('수달') === '"수달"';
+    out.cite = document.getElementById('cite-text').textContent === citation() && /^김환 \(\d{4}\)/.test(citation()) && citation().includes(DATA_VERSION) && citation().includes(todayText());
+    switchHabitat(hab); setTaxFilter(set); render(); return out;
+  });
+  check(Object.values(table).every(Boolean), `점수표 CSV나 인용 문구가 다름: ${JSON.stringify(table)}`);
   check(fit.csv === 22 && fit.safe, `CSV가 다름: ${fit.csv}줄`);
   check(fit.paid > 0, '유료 논문 표시가 없음');
   // 저장한 지점은 새로고침해도 남고, 망가진 저장값은 무시한다. 종 목록에는 이전 화면 문구가 남지 않는다

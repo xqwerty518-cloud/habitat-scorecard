@@ -175,25 +175,22 @@ function restoreFromHash(){
 }
 async function shareLink(){
   updateShareHash();
-  const url = location.href;
-  try{
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      await navigator.clipboard.writeText(url);
-      toast('지금 조건의 링크를 복사했습니다');
-      return;
-    }
-    throw new Error('no clipboard api');
-  }catch(e){
-    toast('복사에 실패했어요. 주소창의 링크를 직접 복사해주세요.', 'error');
-  }
+  if(await copyText(location.href)) toast('지금 조건의 링크를 복사했습니다');
+  else toast('복사에 실패했어요. 주소창의 링크를 직접 복사해주세요.', 'error');
+}
+async function copyText(text){
+  try{ await navigator.clipboard.writeText(text); return true; }
+  catch(e){ return false; } // 클립보드를 막았거나 없는 브라우저
 }
 
 // ---- PDF 리포트 내보내기 ----
+function todayText(){
+  const d = new Date(), two = n=>String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`; // 기기의 날짜. toISOString은 한국 오전에 어제가 된다
+}
 function reportFilename(){
   const hab = HABITATS[currentHabitat].label.replace('·','');
-  const d = new Date(), two = n=>String(n).padStart(2, '0');
-  const date = `${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`; // 기기의 날짜. toISOString은 한국 오전에 어제가 된다
-  return `서식지적합도리포트_${hab}_${date}.pdf`;
+  return `서식지적합도리포트_${hab}_${todayText()}.pdf`;
 }
 
 function buildReportPdfBlob(){
@@ -399,11 +396,11 @@ async function exportReport(){
   toast('PDF 저장을 시작했습니다.');
 }
 
-// ---- 지점 비교 CSV ----
+// ---- CSV ----
 // 엑셀에서 한글이 깨지지 않게 BOM을 붙이고, 지점 이름이 수식으로 실행되지 않게 막는다
 function csvCell(v){
   const s = String(v);
-  return '"' + (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"';
+  return '"' + (typeof v !== 'number' && /^\s*[=+\-@]|^[\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"';
 }
 function compareCsv(){
   const sites = savedSites.filter(s=>s.habitat === currentHabitat);
@@ -411,6 +408,27 @@ function compareCsv(){
   if(sites.some(s=>filledLabels(s).length)) rows.push(['기본값으로 채움', '', '', ...sites.map(s=>filledLabels(s).join(', '))]);
   filteredSpecies().forEach(sp=>rows.push([sp.name, sp.latin, confidence(sp).level, ...sites.map(s=>noBasis(sp) ? LACK_TEXT : scoreSpecies(sp, s.inputs).total)]));
   return '\uFEFF' + rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+}
+// 지금 조건의 점수표. 한 줄이 한 종이고, 입력값은 모든 줄에 같다. 카드에 점수를 숨기는 종은 여기서도 숨긴다
+function scoreCsv(){
+  const inputs = readInputs(), { ranked, refs } = rankSpecies(inputs), keys = ACTIVE_KEYS, date = todayText();
+  const unit = k=>(SHEET_UNITS[k] || ['0~10 눈금'])[0], round = (n, d)=>Number(n.toFixed(d)); // 계절 재생 중에는 소수가 길다
+  const links = src=>src ? [src.url, ...links(src.also)] : [];
+  const rows = [['순위', '종', '학명', '점수', '최저점', '최고점', '신뢰도', '생존 한계 반영(0~1)',
+    ...keys.map(k=>`입력 ${LABELS[k]}(${unit(k)})`), ...keys.flatMap(k=>[`${LABELS[k]} 점수(0~1)`, `${LABELS[k]} 근거`]),
+    '비고', '출처 링크', '서식지', '데이터 버전', '저장한 날짜']];
+  [...ranked, ...refs].forEach((r, i)=>{
+    const sp = r.sp, lack = noBasis(sp), range = scoreRange(sp, r);
+    const note = [lowReason(sp), !lack && !range && '모든 변수에 근거가 있어 점수 범위가 없어요'].filter(Boolean).join('. ');
+    rows.push([i < ranked.length ? i+1 : '참고', sp.name, sp.latin, lack ? LACK_TEXT : r.total, range ? range.low : '', range ? range.high : '', confidence(sp).level, lack ? '' : round(r.gate, 3),
+      ...keys.map(k=>round(inputs[k], 2)), ...keys.flatMap(k=>k in sp.factors ? [lack ? '' : round(r.perFactor[k], 3), sp.factors[k].basis] : ['', '쓰지 않음']),
+      note, links(sp.src).join(' | '), HABITATS[currentHabitat].label, DATA_VERSION, date]);
+  });
+  return '\uFEFF' + rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+}
+function exportScoreCsv(){
+  if(!filteredSpecies().length){ toast('저장할 종이 없어요. 종 골라 보기를 해제해 주세요.', 'error'); return; }
+  saveCsv(scoreCsv(), reportFilename().replace('리포트', '점수표').replace('.pdf', '.csv'));
 }
 function exportCompareCsv(){
   saveCsv(compareCsv(), reportFilename().replace('리포트', '지점비교').replace('.pdf', '.csv'));
@@ -728,7 +746,7 @@ document.getElementById('twin-filters').addEventListener('click', e=>{
 // ---- 버튼 ----
 // CSP가 인라인 onclick을 막으므로 data-action에 적힌 이름을 여기서 찾아 실행한다. 목록에 없는 이름은 무시한다.
 const ACTIONS = {
-  switchHabitat, switchMode, toggleTheme, resetAll, saveSite, toggleSeason, shareLink, exportReport, openChangelog,
+  switchHabitat, switchMode, toggleTheme, resetAll, saveSite, toggleSeason, shareLink, exportReport, exportScoreCsv, copyCitation, openChangelog,
   toggleModeledOnly, fitSpecies, fitPair, swapChange, loadSite, pickSheet, downloadSheetTemplate, undoSheet, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrustSort, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
   resetTax: ()=>onTaxChange('family', ''),
 };

@@ -212,6 +212,7 @@
           <div class="results-actions">
             <button class="ghost-btn" data-action="shareLink"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3"/><path d="M9 4.5h2A2.5 2.5 0 0 1 13.5 7v0A2.5 2.5 0 0 1 11 9.5H9"/><path d="M7 11.5H5A2.5 2.5 0 0 1 2.5 9v0A2.5 2.5 0 0 1 5 6.5h2"/></svg>링크 공유</button>
             <button class="ghost-btn" data-action="exportReport"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2h5l3 3v9h-8V2z"/><path d="M8 7v4.3M6.2 9.5L8 11.3l1.8-1.8"/></svg>PDF 저장</button>
+            <button class="ghost-btn" data-action="exportScoreCsv"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="11" height="10" rx="1"/><path d="M2.5 6.5h11M2.5 9.8h11M6.5 6.5V13"/></svg>CSV 저장</button>
           </div>
         </div>
       </div>
@@ -458,6 +459,10 @@
     <h3 class="source-sub">변경 기록</h3>
     <p class="section-desc">종마다 쓰는 기준값을 언제, 왜 바꿨는지 적었습니다. 지금 데이터 버전은 <strong data-version></strong>입니다.</p>
     <details class="source-group change-log" id="change-log"><summary>변경 기록 <span id="change-log-count"></span></summary><div id="change-log-body"></div></details>
+
+    <h3 class="source-sub">인용하기</h3>
+    <p class="section-desc">이 사이트의 점수를 인용할 때 쓰는 문구입니다. 종별 수치를 인용할 때는 위에 적은 원래 논문을 인용해 주세요.</p>
+    <div class="block cite-box"><p id="cite-text"></p><button type="button" class="ghost-btn" data-action="copyCitation">인용 문구 복사</button></div>
   </div>
 </section>
 

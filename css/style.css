@@ -165,6 +165,8 @@
   .change-log p{margin:0;color:var(--ink-soft);line-height:1.6;}
   .change-log .change-what{color:var(--ink);font-weight:500;}
   .change-log .change-note{margin:8px 18px 0;font-size:13px;}
+  .cite-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;}
+  .cite-box p{margin:0;flex:1 1 260px;min-width:0;overflow-wrap:anywhere;font-size:14px;line-height:1.7;}
   .version-note{margin:14px 0 0;padding:10px 14px;border:1px solid var(--amber);border-radius:8px;font-size:13.5px;line-height:1.6;}
   .text-btn{padding:0;border:0;background:none;font:inherit;font-weight:600;color:var(--sage-deep);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
   .source-group a{color:var(--sage-deep);white-space:nowrap;}
