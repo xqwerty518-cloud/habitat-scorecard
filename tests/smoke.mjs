@@ -273,7 +273,7 @@ async function testTwin(habitat) {
       document.querySelector(`.twin-legend-item[data-id="${sp.id}"]`).click();
       const c = cardRefs[sp.id].el, conf = confidence(sp), rec = (c.querySelector('.recommend') || { textContent: '' }).textContent;
       const r = scoreSpecies(sp, readInputs());
-      if (text('twin-info-reason') !== lowReason(sp) || !!lowReason(sp) !== (conf.level === '낮음') || (c.querySelector('.card-why') || { textContent: '' }).textContent !== lowReason(sp)) bad.push(sp.name + ' 낮은 까닭');
+      if (text('twin-info-reason') !== refReason(sp) || !!refReason(sp) !== isRef(sp) || (c.querySelector('.card-why') || { textContent: '' }).textContent !== refReason(sp)) bad.push(sp.name + ' 낮은 까닭');
       if (noBasis(sp)) {
         if (text('twin-info-num') || text('twin-info-verdict') !== '근거 부족' || text('twin-info-rec')) bad.push(sp.name + ' 근거 부족인데 점수가 보임');
         return;
@@ -684,12 +684,24 @@ async function testSite() {
     out.tags = items.length === LAND_KEYS.length && items.filter(li => tag(li) === '직접 입력').length === 3 && document.getElementById('map-result').textContent.includes('현장 값과 다를 수 있어요') && items.filter(li => tag(li) === '지도 자료').every(li => /\d+(m|km) 격자.*\d{4}/.test(li.textContent));
     applyMapPoint();
     const x = readInputs(), note = document.getElementById('map-note'), src = () => [...document.querySelectorAll('.field-src')].map(e => e.textContent);
-    out.apply = ['temp', 'water', 'dist', 'elev', 'slope', 'paddy'].every(k => x[k] === fieldValue(k, mapPicked.v).value) && ['hum', 'veg', 'prey'].every(k => x[k] === LAND_DEFAULTS[k]) && note.textContent.startsWith('지도 자료로 채운 6개') && src().filter(t => t === '지도 자료').length === 6 && src().filter(t => t === '직접 입력').length === 3;
+    out.apply = ['temp', 'water', 'dist', 'elev', 'slope', 'paddy'].every(k => x[k] === fieldValue(k, mapPicked.v).value) && ['hum', 'veg', 'prey'].every(k => x[k] === LAND_DEFAULTS[k]) && note.textContent.startsWith('지도 자료로 채운 6개') && src().filter(t => t === '지도 자료').length === 6 && src().filter(t => t === '기본값').length === 3;
     updateShareHash(); const hash = decodeURIComponent(location.hash);
     out.share = JSON.parse(hash.slice(3)).g.length === 6; out.priv = !/37\.12|127\.43/.test(hash + JSON.stringify(localStorage) + scoreCsv()); history.replaceState(null, '', location.pathname);
     saveSite(); out.site = pendingSite.mapped.length === 6 && !('lat' in pendingSite); cancelSiteModal();
     setInputs({ temp: x.temp + 3 }); render(); out.moved = note.textContent.startsWith('지도 자료로 채운 5개');
     resetAll(); out.reset = note.hidden && !src().length;
+    // 시가지: 지도와 계산 결과 위에 경고가 뜨고 점수는 그대로다. 변수가 적은 종은 지도에서도 최고 적합종이 아니다. 재지 않은 습도와 먹이는 범위를 넓힌다
+    const city = document.getElementById('city-note'), warn = '시가지라서 실제로 살기 어려울 수 있어요', box = document.getElementById('map-result'), card = id => cardRefs[id].el.querySelector('.card-range');
+    out.noCity = !box.textContent.includes(warn) && city.hidden;
+    find('35.1577, 129.0590', ''); out.cityMap = box.querySelector('.map-city').textContent === warn && box.querySelector('.map-top').textContent.startsWith('최고 적합종') && !box.querySelector('.map-top').textContent.includes('금개구리') && /변수가 적어 참고용: 금개구리 \d+점/.test(box.textContent);
+    applyMapPoint();
+    out.cityNote = !city.hidden && city.textContent === warn && city.getBoundingClientRect().bottom <= document.getElementById('cards').getBoundingClientRect().top && box.querySelector('.map-top').textContent === document.getElementById('summary-line').textContent && scoreCsv().includes(warn);
+    const marten = ALL_SPECIES.find(s => s.id === 'otter'), mr = scoreSpecies(marten, readInputs()), g = scoreRange(marten, mr, ['hum', 'veg', 'food']), known = scoreRange(marten, mr);
+    out.unknown = !!g && card('otter').textContent === rangeText(g) && (!known || g.high - g.low > known.high - known.low);
+    const food = document.getElementById('food'), go = v => { food.value = v; food.dispatchEvent(new Event('input')); }; go(6); go(5);
+    out.entered = !usedDefaults(readInputs()).includes('food') && usedDefaults(readInputs()).includes('hum') && !document.getElementById('default-note').textContent.includes('먹이') && src().filter(t => t === '직접 입력').length === 1;
+    const dist = document.getElementById('dist'); dist.value = 9; dist.dispatchEvent(new Event('input')); out.cityOff = city.hidden;
+    resetAll(); out.plain = city.hidden && card('otter').textContent === rangeText(scoreRange(marten, scoreSpecies(marten, readInputs())));
     document.getElementById('map-box').open = false; switchHabitat(hab); setInputs(keepIn); switchMode(mode); render();
     return out;
   });
@@ -840,7 +852,7 @@ async function testSite() {
       switchHabitat(h);
       out[h] = activeSpecies().every(sp => {
         const line = cardRefs[sp.id].el.querySelector('.card-range'), none = Object.values(sp.factors).some(d => d.basis === '없음'), r = scoreSpecies(sp, readInputs());
-        if (!none || noBasis(sp)) return !line;
+        if (!none || noBasis(sp)) return !line || line.hidden;
         const n = line.textContent.match(/\d+/g).map(Number);
         return line.textContent === rangeText(scoreRange(sp, r)) && n[0] <= r.total && r.total <= n[n.length - 1] && line.getBoundingClientRect().height < 24;
       });
@@ -857,9 +869,9 @@ async function testSite() {
     for (const h of Object.keys(HABITATS)) {
       switchHabitat(h); resetAll();
       const cards = () => [...document.querySelectorAll('#cards > .card, #cards > .ref-head')].filter(e => e.style.display !== 'none').sort((a, b) => a.style.order - b.style.order);
-      const split = () => { const list = cards(), at = list.findIndex(e => e.classList.contains('ref-head')), low = e => confidence(ALL_SPECIES.find(s => s.id === e.dataset.id)).level === '낮음';
+      const split = () => { const list = cards(), at = list.findIndex(e => e.classList.contains('ref-head')), low = e => isRef(ALL_SPECIES.find(s => s.id === e.dataset.id));
         return at < 0 ? !list.some(low) : !list.slice(0, at).some(low) && list.slice(at + 1).every(low); };
-      const best = activeSpecies().filter(s => confidence(s).level !== '낮음').map(s => scoreSpecies(s, readInputs()).total).sort((a, b) => b - a)[0];
+      const best = activeSpecies().filter(s => !isRef(s)).map(s => scoreSpecies(s, readInputs()).total).sort((a, b) => b - a)[0];
       out[h] = split() && line('summary-line') === line('panel-top') && line('summary-line').includes(`(${best}점`) && cards()[0].querySelector('.rank').textContent.startsWith('1위');
       toggleTaxGroup(); out[h + 'Tax'] = split(); toggleTrustSort(); out[h + 'Trust'] = split(); toggleTrustSort();
       if (window.jspdf) { texts.length = 0; buildReportPdfBlob(); out[h + 'Pdf'] = texts.includes(line('summary-line')); }
@@ -869,7 +881,7 @@ async function testSite() {
     const zero = (id, f) => { const t = document.querySelector(`.card[data-id="${id}"] .factor-fill[data-f="${f}"]`).parentElement, s = getComputedStyle(t), n = t.querySelector('.factor-zero');
       return !n.hidden && n.textContent === '0' && s.borderBottomStyle === 'solid' && s.borderBottomWidth === '2px'; };
     out.zero = zero('racerunner', 'elev') && zero('muskdeer', 'slope') && [...document.querySelectorAll('.card')].filter(c => !noBasis(ALL_SPECIES.find(s => s.id === c.dataset.id))).every(c => { const p = scoreSpecies(ALL_SPECIES.find(s => s.id === c.dataset.id), readInputs()).perFactor; return Object.keys(p).every(f => c.querySelector(`.factor-fill[data-f="${f}"]`).nextElementSibling.hidden === (Math.round(p[f] * 100) !== 0)); });
-    setTaxFilter({ species: 'ratsnake' }); render(); out.none = line('summary-line') === '신뢰도 보통 이상인 종이 없어요' && line('panel-top') === line('summary-line');
+    setTaxFilter({ species: 'ratsnake' }); render(); out.none = line('summary-line') === '순위를 매긴 종이 없어요' && line('panel-top') === line('summary-line');
     setTaxFilter({}); const theme = document.documentElement.getAttribute('data-theme'), scheme = t => { document.documentElement.setAttribute('data-theme', t); return getComputedStyle(document.documentElement).colorScheme; };
     out.scheme = scheme('dark') === 'dark' && scheme('light') === 'light'; if (theme) document.documentElement.setAttribute('data-theme', theme); else document.documentElement.removeAttribute('data-theme');
     CanvasRenderingContext2D.prototype.fillText = real; switchHabitat(hab); setInputs(base); render(); return out;
@@ -902,7 +914,7 @@ async function testSite() {
   // 신뢰도 높은 순: 순서만 바뀌고 점수는 그대로, 묶어 보기와 동시에 켜지지 않는다
   const sorted = await page.evaluate(() => {
     const read = () => [...document.querySelectorAll('.card')].filter(c => c.style.display !== 'none').sort((a, b) => a.style.order - b.style.order)
-      .map(c => { const sp = ALL_SPECIES.find(s => s.id === c.dataset.id); return { id: sp.id, level: CONFIDENCE_ORDER.indexOf(confidence(sp).level), total: scoreSpecies(sp, readInputs()).total }; });
+      .map(c => { const sp = ALL_SPECIES.find(s => s.id === c.dataset.id); return { id: sp.id, level: isRef(sp) ? -1 : CONFIDENCE_ORDER.indexOf(confidence(sp).level), total: scoreSpecies(sp, readInputs()).total }; });
     const before = read(); toggleTrustSort(); const after = read();
     const ok = after.every((c, i) => !i || after[i - 1].level > c.level || (after[i - 1].level === c.level && after[i - 1].total >= c.total));
     toggleTaxGroup(); const single = taxGrouped && !trustSort; toggleTaxGroup();
@@ -1019,7 +1031,7 @@ jobs.push(async () => { // 근거 있는 변수가 0개인 종은 카드, 트윈
   check(Object.values(rest).length === 7 && Object.values(rest).every(Boolean), `근거 부족인 종의 점수가 남아 있음: ${JSON.stringify(rest)}`);
   await open('twin');
   await page.waitForSelector('.twin-legend-item[data-id="majusculus"]', { timeout: 30000 });
-  const legend = await page.evaluate(() => { setTaxFilter({}); render(); const e = document.getElementById('twin-legend'), kids = [...e.children], at = kids.findIndex(k => k.classList.contains('twin-legend-head')); return { split: at > 0 && kids.every((k, i) => i === at || (confidence(ALL_SPECIES.find(s => s.id === k.dataset.id)).level === '낮음') === (i > at)), lack: document.querySelector('.twin-legend-item[data-id="majusculus"] .twin-legend-score').textContent }; });
+  const legend = await page.evaluate(() => { setTaxFilter({}); render(); const e = document.getElementById('twin-legend'), kids = [...e.children], at = kids.findIndex(k => k.classList.contains('twin-legend-head')); return { split: at > 0 && kids.every((k, i) => i === at || isRef(ALL_SPECIES.find(s => s.id === k.dataset.id)) === (i > at)), lack: document.querySelector('.twin-legend-item[data-id="majusculus"] .twin-legend-score').textContent }; });
   check(legend.split && legend.lack === '근거 부족', `트윈 목록의 참고 묶음이 다름: ${JSON.stringify(legend)}`);
   await page.close();
 });

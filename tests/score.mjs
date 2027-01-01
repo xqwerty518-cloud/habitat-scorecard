@@ -6,8 +6,8 @@ import { classify } from './check-links.mjs';
 
 const read = f => fs.readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
 const ctx = vm.createContext({ localStorage: { getItem: () => null }, document: { getElementById: () => null, querySelectorAll: () => [] }, window: {} });
-vm.runInContext(read('data/changes.js') + '\n' + read('data/species.js') + '\n' + read('core.js') + '\n;globalThis.api = { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence, noBasis, lowReason, scoreRange, rangeText, CHANGELOG, DATA_VERSION };', ctx);
-const { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence, noBasis, lowReason, scoreRange, rangeText, CHANGELOG, DATA_VERSION } = ctx.api;
+vm.runInContext(read('data/changes.js') + '\n' + read('data/species.js') + '\n' + read('core.js') + '\n;globalThis.api = { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence, noBasis, lowReason, scoreRange, rangeText, CHANGELOG, DATA_VERSION, SOURCE_SCOPE, scopeOf, fewVars, isRef, refReason, rankSpecies, topLine };', ctx);
+const { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence, noBasis, lowReason, scoreRange, rangeText, CHANGELOG, DATA_VERSION, SOURCE_SCOPE, scopeOf, fewVars, isRef, refReason, rankSpecies, topLine } = ctx.api;
 
 const fail = [];
 // 종마다 카드에 넣을 그림이 있어야 한다. 없으면 node tools/portraits.mjs로 다시 찍는다
@@ -93,11 +93,33 @@ ALL_SPECIES.forEach(sp => {
     if (range && !(range.low <= r.total && r.total <= range.high && range.low === forced(x, false) && range.high === forced(x, true))) { fail.push(`${sp.name} 점수 범위: ${range.low}~${range.high}, 현재 ${r.total}`); break; }
   }
 });
-same('점수 범위 문구', [rangeText({ low: 40, high: 70 }), rangeText({ low: 0, high: 0 }), rangeText(null)], ['근거 없는 변수에 따라 40~70점', '근거 없는 변수가 달라도 0점', '']);
+same('점수 범위 문구', [rangeText({ low: 40, high: 70 }), rangeText({ low: 0, high: 0 }), rangeText(null)], ['근거가 없거나 재지 않은 변수에 따라 40~70점', '근거가 없거나 재지 않은 변수가 달라도 0점', '']);
+// 재지 않아 기본값을 쓴 변수는 근거가 있어도 0점과 1점으로 바꿔 본다. 그 종이 쓰지 않는 변수는 영향이 없다
+{
+  const sp = by('꾸구리'), x = HABITATS.fresh.defaults, r = scoreSpecies(sp, x), w = Object.values(sp.factors).reduce((s, d) => s + d.weight, 0), at = v => Math.round(Object.keys(sp.factors).reduce((s, k) => s + (k === 'flow' ? v : r.perFactor[k]) * sp.factors[k].weight, 0) / w * r.gate * 100);
+  same('모름이 없으면 범위 없음', [scoreRange(sp, r), scoreRange(sp, r, ['plant'])], [null, null]);
+  const g = scoreRange(sp, r, ['flow']); same('유속을 모를 때 범위', [g.low, g.high], [at(0), at(1)]);
+  const all = scoreRange(sp, r, Object.keys(sp.factors)); same('모두 모를 때 범위', [all.low, all.high], [0, Math.round(r.gate * 100)]);
+  same('근거 부족인 종은 범위 없음', scoreRange(by('큰줄납자루'), scoreSpecies(by('큰줄납자루'), x), ['flow']), null);
+}
+// 변수가 2개 이하인 종은 만점이어도 순위와 최고 적합종에 들지 않는다
+same('변수가 적은 종', ALL_SPECIES.filter(fewVars).map(s => s.name), ['금개구리', '남방동사리', '흰발농게']);
+ALL_SPECIES.filter(fewVars).forEach(sp => {
+  const list = HABITATS[sp.habitat].species, g = rankSpecies(best(sp), list);
+  if (!isRef(sp) || g.ranked.some(r => r.sp === sp) || !g.refs.some(r => r.sp === sp && r.total === 100) || topLine(g).includes(sp.name) || !refReason(sp).startsWith('변수가 적어 참고용')) fail.push(`${sp.name}: 순위에서 빠지지 않음`);
+  same(`${sp.name}만 볼 때`, topLine(rankSpecies(best(sp), [sp])), '순위를 매긴 종이 없어요');
+});
+// 산란기 기준, 한 하천 기준 표시는 그 종이 계산에 쓰고 근거가 있는 변수에만 붙는다
+Object.entries(SOURCE_SCOPE).forEach(([id, s]) => {
+  const sp = FRESH_SPECIES.find(f => f.id === id);
+  if (!sp) { fail.push(`자료 조건에 없는 종: ${id}`); return; }
+  [...(s.spawn || []), ...(s.river ? s.river.keys : [])].forEach(k => { if (!sp.factors[k] || sp.factors[k].basis === '없음' || k === 'fdist') fail.push(`${sp.name} ${k}: 자료 조건을 붙일 수 없는 변수`); });
+});
+same('자료 조건', [scopeOf(by('돌상어'), 'flow'), scopeOf(by('열목어'), 'flow'), scopeOf(by('열목어'), 'fwtemp')], [['산란기 기준', '한 하천 기준'], ['한 하천 기준'], []]);
 
 // 변경 기록: 종 데이터를 바꾸면 js/data/changes.js 맨 위에 새 항목(새 버전)을 더하고 아래 두 값을 고친다
 const dataHash = crypto.createHash('sha256').update(JSON.stringify(ALL_SPECIES.map(s => [s.name, s.factors, s.limits, s.confCap, s.lack]))).digest('hex').slice(0, 12);
-same('데이터 버전과 종 데이터 지문(바뀌었으면 변경 기록을 더하세요)', [DATA_VERSION, dataHash], ['2026-12-31', '164565894fc1']);
+same('데이터 버전과 종 데이터 지문(바뀌었으면 변경 기록을 더하세요)', [DATA_VERSION, dataHash], ['2027-01-01', '164565894fc1']);
 same('변경 기록은 새것부터', CHANGELOG.map(e => e.v), CHANGELOG.map(e => e.v).sort().reverse());
 const known = new Set(ALL_SPECIES.map(s => s.name)), seen = new Set();
 CHANGELOG.forEach(e => e.rows.forEach(r => {

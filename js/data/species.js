@@ -199,7 +199,7 @@ const LAND_SPECIES = [
     limits:[{ key:'water', full:3, zero:0, basis:'제안' }] },
   // 수원 환산: 기준점(50m = 8, 500m = 2)에 맞춰 논문의 50m 이내 1점, 500m 이상 0점을 옮김. 고도는 5~30m → 0, 100m 이상 0점 → 허용폭 1. 척도 환산과 가중치는 가정
   { id:'goldfrog', name:'금개구리', latin:'Pelophylax chosenicus', code:'AM-02', status:'멸종위기 야생생물 II급', habitat:'land', cls:'양서류',
-    src:{ text:'HSI 모델: 산란지 고도 5~30m와 습지에서 50m 이내는 1점, 고도 100m 이상과 500m 이상은 0점. 변수 2개로만 계산함. 황소개구리와 서식지 면적은 반영되지 않음', url:'https://doi.org/10.13087/kosert.2020.23.1.49', level:'수치',
+    src:{ text:'HSI 모델: 산란지 고도 5~30m와 습지에서 50m 이내는 1점, 고도 100m 이상과 500m 이상은 0점. 논문의 변수 6개 중 이 2개만 계산에 씀. 토지피복, 토양, 황소개구리, 서식지 면적은 반영되지 않음', url:'https://koreascience.kr/article/JAKO202012758285616.page', level:'수치',
       also:{ text:'대호 간척농지 조사: 기온, 습도, 수심이 높을수록 개체 수 증가', url:'https://db.koreascholar.com/Article/Detail/387128', level:'방향' } }, factors:{
     water:{type:'range',lo:8,hi:10,softness:6,weight:2,basis:'수치'}, elev:{type:'target',target:0,tol:1,weight:2,basis:'수치'} },
     limits:[{ key:'water', full:3, zero:0, basis:'제안' }] },
@@ -356,6 +356,30 @@ const FRESH_SPECIES = [
     fdepth:{type:'range',lo:40,hi:60,softness:60,softLo:40,weight:1.6,basis:'없음'}, flow:{type:'range',lo:10,hi:30,softness:40,weight:2,basis:'없음'}, bed:{type:'range',lo:4,hi:8,softness:5,weight:1.8,basis:'없음'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'없음'} },
     limits:[{ key:'fdepth', full:20, zero:0, basis:'제안' }] },
 ];
+
+// 담수 종의 자료 조건. 점수에는 쓰지 않고 카드에 표시만 한다
+// spawn: 산란기나 산란장에서 잰 자료만 쓴 변수. river: 한 하천(또는 한 수계)에서 잰 자료만 쓴 변수, 이름을 밝히지 않은 논문은 name을 비운다
+// 백과사전처럼 조사지가 없는 서술과, 위협요인 자료를 쓰는 하천 교란(fdist)은 표시하지 않는다
+const SOURCE_SCOPE = {
+  macrocephala:{ river:{ name:'섬강', keys:['fdepth','flow','bed'] } },
+  brevibarba:{ spawn:['fdepth','flow','bed'], river:{ name:'홍천강', keys:['fdepth','flow','bed'] } },
+  nigra:{ river:{ name:'금강', keys:['fdepth','flow','bed'] } },
+  tenuicorpa:{ river:{ name:'중방대천', keys:['fdepth','flow'] } },
+  koreensis:{ river:{ name:'섬진강', keys:['fdepth','flow','bed'] } },
+  mylodon:{ spawn:['fdepth','flow'], river:{ name:'무주남대천', keys:['flow'] } },
+  pseudosericeus:{ river:{ name:'금당천', keys:['bed','plant'] } },
+  semotilus:{ river:{ name:'송현천', keys:['fdepth','flow','plant'] } },
+  choii:{ river:{ name:'지천', keys:['fwtemp','fdepth'] } },
+  spottedloach:{ river:{ name:'자호천', keys:['fdepth','flow','bed'] } },
+  brevicorpus:{ river:{ name:'', keys:['fdepth','flow'] } },
+  obesus:{ spawn:['fdepth','flow','bed'], river:{ name:'고산천', keys:['fdepth','flow','bed'] } },
+  lenok:{ river:{ name:'계방천', keys:['fdepth','flow','bed'] } },
+  kawamebari:{ river:{ name:'보성강', keys:['fdepth','flow','bed','plant'] } },
+  phoxinus:{ river:{ name:'어천', keys:['fwtemp','fdepth','flow','bed'] } },
+  signifer:{ spawn:['flow'], river:{ name:'홍천강', keys:['flow'] } },
+  lamprotula:{ river:{ name:'금강', keys:['fdepth','flow','bed'] } },
+  obscura:{ river:{ name:'산양천', keys:['bed'] } },
+};
 
 const MARINE_SPECIES = [
   { id:'porpoise', name:'상괭이', latin:'Neophocaena asiaeorientalis', code:'CE-01', status:'해양수산부 해양보호생물 · IUCN 위기(EN)', habitat:'marine', cls:'포유류',

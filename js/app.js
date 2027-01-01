@@ -6,6 +6,11 @@ function defaultsText(inputs){
   const keys = usedDefaults(inputs);
   return keys.length ? `재지 않은 ${keys.length}개는 기본값을 썼어요: ${keys.map(k=>LABELS[k]).join(', ')}` : '';
 }
+// 사용자가 슬라이더를 직접 움직인 변수는 기본값과 같은 자리로 돌아와도 직접 넣은 값이다
+function markEntered(k){
+  defaultKeys = defaultKeys.filter(x=>x !== k);
+  if(Object.hasOwn(mapFilled, k)){ mapFilled = { ...mapFilled }; delete mapFilled[k]; }
+}
 // 지도 자료로 채운 변수와 그때 넣은 값. 슬라이더를 움직이면 직접 입력한 값이 된다
 let mapFilled = {};
 function setSources(filled, mapped){ defaultKeys = filled || []; mapFilled = mapped || {}; }
@@ -14,15 +19,18 @@ function mapText(inputs){
   const keys = usedMap(inputs);
   return keys.length ? `지도 자료로 채운 ${keys.length}개는 현장 값과 다를 수 있어요: ${keys.map(k=>LABELS[k]).join(', ')}` : '';
 }
+// 지도에서 온 교란이 시가지 눈금이면 고른 칸이 시가지다(시가지만 10). 공유 링크와 저장한 지점에서도 같은 값으로 안다
+const CITY_TEXT = '시가지라서 실제로 살기 어려울 수 있어요';
+function cityText(inputs){ return currentHabitat === 'land' && inputs.dist === LAND_PRESSURE.city && usedMap(inputs).includes('dist') ? CITY_TEXT : ''; }
 // 지도 자료를 쓰는 동안에는 슬라이더마다 어디서 온 값인지 적는다
 function showSourceTags(inputs){
-  const mapped = usedMap(inputs);
+  const mapped = usedMap(inputs), unknown = usedDefaults(inputs);
   ACTIVE_KEYS.forEach(k=>{
     const field = document.getElementById(k).closest('.field');
     let tag = field.querySelector('.field-src');
     if(!mapped.length){ if(tag) tag.remove(); return; }
     if(!tag){ field.insertAdjacentHTML('beforeend', '<div class="field-src"><span class="src-level"></span></div>'); tag = field.querySelector('.field-src'); }
-    const text = mapped.includes(k) ? '지도 자료' : '직접 입력';
+    const text = mapped.includes(k) ? '지도 자료' : unknown.includes(k) ? '기본값' : '직접 입력';
     if(tag.textContent !== text) tag.firstChild.textContent = text;
   });
 }
@@ -31,7 +39,7 @@ function render(){
   updateLabels(inputs);
   document.getElementById('interpret-line').textContent = interpret(inputs);
   updateSeomLive();
-  [['default-note', defaultsText(inputs)], ['map-note', mapText(inputs)]].forEach(([id, text])=>{
+  [['default-note', defaultsText(inputs)], ['map-note', mapText(inputs)], ['city-note', ['calc','coexist','twin'].includes(currentMode) ? cityText(inputs) : '']].forEach(([id, text])=>{
     const note = document.getElementById(id);
     if(note.textContent !== text) note.textContent = text;
     note.hidden = !text;
@@ -291,11 +299,12 @@ function buildReportPdfBlob(){
     const nameW = g.measureText(r.sp.name).width;
     put(r.sp.latin, marginX + 20 + nameW + 6, 8.5, false, '#555A4E');
     if(noBasis(r.sp)){ put(`${LACK_TEXT} · 신뢰도 ${confidence(r.sp).level}`, barX, 9.5, false, '#555A4E'); y += 17; return; }
-    const low = confidence(r.sp).level === '낮음';
+    const low = isRef(r.sp);
     g.fillStyle = '#E6EAE1'; g.fillRect(barX, y - 7, barW, 6);
     g.fillStyle = low ? '#555A4E' : '#3E5A3E'; g.fillRect(barX, y - 7, barW*r.total/100, 6);
     put(`${r.total}점`, barX + barW + 12, 10.5, true, '#2D372A');
     put(`${text} · 신뢰도 ${confidence(r.sp).level}`, barX + barW + 48, 9.5, false, '#555A4E');
+    if(fewVars(r.sp)){ y += 13; put(`${FEW_TEXT} (계산에 쓰는 변수 ${Object.keys(r.sp.factors).length}개)`, marginX + 20, 8.5, false, '#555A4E'); }
     y += 17;
   }
   startPage();
@@ -326,14 +335,15 @@ function buildReportPdfBlob(){
   if(currentMode === 'calc' || currentMode === 'twin'){
     heading('종별 적합도', 12);
     const groups = rankSpecies(inputs);
+    if(cityText(inputs)) body(cityText(inputs), 10.5);
     body(topLine(groups), 10.5);
     y += 4;
     groups.ranked.forEach((r,i)=>pdfRow(i+1, r, verdict(r.total).text));
     if(groups.refs.length){
       y += 8;
       ensureSpace(60);
-      heading(`참고: 신뢰도 낮음 ${groups.refs.length}종`, 11);
-      body('근거가 부족하거나 서로 어긋나서 순위에 넣지 않았습니다. 점수가 높아도 참고로만 봐 주세요.', 9);
+      heading(`참고: 순위에 넣지 않은 ${groups.refs.length}종`, 11);
+      body(`근거가 부족하거나 서로 어긋나는 종, 계산에 쓰는 변수가 ${FEW_MAX}개 이하인 종입니다. 점수가 높아도 참고로만 봐 주세요.`, 9);
       y += 4;
       groups.refs.forEach(r=>pdfRow('–', r, verdict(r.total).text));
     }
@@ -349,10 +359,10 @@ function buildReportPdfBlob(){
       const filled = sites.filter(s=>filledLabels(s).length);
       if(filled.length) body(`재지 않아 기본값으로 채움: ${filled.map(s=>`[${s.name}] ${filledLabels(s).join(', ')}`).join('   ·   ')}`, 10);
       rows.forEach(({ sp, totals })=>{
-        if(noBasis(sp)){ body(`${sp.name} (신뢰도 ${confidence(sp).level}): ${LACK_TEXT}`, 10); return; }
+        if(noBasis(sp)){ body(`${sp.name} (${confText(sp)}): ${LACK_TEXT}`, 10); return; }
         const best = Math.max(...totals), differ = best > Math.min(...totals);
         const line = sites.map((s,i)=>`[${s.name}] ${totals[i]}점${differ && totals[i] === best ? ' (가장 높음)' : ''}`).join('   ·   ');
-        body(`${sp.name} (신뢰도 ${confidence(sp).level}): ${line}`, 10);
+        body(`${sp.name} (${confText(sp)}): ${line}`, 10);
       });
       // 화면에서 전후 비교를 펼쳐 두었을 때만 함께 적는다
       const [a, b] = changePair();
@@ -382,7 +392,8 @@ function buildReportPdfBlob(){
     const spB = species.find(s=>s.id===selB) || species[1] || species[0];
     const rA = scoreSpecies(spA, inputs), rB = scoreSpecies(spB, inputs);
     const coexistScore = pairScore(rA.total, rB.total);
-    body(`${spA.name} ${scoreText(spA, rA.total)} (신뢰도 ${confidence(spA).level})   ×   ${spB.name} ${scoreText(spB, rB.total)} (신뢰도 ${confidence(spB).level})`, 11);
+    body(`${spA.name} ${scoreText(spA, rA.total)} (${confText(spA)})   ×   ${spB.name} ${scoreText(spB, rB.total)} (${confText(spB)})`, 11);
+    if(cityText(inputs)) body(cityText(inputs), 10.5);
     body([spA, spB].some(noBasis) ? `동시 서식 적합도: ${LACK_TEXT} (신뢰도 ${lowerConfidence(spA, spB)})` : `동시 서식 적합도: ${coexistScore}점 (${verdict(coexistScore).text}, 신뢰도 ${lowerConfidence(spA, spB)})`, 11);
   }
 
@@ -450,23 +461,24 @@ function compareCsv(){
   const sites = savedSites.filter(s=>s.habitat === currentHabitat);
   const rows = [['종', '학명', '신뢰도', ...sites.map(s=>s.name)]];
   if(sites.some(s=>filledLabels(s).length)) rows.push(['기본값으로 채움', '', '', ...sites.map(s=>filledLabels(s).join(', '))]);
-  filteredSpecies().forEach(sp=>rows.push([sp.name, sp.latin, confidence(sp).level, ...sites.map(s=>noBasis(sp) ? LACK_TEXT : scoreSpecies(sp, s.inputs).total)]));
+  filteredSpecies().forEach(sp=>rows.push([sp.name, sp.latin, confText(sp).replace('신뢰도 ', ''), ...sites.map(s=>noBasis(sp) ? LACK_TEXT : scoreSpecies(sp, s.inputs).total)]));
   return '\uFEFF' + rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 }
 // 지금 조건의 점수표. 한 줄이 한 종이고, 입력값은 모든 줄에 같다. 카드에 점수를 숨기는 종은 여기서도 숨긴다
 function scoreCsv(){
-  const inputs = readInputs(), { ranked, refs } = rankSpecies(inputs), keys = ACTIVE_KEYS, date = todayText();
+  const inputs = readInputs(), { ranked, refs } = rankSpecies(inputs), keys = ACTIVE_KEYS, unknown = usedDefaults(inputs), city = cityText(inputs), date = todayText();
   const unit = k=>(SHEET_UNITS[k] || ['0~10 눈금'])[0], round = (n, d)=>Number(n.toFixed(d)); // 계절 재생 중에는 소수가 길다
   const links = src=>src ? [src.url, ...links(src.also)] : [];
   const rows = [['순위', '종', '학명', '점수', '최저점', '최고점', '신뢰도', '생존 한계 반영(0~1)',
     ...keys.map(k=>`입력 ${LABELS[k]}(${unit(k)})`), ...keys.flatMap(k=>[`${LABELS[k]} 점수(0~1)`, `${LABELS[k]} 근거`]),
-    '비고', '기본값으로 넣은 변수', '지도 자료로 넣은 변수', '출처 링크', '서식지', '데이터 버전', '저장한 날짜']];
+    '비고', '산란기나 한 하천 자료만 쓴 변수', '기본값으로 넣은 변수', '지도 자료로 넣은 변수', '출처 링크', '서식지', '데이터 버전', '저장한 날짜']];
   [...ranked, ...refs].forEach((r, i)=>{
-    const sp = r.sp, lack = noBasis(sp), range = scoreRange(sp, r);
-    const note = [lowReason(sp), !lack && !range && '모든 변수에 근거가 있어 점수 범위가 없어요'].filter(Boolean).join('. ');
+    const sp = r.sp, lack = noBasis(sp), range = scoreRange(sp, r, unknown);
+    const scope = Object.keys(sp.factors).filter(k=>scopeOf(sp, k).length).map(k=>`${LABELS[k]}: ${scopeOf(sp, k).join(', ')}`).join(' / ');
+    const note = [refReason(sp), !lack && !range && '근거가 없거나 재지 않은 변수가 없어 점수 범위가 없어요', city].filter(Boolean).join('. ');
     rows.push([i < ranked.length ? i+1 : '참고', sp.name, sp.latin, lack ? LACK_TEXT : r.total, range ? range.low : '', range ? range.high : '', confidence(sp).level, lack ? '' : round(r.gate, 3),
       ...keys.map(k=>round(inputs[k], 2)), ...keys.flatMap(k=>k in sp.factors ? [lack ? '' : round(r.perFactor[k], 3), sp.factors[k].basis] : ['', '쓰지 않음']),
-      note, usedDefaults(inputs).map(k=>LABELS[k]).join(', '), usedMap(inputs).map(k=>LABELS[k]).join(', '), links(sp.src).join(' | '), HABITATS[currentHabitat].label, DATA_VERSION, date]);
+      note, scope, unknown.map(k=>LABELS[k]).join(', '), usedMap(inputs).map(k=>LABELS[k]).join(', '), links(sp.src).join(' | '), HABITATS[currentHabitat].label, DATA_VERSION, date]);
   });
   return '\uFEFF' + rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 }
@@ -752,7 +764,7 @@ function stopSeason(){
   document.getElementById('tax-'+level).addEventListener('change', e=>onTaxChange(level, e.target.value));
 });
 Object.values(HABITATS).flatMap(h=>h.keys).forEach(f=>{
-  document.getElementById(f).addEventListener('input', render);
+  document.getElementById(f).addEventListener('input', ()=>{ markEntered(f); render(); });
 });
 document.getElementById('sheet-file').addEventListener('change', e=>{
   importSheet(e.target.files[0]);

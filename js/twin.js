@@ -362,7 +362,7 @@ function showTwinInfo(id){
   document.getElementById('twin-info-verdict').textContent = lack ? LACK_TEXT : v.text;
   document.getElementById('twin-info-conf').textContent = `신뢰도 ${conf.level}${lack ? ` · ${LACK_TEXT}` : ''} · 근거 ${conf.backed}/${conf.used}`;
   const whyEl = document.getElementById('twin-info-reason');
-  whyEl.textContent = lowReason(sp);
+  whyEl.textContent = refReason(sp);
   whyEl.hidden = !whyEl.textContent;
   const recEl = document.getElementById('twin-info-rec');
   recEl.textContent = rec || '';
@@ -509,7 +509,7 @@ function updateTwin(inputs){
   });
   const legendEl = document.getElementById('twin-legend');
   let legendHtml = '';
-  const legendRow = { ranked:'', refs:'' }; // 계산기처럼 신뢰도 낮은 종은 '참고'로 나눈다
+  const legendRow = { ranked:'', refs:'' }; // 계산기처럼 순위에 넣지 않는 종은 '참고'로 나눈다
   results.forEach(r=>{
     const c = twin.creatures[r.sp.id];
     if(!c) return;
@@ -522,7 +522,7 @@ function updateTwin(inputs){
     c.group.userData.baseX = slot.x; c.group.userData.baseZ = slot.z;
     c.state.targetVigor = Math.max(0, Math.min(1, (level-30)/60)); // 30점(표시 기준)~90점
     c.group.userData.targetScale = 0.95 + (level/100)*0.85;
-    c.halo.material.color.setHex(confidence(r.sp).level === '낮음' ? 0x7A7F74 : barColorHex(r.total));
+    c.halo.material.color.setHex(isRef(r.sp) ? 0x7A7F74 : barColorHex(r.total));
     c.halo.material.opacity = 0.25 + (level/100)*0.35;
     c.halo.scale.setScalar(0.7 + (level/100)*0.6);
   });
@@ -530,9 +530,9 @@ function updateTwin(inputs){
     const r = results.find(x=>x.sp.id===sp.id);
     const filteredOut = !twinClassFilter.has(sp.cls);
     const dim = filteredOut ? 'opacity:.35' : '';
-    legendRow[confidence(sp).level === '낮음' ? 'refs' : 'ranked'] += `<button type="button" class="twin-legend-item" data-id="${escapeHtml(sp.id)}"${filteredOut ? ' disabled' : ''} style="${dim}"><span class="twin-dot" style="background:${toneOf(sp, r.total)}"></span><span class="twin-legend-name">${escapeHtml(sp.name)}</span><span class="twin-legend-score">${scoreText(sp, r.total)}${filteredOut ? ' · 숨김':''}</span></button>`;
+    legendRow[isRef(sp) ? 'refs' : 'ranked'] += `<button type="button" class="twin-legend-item${fewVars(sp) ? ' few' : ''}" data-id="${escapeHtml(sp.id)}"${filteredOut ? ' disabled' : ''} style="${dim}"><span class="twin-dot" style="background:${toneOf(sp, r.total)}"></span><span class="twin-legend-name">${escapeHtml(sp.name)}</span><span class="twin-legend-score">${scoreText(sp, r.total)}${fewVars(sp) ? ` · ${FEW_TEXT}` : ''}${filteredOut ? ' · 숨김':''}</span></button>`;
   });
-  legendHtml = legendRow.ranked + (legendRow.refs ? `<div class="twin-legend-head"><strong>참고</strong> 신뢰도가 낮아 순위에 넣지 않은 종</div>${legendRow.refs}` : '');
+  legendHtml = legendRow.ranked + (legendRow.refs ? `<div class="twin-legend-head"><strong>참고</strong> 신뢰도가 낮거나 변수가 적어 순위에 넣지 않은 종</div>${legendRow.refs}` : '');
   legendEl.innerHTML = legendHtml;
 
   document.getElementById('twin-caption').textContent = interpret(inputs);

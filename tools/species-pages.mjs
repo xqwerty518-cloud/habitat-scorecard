@@ -11,8 +11,8 @@ const index = read('index.html');
 // 화면과 같은 함수로 글을 만들어, 카드와 소개 페이지의 내용이 어긋나지 않게 한다
 const ctx = vm.createContext({ document: { getElementById: () => null, querySelectorAll: () => [] }, window: {} });
 vm.runInContext(['js/data/species.js', 'js/data/prey.js', 'js/core.js', 'js/sheet.js'].map(read).join('\n')
-  + '\n;globalThis.api = { ALL_SPECIES, HABITATS, SHEET_UNITS, SCALE_ANCHORS, escapeHtml, taxOf, confidence, anchorText, bedName, srcHtml, limitsHtml, preyLabel, preyInfoHtml, hasPreyFactor, noBasis, lowReason };', ctx);
-const { ALL_SPECIES, HABITATS, SHEET_UNITS, SCALE_ANCHORS, escapeHtml: esc, taxOf, confidence, anchorText, bedName, srcHtml, limitsHtml, preyLabel, preyInfoHtml, noBasis, lowReason } = ctx.api;
+  + '\n;globalThis.api = { ALL_SPECIES, HABITATS, SHEET_UNITS, SCALE_ANCHORS, escapeHtml, taxOf, confidence, anchorText, bedName, srcHtml, limitsHtml, preyLabel, preyInfoHtml, hasPreyFactor, noBasis, lowReason, fewVars, FEW_TEXT, scopeOf };', ctx);
+const { ALL_SPECIES, HABITATS, SHEET_UNITS, SCALE_ANCHORS, escapeHtml: esc, taxOf, confidence, anchorText, bedName, srcHtml, limitsHtml, preyLabel, preyInfoHtml, noBasis, lowReason, fewVars, FEW_TEXT, scopeOf } = ctx.api;
 
 const SITE = 'https://habitat-scorecard.vercel.app';
 const BASIS = { '수치': '수치 있음', '경향': '경향만 있음', '없음': '근거 논문 없음' };
@@ -34,7 +34,7 @@ function idealHtml(k, d) {
 function factorRows(sp) {
   const total = Object.values(sp.factors).reduce((s, d) => s + (d.weight || 1), 0);
   return Object.entries(sp.factors).map(([k, d]) => ({ k, d, share: (d.weight || 1) / total * 100 })).sort((x, y) => y.share - x.share)
-    .map(({ k, d, share }) => `<li><div><strong>${esc(fullName[k])}</strong><span class="sp-ideal">${idealHtml(k, d)}</span></div><div class="sp-meta"><span>점수의 ${Math.round(share)}%</span><span class="src-level">${BASIS[d.basis]}</span></div></li>`).join('\n        ');
+    .map(({ k, d, share }) => `<li><div><strong>${esc(fullName[k])}</strong><span class="sp-ideal">${idealHtml(k, d)}</span></div><div class="sp-meta"><span>점수의 ${Math.round(share)}%</span><span class="src-level">${BASIS[d.basis]}</span>${scopeOf(sp, k).map(t => `<span class="src-level">${t}</span>`).join('')}</div></li>`).join('\n        ');
 }
 
 const page = ({ title, description, url, image, body }) => `<!DOCTYPE html>
@@ -104,7 +104,7 @@ function speciesPage(sp) {
       <dl class="card-facts">
         <div><dt>등급</dt><dd>${esc(sp.status)}</dd></div>
         <div><dt>분류</dt><dd>${esc(tax.family)} · ${esc(tax.genus)}</dd></div>
-        <div><dt>신뢰도</dt><dd>${conf.level}${lack ? ' (근거 부족)' : ''} · 근거 있는 변수 ${conf.backed}/${conf.used}</dd></div>
+        <div><dt>신뢰도</dt><dd>${conf.level}${lack ? ' (근거 부족)' : ''} · 근거 있는 변수 ${conf.backed}/${conf.used}${fewVars(sp) ? ` · ${FEW_TEXT}` : ''}</dd></div>
       </dl>
       <div class="hero-actions"><a class="btn-primary" href="${calcLink(sp)}">${lack ? '계산기에서 보기' : '계산기에서 점수 보기'}</a><a class="btn-secondary" href="${calcLink(sp, 'twin')}">3D로 보기</a></div>
       <p class="block-note">그림은 특징을 단순화한 3D 모델이에요.</p>

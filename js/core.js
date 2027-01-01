@@ -78,7 +78,7 @@ function jumpToSpecies(id, openMore){
 // ---- 과·속·종 분류 ----
 // 계산기·지점 비교·디지털 트윈에 함께 적용된다. 빈 문자열이면 전체.
 let taxFilter = { family:'', genus:'', species:'' };
-let trustSort = false; // true면 계산기 카드를 신뢰도 높은 순(같으면 점수순)으로 놓는다. 순위 숫자는 점수 기준 그대로이고, 신뢰도 낮음은 순위 없이 맨 아래
+let trustSort = false; // true면 계산기 카드를 신뢰도 높은 순(같으면 점수순)으로 놓는다. 순위 숫자는 점수 기준 그대로이고, 참고로만 보는 종은 순위 없이 맨 아래
 let taxGrouped = false; // true면 계산기 카드를 과별로 묶는다
 function taxOf(sp){
   const t = TAXONOMY[sp.id] || ['미분류','','미분류',''];
@@ -110,8 +110,16 @@ function lowerConfidence(a, b){
 function noBasis(sp){ return !confidence(sp).backed; }
 const LACK_TEXT = '근거 부족';
 function scoreText(sp, total){ return noBasis(sp) ? LACK_TEXT : `${total}점`; }
-// 신뢰도 낮음인 종은 점수가 높아도 좋은 곳처럼 보이지 않게 회색으로 칠한다
-function toneOf(sp, score){ return confidence(sp).level === '낮음' ? 'var(--ink-soft)' : barColor(score); }
+// 계산에 쓰는 변수가 2개 이하인 종은 몇 가지만 맞아도 점수가 높아진다. 점수는 그대로 두고 순위와 최고 적합종에서만 뺀다. 2개는 이 사이트가 정한 값
+const FEW_MAX = 2, FEW_TEXT = '변수가 적어 참고용';
+function fewVars(sp){ return Object.keys(sp.factors).length <= FEW_MAX; }
+// 점수를 참고로만 보는 종. 카드, 트윈, 지도, PDF, CSV가 모두 이 판단을 쓴다
+function isRef(sp){ return confidence(sp).level === '낮음' || fewVars(sp); }
+function confText(sp){ return `신뢰도 ${confidence(sp).level}${fewVars(sp) ? ` · ${FEW_TEXT}` : ''}`; }
+function confTagHtml(sp){ return `<span class="conf-tag">신뢰도 ${confidence(sp).level}</span>${fewVars(sp) ? `<span class="conf-tag">${FEW_TEXT}</span>` : ''}`; }
+function refReason(sp){ return [lowReason(sp), fewVars(sp) && `${FEW_TEXT}. 계산에 쓰는 변수가 ${Object.keys(sp.factors).length}개뿐이라 순위에 넣지 않았어요`].filter(Boolean).join('. '); }
+// 참고로만 보는 종은 점수가 높아도 좋은 곳처럼 보이지 않게 회색으로 칠한다
+function toneOf(sp, score){ return isRef(sp) ? 'var(--ink-soft)' : barColor(score); }
 // 신뢰도가 낮은 까닭 한 줄. 데이터에 적힌 근거 상태만 옮긴다
 function lowReason(sp){
   const conf = confidence(sp);
@@ -134,17 +142,16 @@ function toggleTrust(){
   setTaxFilter(filteredSpecies().length ? taxFilter : {}); // 고른 과·속·종이 모두 걸러지면 분류를 푼다
   render();
 }
-// 순위는 신뢰도 '보통' 이상인 종에만 매긴다. '낮음'인 종은 점수가 높아도 참고로만 보여준다. 계산기·트윈·PDF가 모두 이 결과를 쓴다
-function rankSpecies(inputs){
-  const all = filteredSpecies().map(sp=>({ sp, ...scoreSpecies(sp, inputs) })).sort((a,b)=>b.total-a.total);
-  const isRef = r=>confidence(r.sp).level === '낮음';
-  const refs = all.filter(isRef);
-  return { ranked:all.filter(r=>!isRef(r)), refs:[...refs.filter(r=>!noBasis(r.sp)), ...refs.filter(r=>noBasis(r.sp))] };
+// 순위는 신뢰도 '보통' 이상이고 변수가 3개 이상인 종에만 매긴다. 나머지는 점수가 높아도 참고로만 보여준다. 계산기·트윈·지도·PDF·CSV가 모두 이 결과를 쓴다
+function rankSpecies(inputs, list = filteredSpecies()){
+  const all = list.map(sp=>({ sp, ...scoreSpecies(sp, inputs) })).sort((a,b)=>b.total-a.total);
+  const refs = all.filter(r=>isRef(r.sp));
+  return { ranked:all.filter(r=>!isRef(r.sp)), refs:[...refs.filter(r=>!noBasis(r.sp)), ...refs.filter(r=>noBasis(r.sp))] };
 }
 function topLine({ ranked }){
   const top = ranked[0];
-  if(!top) return '신뢰도 보통 이상인 종이 없어요';
-  return top.total === 0 ? '신뢰도 보통 이상인 종 중에는 이 조건에 맞는 종이 없어요' : `최고 적합종: ${top.sp.name} (${top.total}점 · 신뢰도 ${confidence(top.sp).level})`;
+  if(!top) return '순위를 매긴 종이 없어요';
+  return top.total === 0 ? '순위를 매긴 종 중에는 이 조건에 맞는 종이 없어요' : `최고 적합종: ${top.sp.name} (${top.total}점 · 신뢰도 ${confidence(top.sp).level})`;
 }
 function matchesTax(sp){
   const t = taxOf(sp);
@@ -244,11 +251,11 @@ function scoreSpecies(sp, inputs){
   return { total: Math.round((sum/wsum)*gate*100), perFactor, gate, limitedBy: by };
 }
 
-// 점수 범위: 근거가 없는 변수의 점수만 0점과 1점으로 바꿔 본 최저점과 최고점. 점수는 변수 점수에 비례해 오르므로 양 끝만 보면 된다.
-// 근거 있는 변수의 점수와 생존 한계 감점은 scoreSpecies()가 낸 값을 그대로 쓴다. 통계적 신뢰구간이 아니다
-function scoreRange(sp, result){
-  const keys = Object.keys(sp.factors), none = keys.filter(k=>!BASIS_VALUE[sp.factors[k].basis]);
-  if(!none.length || none.length === keys.length) return null;
+// 점수 범위: 근거가 없는 변수와 재지 않아 기본값을 쓴 변수(unknown)의 점수만 0점과 1점으로 바꿔 본 최저점과 최고점. 점수는 변수 점수에 비례해 오르므로 양 끝만 보면 된다.
+// 나머지 변수의 점수와 생존 한계 감점은 scoreSpecies()가 낸 값을 그대로 쓴다. 통계적 신뢰구간이 아니다
+function scoreRange(sp, result, unknown = []){
+  const keys = Object.keys(sp.factors), none = keys.filter(k=>!BASIS_VALUE[sp.factors[k].basis] || unknown.includes(k));
+  if(!none.length || noBasis(sp)) return null;
   const at = v=>{
     let sum = 0, wsum = 0;
     keys.forEach(k=>{ const w = sp.factors[k].weight || 1; sum += (none.includes(k) ? v : result.perFactor[k]) * w; wsum += w; });
@@ -258,7 +265,7 @@ function scoreRange(sp, result){
 }
 function rangeText(range){
   if(!range) return '';
-  return range.low === range.high ? `근거 없는 변수가 달라도 ${range.low}점` : `근거 없는 변수에 따라 ${range.low}~${range.high}점`;
+  return range.low === range.high ? `근거가 없거나 재지 않은 변수가 달라도 ${range.low}점` : `근거가 없거나 재지 않은 변수에 따라 ${range.low}~${range.high}점`;
 }
 
 function verdict(score){
@@ -451,7 +458,16 @@ function basisHtml(sp){
   return [['수치','수치 있음'],['경향','경향만 있음'],['없음','근거 자료 없음']].map(([b, label])=>{
     const names = Object.keys(sp.factors).filter(k=>sp.factors[k].basis === b).map(k=>LABELS[k]);
     return names.length ? `${names.join(', ')}: ${label}` : '';
-  }).filter(Boolean).join('<br>');
+  }).concat(scopeHtml(sp)).filter(Boolean).join('<br>');
+}
+// 산란기에만 쟀거나 한 하천에서만 잰 값이라는 표시 (데이터: SOURCE_SCOPE)
+function scopeOf(sp, k){
+  const s = SOURCE_SCOPE[sp.id] || {};
+  return [s.spawn && s.spawn.includes(k) && '산란기 기준', s.river && s.river.keys.includes(k) && '한 하천 기준'].filter(Boolean);
+}
+function scopeHtml(sp){
+  const s = SOURCE_SCOPE[sp.id] || {}, names = keys=>keys.map(k=>LABELS[k]).join(', ');
+  return [s.spawn && `<span class="src-level">산란기 기준</span> ${names(s.spawn)}`, s.river && `<span class="src-level">한 하천 기준</span> ${names(s.river.keys)}${s.river.name ? ` (${escapeHtml(s.river.name)})` : ''}`].filter(Boolean);
 }
 // 링크를 누르기 전에 본문을 볼 수 있는지 알려 준다
 function accessTag(url){
@@ -493,7 +509,7 @@ function buildCard(sp){
   card.dataset.id = sp.id;
 
   const keys = Object.keys(sp.factors);
-  const tax = taxOf(sp), conf = confidence(sp), lack = noBasis(sp), low = lowReason(sp);
+  const tax = taxOf(sp), conf = confidence(sp), lack = noBasis(sp), low = lowReason(sp), ref = refReason(sp);
   const breakdown = keys.map(f =>
     `<div class="factor${sp.factors[f].basis === '없음' ? ' no-basis' : ''}"><div class="factor-track"><div class="factor-fill" data-f="${f}" style="height:0%"></div><span class="factor-zero" hidden>0</span></div><div class="factor-label">${LABELS[f]}</div></div>`
   ).join('');
@@ -505,9 +521,9 @@ function buildCard(sp){
       <div class="card-score">${lack ? `<div class="verdict">${LACK_TEXT}</div>` : '<span class="score-num">0</span><span class="score-max">점</span><div class="verdict">–</div>'}</div>
     </div>
     ${lack ? '' : '<div class="score-bar"><div class="score-bar-fill" style="width:0%"></div></div>'}
-    ${scoreRange(sp, scoreSpecies(sp, HABITATS[sp.habitat].defaults)) ? '<p class="card-range"></p>' : ''}
+    ${lack ? '' : '<p class="card-range" hidden></p>'}
     <div class="card-conf"><strong>신뢰도 ${conf.level}</strong>${lack ? ` · <strong>${LACK_TEXT}</strong>` : ''} · 근거 있는 변수 ${conf.backed}/${conf.used}</div>
-    ${low ? `<p class="card-why">${escapeHtml(low)}</p>` : ''}
+    ${ref ? `<p class="card-why">${escapeHtml(ref)}</p>` : ''}
     ${lack ? '' : `<div class="breakdown">${breakdown}</div>
     <div class="recommend"></div>`}
     <details class="card-more"><summary>자세히 보기</summary>
@@ -559,7 +575,7 @@ function initCards(list){
     h.dataset.family = f;
     cardsEl.appendChild(h);
   });
-  cardsEl.insertAdjacentHTML('beforeend', '<div class="ref-head"><h3>참고 <span class="ref-count"></span></h3><p>근거가 부족하거나 서로 어긋나서 순위에 넣지 않았어요. 점수가 높아도 참고로만 봐 주세요.</p></div>');
+  cardsEl.insertAdjacentHTML('beforeend', `<div class="ref-head"><h3>참고 <span class="ref-count"></span></h3><p>근거가 부족하거나 서로 어긋나는 종, 계산에 쓰는 변수가 ${FEW_MAX}개 이하인 종은 순위에 넣지 않았어요. 점수가 높아도 참고로만 봐 주세요.</p></div>`);
 }
 
 function animateNumber(el, from, to, duration){
@@ -579,7 +595,7 @@ function animateNumber(el, from, to, duration){
 function activeSpecies(){ return HABITATS[currentHabitat].species; }
 
 function renderCalc(inputs){
-  const groups = rankSpecies(inputs), { ranked, refs } = groups, results = [...ranked, ...refs];
+  const groups = rankSpecies(inputs), { ranked, refs } = groups, unknown = usedDefaults(inputs), results = [...ranked, ...refs];
   const shown = new Set(results.map(r=>r.sp.id));
   Object.values(cardRefs).forEach(ref=>{ ref.el.style.display = shown.has(ref.el.dataset.id) ? '' : 'none'; });
 
@@ -599,11 +615,11 @@ function renderCalc(inputs){
     const level = r=>CONFIDENCE_ORDER.indexOf(confidence(r.sp).level);
     (trustSort ? [...ranked].sort((a,b)=>level(b) - level(a) || b.total - a.total) : ranked).forEach(r=>{ order[r.sp.id] = pos++; });
   }
-  // 신뢰도 '낮음'은 어떤 순서로 보든 맨 아래 '참고' 묶음에 둔다
+  // 참고로만 보는 종은 어떤 순서로 보든 맨 아래 '참고' 묶음에 둔다
   const refHead = cardsEl.querySelector('.ref-head');
   refHead.style.display = refs.length ? '' : 'none';
   refHead.style.order = pos++;
-  refHead.querySelector('.ref-count').textContent = `신뢰도 낮음 ${refs.length}종`;
+  refHead.querySelector('.ref-count').textContent = `${refs.length}종`;
   refs.forEach(r=>{ order[r.sp.id] = pos++; });
   cardsEl.querySelectorAll('.tax-head').forEach(h=>{
     const f = h.dataset.family;
@@ -634,7 +650,8 @@ function renderCalc(inputs){
 
     ref.scoreBarFill.style.width = r.total + '%';
     ref.scoreBarFill.style.background = color;
-    if(ref.range) ref.range.textContent = rangeText(scoreRange(r.sp, r));
+    ref.range.textContent = rangeText(scoreRange(r.sp, r, unknown));
+    ref.range.hidden = !ref.range.textContent;
     ref.verdict.textContent = v.text;
     ref.verdict.style.color = color;
 
@@ -782,7 +799,7 @@ function renderChange(sites){
   body.innerHTML = `<p class="change-sum"><strong>오른 종 ${up}</strong><strong>내린 종 ${moved.length - up}</strong><strong>그대로 ${same.length}</strong></p>
     <p class="warm-note">바뀐 조건: ${escapeHtml(inputs)}</p>${filled ? `<p class="warm-note">${escapeHtml(filled)}</p>` : ''}
     ${moved.length ? `<div class="compare-scroll" tabindex="0" role="region" aria-label="전후 점수 변화"><table class="compare-table warm-table change-table"><thead><tr><th scope="col">종과 바뀐 까닭</th><th scope="col">전</th><th scope="col">후</th></tr></thead>
-    <tbody>${moved.map(r=>`<tr><th scope="row" class="sp-cell">${escapeHtml(r.sp.name)}<span class="conf-tag">신뢰도 ${confidence(r.sp).level}</span><span class="change-why">${escapeHtml(changeReason(r, b.inputs))}</span></th><td>${r.before}</td><td>${r.after}<span class="warm-diff ${r.diff < 0 ? 'down' : 'up'}">${signed(r.diff)}</span></td></tr>`).join('')}</tbody></table></div>` : ''}
+    <tbody>${moved.map(r=>`<tr><th scope="row" class="sp-cell">${escapeHtml(r.sp.name)}${confTagHtml(r.sp)}<span class="change-why">${escapeHtml(changeReason(r, b.inputs))}</span></th><td>${r.before}</td><td>${r.after}<span class="warm-diff ${r.diff < 0 ? 'down' : 'up'}">${signed(r.diff)}</span></td></tr>`).join('')}</tbody></table></div>` : ''}
     ${same.length ? `<p class="warm-note warm-same">점수가 그대로인 종: ${same.map(r=>escapeHtml(r.sp.name)).join(', ')}</p>` : ''}
     ${lackNames() ? `<p class="warm-note warm-same">${LACK_TEXT}으로 비교하지 않은 종: ${escapeHtml(lackNames())}</p>` : ''}
     <p class="warm-note warm-same">두 조건의 적합도 점수 차이예요. 실제 개체 수가 변했다거나 공사 때문이라는 뜻은 아니에요. 변수별 점수는 반올림해서 합이 조금 다를 수 있어요.</p>`;
@@ -814,7 +831,7 @@ function renderCompare(){
   if(sites.some(s=>filledLabels(s).length)) html += '<tr class="compare-sum compare-filled"><td class="sp-cell">기본값으로 채움</td>' + sites.map(s=>`<td>${filledLabels(s).join(', ') || '없음'}</td>`).join('') + '</tr>';
   species.forEach((sp, row)=>{
     const best = Math.max(...totals[row]), worst = Math.min(...totals[row]);
-    html += `<tr><td class="sp-cell">${escapeHtml(sp.name)}<span class="conf-tag">신뢰도 ${confidence(sp).level}</span></td>`;
+    html += `<tr><td class="sp-cell">${escapeHtml(sp.name)}${confTagHtml(sp)}</td>`;
     totals[row].forEach(sc=>{
       if(noBasis(sp)){ html += `<td class="lack-cell">${LACK_TEXT}</td>`; return; }
       const top = best > worst && sc === best; // 모두 같으면 표시하지 않는다
@@ -846,7 +863,7 @@ function renderCoexist(inputs){
   const rB = scoreSpecies(spB, inputs);
   const coexistScore = pairScore(rA.total, rB.total);
   const v = verdict(coexistScore), lack = [spA, spB].filter(noBasis);
-  const who = (sp, r)=>`<div class="coexist-sp">${portraitHtml(sp)}<span class="tag-name">${escapeHtml(sp.name)}</span>${noBasis(sp) ? `<div class="lack-label">${LACK_TEXT}</div>` : `<div class="score-num" style="color:${toneOf(sp, r.total)}">${r.total}</div>`}<span class="conf-tag">신뢰도 ${confidence(sp).level}</span></div>`;
+  const who = (sp, r)=>`<div class="coexist-sp">${portraitHtml(sp)}<span class="tag-name">${escapeHtml(sp.name)}</span>${noBasis(sp) ? `<div class="lack-label">${LACK_TEXT}</div>` : `<div class="score-num" style="color:${toneOf(sp, r.total)}">${r.total}</div>`}${confTagHtml(sp)}</div>`;
 
   const keys = Object.keys(spA.factors).filter(k=>k in spB.factors); // 두 종 모두 근거가 있는 변수만 비교
   const conflicts = keys.map(k=>({key:k, diff: Math.abs(rA.perFactor[k]-rB.perFactor[k])}))
@@ -864,8 +881,8 @@ function renderCoexist(inputs){
       <div class="coexist-combined">
         <div class="combined-label">동시 서식 적합도</div>
         ${lack.length ? `<div class="lack-label">${LACK_TEXT}</div>
-        <div class="combined-verdict">${escapeHtml([...new Set(lack.map(sp=>sp.name))].join(', '))}의 값을 뒷받침하는 자료가 없어 계산하지 않아요 · 신뢰도 ${lowerConfidence(spA, spB)}</div>` : `<div class="combined-num" style="color:${lowerConfidence(spA, spB) === '낮음' ? 'var(--ink-soft)' : v.color}">${coexistScore}</div>
-        <div class="combined-verdict">${v.text} · 신뢰도 ${lowerConfidence(spA, spB)}</div>`}
+        <div class="combined-verdict">${escapeHtml([...new Set(lack.map(sp=>sp.name))].join(', '))}의 값을 뒷받침하는 자료가 없어 계산하지 않아요 · 신뢰도 ${lowerConfidence(spA, spB)}</div>` : `<div class="combined-num" style="color:${[spA, spB].some(isRef) ? 'var(--ink-soft)' : v.color}">${coexistScore}</div>
+        <div class="combined-verdict">${v.text} · 신뢰도 ${lowerConfidence(spA, spB)}${[spA, spB].some(fewVars) ? ` · ${FEW_TEXT}` : ''}</div>`}
         ${lack.length ? '' : [[spA,rA],[spB,rB]].filter(([,r])=>r.limitedBy).map(([sp,r])=>`<div class="combined-limit">${escapeHtml(sp.name)}: ${limitText(r.limitedBy, inputs)}</div>`).join('')}
       </div>
       ${lack.length ? '' : `<button type="button" class="save-btn pair-btn" data-action="fitPair">두 종 모두에게 가장 좋은 조건 찾기</button>

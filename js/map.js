@@ -184,12 +184,19 @@ function renderMapResult(){
   const el = document.getElementById('map-result'), p = mapPicked;
   if(!p) return;
   if(!p.v){ el.innerHTML = '<p>바다나 물 위, 또는 자료가 없는 곳이에요. 가까운 땅을 골라 주세요.</p>'; return; }
-  el.innerHTML = `<h3>고른 곳의 환경값</h3><p>격자 한 칸의 값이라 현장 값과 다를 수 있어요.</p><ul>${LAND_KEYS.map(k=>{
+  el.innerHTML = `${p.v.land === 'city' ? `<p class="version-note map-city">${CITY_TEXT}</p>` : ''}${mapTopHtml(p.v)}<h3>고른 곳의 환경값</h3><p>격자 한 칸의 값이라 현장 값과 다를 수 있어요.</p><ul>${LAND_KEYS.map(k=>{
     const m = MAP_LAYERS[k], name = escapeHtml(FIELD_ROWS[k].q);
     if(!m) return `<li><strong>${name}</strong> <span class="src-level">직접 입력</span><p>믿을 만한 지도 자료가 없어요. 직접 넣기 전에는 기본값(${escapeHtml(defaultText(k))})을 써요</p></li>`;
     const got = k === 'dist' ? `약 ${Number(p.v.dist).toLocaleString()}m${p.v.land === 'none' ? '' : `, ${FIELD_LANDS[p.v.land]}`}` : m.text(Number(p.v[k]));
     return `<li><strong>${name}</strong> <span class="src-level">지도 자료</span><p class="map-value">${escapeHtml(got)}</p><p>${fieldOutHtml(k, p.v)}</p><p class="map-data">${escapeHtml(m.data)}${m.more ? `. ${escapeHtml(m.more)}` : ''}</p></li>`;
   }).join('')}</ul><button type="button" class="btn-primary" data-action="applyMapPoint">계산기에 넣기</button>`;
+}
+// 계산기에 넣으면 나올 결과를 같은 함수로 미리 보여준다. 지도에 없는 변수는 기본값이다
+function mapTopHtml(v){
+  const inputs = { ...HABITATS.land.defaults };
+  LAND_KEYS.forEach(k=>{ const r = fieldValue(k, v); if(Number.isFinite(r.value)) inputs[k] = r.value; });
+  const groups = rankSpecies(inputs, HABITATS.land.species), few = groups.refs.filter(r=>fewVars(r.sp));
+  return `<p class="map-top"><strong>${escapeHtml(topLine(groups))}</strong></p>${few.length ? `<p>${FEW_TEXT}: ${few.map(r=>`${escapeHtml(r.sp.name)} ${r.total}점`).join(', ')}</p>` : ''}`;
 }
 function applyMapPoint(){
   if(mapPicked && mapPicked.v) applyFieldValues('land', mapPicked.v, true);

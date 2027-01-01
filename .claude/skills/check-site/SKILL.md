@@ -16,6 +16,7 @@ npm test
 
 `npm test`는 두 단계:
 - `npm run check` (`tests/check-syntax.mjs`): `js/` 아래 모든 `.js`에 `node --check`
+- `tests/places.mjs`: 서울시청, 강남역, 부산 서면에서 금개구리가 최고 적합종이면 실패. 설악산 백담의 산양과 철원 평야의 두루미는 점수와 순위를 기록만 한다(`--write`로 새로 적음). 통과시키려고 값을 바꾸지 않는다
 - `tests/smoke.mjs`: 페이지를 열어 육상/담수/해양 × 5개 모드를 모두 돌리고 확인
   - JS 오류 0개
   - 카드 수 = 각 서식지 배열의 길이. 과·속·종 필터 결과와 해제

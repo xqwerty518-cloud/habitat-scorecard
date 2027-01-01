@@ -31,6 +31,7 @@ js/sheet.js           조사표(CSV) 불러오기
 js/app.js             렌더링, 테마, 공유, PDF, 초기화
 tests/check-syntax.mjs  JS 문법 검사
 tests/score.mjs       점수 계산 시험
+tests/places.mjs      상식 시험 (다섯 곳의 지도 자료로 순위 확인, 기록은 places.json)
 tests/smoke.mjs       헤드리스 브라우저 스모크 테스트
 tests/check-links.mjs 출처 링크 점검: 404, 403, 시간 초과, 권한 경고, 직접 확인으로 나눠 보여 줌 (npm run links)
 CLAUDE.md             Claude Code용 프로젝트 규칙
