@@ -75,7 +75,7 @@ function twinInZone(c, x, z){
     return d >= lo - 0.02 && d <= hi + 0.02 && Math.abs(twinAngleDiff(Math.atan2(z, x), p.deg*Math.PI/180)) <= TWIN_SHORE_ARC + 0.02;
   }
   if(p.at === 'slope') return Math.hypot(x - TWIN_CRAG.x, z - TWIN_CRAG.z) < 2.6;
-  return Math.hypot(x - c.group.userData.baseX, z - c.group.userData.baseZ) < 2.2;
+  return Math.hypot(x - c.group.userData.baseX, z - c.group.userData.baseZ) < (c.state.detour ? 3.7 : 2.2);
 }
 // 큰 나무가 있으면 가지 위에 앉힌다. 나무가 없으면 그 자리의 땅에 둔다.
 function perchTwinCreature(c){
@@ -105,7 +105,7 @@ function pickTwinTarget(c){
     }
     // 멀리 갈 자리를 먼저 찾고, 안 되면 점점 가까운 곳
     const a = Math.random()*Math.PI*2, d = range*(0.35 + Math.random()*0.65)*(1 - i/18);
-    const tx = Math.cos(a)*d, tz = Math.sin(a)*d;
+    const tx = (st.detour ? st.ox : 0) + Math.cos(a)*d, tz = (st.detour ? st.oz : 0) + Math.sin(a)*d;
     if(twinPathClear(c, X+st.ox, Z+st.oz, X+tx, Z+tz)){ st.tx = tx; st.tz = tz; return true; }
   }
   return false;
@@ -166,6 +166,8 @@ function wanderCreature(c, dt){
   } else if(!st.moving && st.timer <= 0){
     // 바위에 둘러싸여 길이 없는 바닥 물고기는 위로 넘어간다
     c.state.over = c.bottom && c.rest === undefined && (st.stuck || 0) >= 3;
+    // 나무나 집 사이에 끼어 길이 없는 땅 위의 종은 잠깐 구역 밖으로 돌아 나온다
+    st.detour = twinLayer(c) === 'ground' && twinEnv.habitat === 'land' && (st.stuck || 0) >= 3;
     if(pickTwinTarget(c)){
       st.stuck = 0;
       st.moving = true;

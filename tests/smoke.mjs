@@ -251,6 +251,25 @@ async function testTwin(habitat) {
       return [...new Set(bad)];
     });
     check(clash.length === 0, '트윈 겹침: ' + clash.join(', '));
+    // 여우가 나무와 집 사이 틈에 끼어도 몇 초 안에 돌아 나와야 함 (전에는 40초 넘게 멈춰 있던 자리)
+    const wedged = await page.evaluate(() => {
+      const raf = window.requestAnimationFrame, rd = twin.renderer, draw = rd.render, c = twin.creatures.fox, st = c.state;
+      stopTwin();
+      window.requestAnimationFrame = () => 0;
+      rd.render = () => {};
+      let now = performance.now(), fail = 0;
+      for (let n = 0; n < 10; n++) {
+        Object.assign(st, { ox: -0.241, oz: -1.978, moving: false, timer: 0, act: null, stuck: 0, stride: 0 });
+        let far = 0;
+        for (let i = 0; i < 12 * 20; i++) { animateTwinFrame(now += 50); far = Math.max(far, Math.hypot(st.ox + 0.241, st.oz + 1.978)); }
+        if (far < 0.4) fail++;
+      }
+      rd.render = draw;
+      animateTwinFrame(now += 1);
+      window.requestAnimationFrame = raf;
+      return fail;
+    });
+    check(wedged === 0, `트윈 여우가 틈에서 못 나옴: 10번 중 ${wedged}번`);
   }
 
   // 목록에서 이름을 누르면 카메라가 따라가고, 카드를 닫으면 전체 보기로 돌아옴
