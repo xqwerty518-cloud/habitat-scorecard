@@ -619,6 +619,45 @@ async function testSite() {
     return { out, csv: csv.split('\r\n').length, safe: csv.includes('"\'=1+1"'), paid: [...document.querySelectorAll('.src-level')].filter(e => e.textContent === '본문 유료').length };
   });
   check(fit.out.length === 0, `맞추기 점수가 낮거나 되돌리지 못함: ${fit.out}`);
+  // 현장 기록지: 환산, 모름, 저장, CSV 왕복, 인쇄, 나쁜 값
+  const field = await page.evaluate(async () => {
+    const out = {}, hab = currentHabitat, mode = currentMode, sites = savedSites, keepIn = readInputs();
+    const val = (k, v) => fieldValue(k, v).value;
+    out.rows = Object.values(HABITATS).flatMap(h => h.keys).every(k => FIELD_ROWS[k] && ['출처 기준', '일부 자체 기준', '자체 기준'].includes(FIELD_ROWS[k].basis)) && Object.keys(FIELD_ROWS).length === Object.values(HABITATS).flatMap(h => h.keys).length;
+    // 환산표가 사이트 기준점과 같은지: 기준점 글의 거리·고도·수심을 넣으면 그 눈금이 나와야 한다
+    out.anchors = ['water', 'elev', 'depth'].every(k => SCALE_ANCHORS[k].anchors.every(a => { const m = a.label.match(/([\d,]+)(km|m)/); if (!m || a.label.includes('미만')) return true; return val(k, { [k]: String(Number(m[1].replace(',', '')) * (m[2] === 'km' ? 1000 : 1)) }) === a.v; }));
+    out.dist = val('dist', { dist: '500' }) === 8 && val('dist', { dist: '501' }) === 4 && val('dist', { dist: '5,000' }) === 2 && val('dist', { dist: '20000' }) === 0 && val('dist', { dist: '5000', land: 'farm' }) === 7 && val('dist', { dist: '100', land: 'farm' }) === 8 && val('dist', { land: 'city' }) === 10 && !!fieldValue('dist', { land: 'farm' }).error;
+    out.bad = ['-5', 'abc', '1e3', '=1'].every(x => fieldValue('water', { water: x }).error) && !!fieldValue('veg', { veg: '101' }).error && !!fieldValue('fdepth', { fdepth: '250' }).error && fieldValue('temp', {}).empty && val('slope', { slope: '75' }) === 60 && val('fdepth', { fdepth: '42' }) === 40 && val('wtemp', { wtemp: '-1.2' }) === -1;
+    fieldRecords = []; localStorage.removeItem('field-records');
+    fillFieldForm({ habitat: 'land', v: {} });
+    const set = (id, v) => { document.getElementById(id).value = v; document.getElementById(id).dispatchEvent(new Event('input', { bubbles: true })); };
+    set('fm-name', '=1+1<img src=x onerror=window.fx=1>'.slice(0, 30)); set('fs-water', '150'); set('fs-dist', '3000');
+    out.draft = JSON.parse(localStorage.getItem('field-draft')).v.water === '150';
+    saveFieldRecord();
+    out.saved = JSON.parse(localStorage.getItem('field-records')).length === 1 && localStorage.getItem('field-draft') === null && !document.querySelector('#field-list img') && document.querySelectorAll('#field-list li').length === 1;
+    applyFieldRecord(fieldRecords[0].id);
+    const x = readInputs(), note = document.getElementById('default-note');
+    out.apply = x.water === 6 && x.dist === 3 && x.temp === LAND_DEFAULTS.temp && !note.hidden && note.textContent.startsWith('재지 않은 7개') && !note.textContent.includes('수원');
+    out.score = scoreCsv().includes('"온도, 습도, 식생, 먹이, 고도, 경사, 논 비율"');
+    const seen = [], raw = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (t) { seen.push(t); return raw.apply(this, arguments); }; buildReportPdfBlob(); CanvasRenderingContext2D.prototype.fillText = raw;
+    out.pdf = seen.some(t => t.includes('재지 않은 7개'));
+    updateShareHash(); out.share = JSON.parse(decodeURIComponent(location.hash.slice(3))).f.length === 7; history.replaceState(null, '', location.pathname);
+    saveSite(); out.site = pendingSite.filled.length === 7; cancelSiteModal();
+    setInputs({ temp: 20 }); render(); out.moved = note.textContent.startsWith('재지 않은 6개');
+    resetAll(); out.reset = note.hidden;
+    const csv = fieldCsv('land'), back = readSheet(csv);
+    out.csv = csv.startsWith('\uFEFF') && csv.includes('"\'=1+1') && csv.includes('"모름"') && back.sites.length === 1 && back.sites[0].inputs.water === 6 && back.sites[0].filled.length === 7;
+    out.print = Object.keys(HABITATS).every(h => { const d = document.createElement('div'); d.innerHTML = fieldSheetHtml(h); return d.querySelectorAll('.fp-main tbody tr').length === HABITATS[h].keys.length && d.textContent.includes(FIELD_ALERT) && ['날짜', '조사자', '날씨', '메모'].every(w => d.textContent.includes(w)); });
+    armedKey = ''; removeAllFieldRecords(); const first = fieldRecords.length; removeAllFieldRecords();
+    out.remove = first === 1 && fieldRecords.length === 0 && localStorage.getItem('field-records') === '[]';
+    localStorage.setItem('field-records', JSON.stringify([null, 5, { id: 'a', habitat: 'x' }, { id: 'b', habitat: 'fresh', v: { bed: '99', flow: 7 } }])); loadFieldRecords();
+    out.broken = fieldRecords.length === 1 && !Object.keys(fieldRecords[0].v).length;
+    fieldRecords = []; localStorage.removeItem('field-records'); savedSites = sites; switchHabitat(hab); setInputs(keepIn); switchMode(mode); render();
+    return out;
+  });
+  check(Object.values(field).every(Boolean), `현장 기록지가 다름: ${JSON.stringify(field)}`);
+  check(!await page.evaluate(() => window.fx), '현장 기록의 글자가 HTML로 실행됨');
   // 점수표 CSV: 모든 서식지에서 카드와 같은 값이고, 칸 수가 맞고, 수식으로 시작하는 글자는 막는다
   const table = await page.evaluate(() => {
     const out = {}, hab = currentHabitat, set = { ...taxFilter };

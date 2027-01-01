@@ -28,6 +28,7 @@
   7. `js/twin.js` — 장면·동작 (`TWIN_MOTION`, `initTwin`, `updateTwin`)
   8. `js/site.js` — 사이트 틀: 상단 메뉴, 첫 화면 영상(`initHero`), 연구 사례(`SEOM_STUDY`, `CASE_STUDIES`), 자료 출처 목록 (`initSite`, `updateSeomLive`)
   - `js/sheet.js` — 조사표(CSV) 불러오기: 열 이름 맞추기, 범위·단위 검사, 빈 양식(`readSheet`, `importSheet`, `sheetTemplate`). 빈 값은 기본값으로 채우고 `site.filled`에 남겨 표·CSV·PDF에 밝힌다
+  - `js/field.js` — 현장 조사 기록지: 재는 방법과 환산(`FIELD_ROWS`, `fieldValue`), A4 인쇄(`fieldSheetHtml`), 입력과 기록. 기록은 localStorage(`field-records`, `field-draft`)에만 두고 서버나 백엔드로 보내지 않는다. 기준점(`SCALE_ANCHORS`)을 바꾸면 환산표 `pts`도 맞춘다. 재지 않은 변수는 `app.js`의 `defaultKeys`로 결과·PDF·CSV·공유 링크에 밝힌다
   - `species/*.html`, `sitemap.xml` — 종 소개 페이지. `node tools/species-pages.mjs`가 데이터와 `core.js` 함수로 만든다. **직접 고치지 말고**, 종 데이터·먹이·출처·신뢰도 규칙이나 `index.html`의 변수 이름을 바꾼 뒤에는 다시 만든다(`npm run check`가 낡았는지 확인)
   9. `js/app.js` — `render()` 디스패처, 테마, 공유 링크, PDF, 지점 저장(localStorage `sites`), 조건 맞추기(`fitSpecies`, `fitPair`, `undoFit`), 비교 CSV, **맨 아래 초기화 코드**
   10. `js/analytics.js` — Vercel Web Analytics 설정. 공유 링크 해시를 빼고 보낸다. `?notrack=1`로 연 브라우저(localStorage `va-disable`)와 자동화 브라우저는 보내지 않고, `?notrack=0`으로 되돌린다. 바로 뒤에 `/_vercel/insights/script.js`(Vercel이 배포에서만 제공, 로컬에서는 404가 정상)

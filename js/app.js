@@ -1,9 +1,19 @@
 // 렌더 디스패처, 테마, 공유, PDF, 지점 저장, 초기화
+// 재지 않아 기본값으로 넣은 변수. 사용자가 그 슬라이더를 움직이면 더는 기본값이 아니므로 빠진다
+let defaultKeys = [];
+function usedDefaults(inputs){ return defaultKeys.filter(k=>ACTIVE_KEYS.includes(k) && inputs[k] === HABITATS[currentHabitat].defaults[k]); }
+function defaultsText(inputs){
+  const keys = usedDefaults(inputs);
+  return keys.length ? `재지 않은 ${keys.length}개는 기본값을 썼어요: ${keys.map(k=>LABELS[k]).join(', ')}` : '';
+}
 function render(){
   const inputs = readInputs();
   updateLabels(inputs);
   document.getElementById('interpret-line').textContent = interpret(inputs);
   updateSeomLive();
+  const note = document.getElementById('default-note'), text = defaultsText(inputs);
+  if(note.textContent !== text) note.textContent = text;
+  note.hidden = !text;
   // 좁은 화면에서는 결과가 슬라이더 아래로 멀리 있어, 움직이는 동안 최고 종을 여기에도 보여준다
   document.getElementById('panel-top').textContent = topLine(rankSpecies(inputs));
   if(currentMode==='calc'){ renderCalc(inputs); renderWarm(inputs); }
@@ -27,11 +37,12 @@ function fitSpecies(id){
   const sp = activeSpecies().find(s=>s.id === id);
   if(!sp || noBasis(sp)) return;
   stopSeason();
-  beforeFit = { habitat:currentHabitat, inputs:readInputs() };
+  beforeFit = { habitat:currentHabitat, inputs:readInputs(), defaults:defaultKeys };
   const next = {};
   (sp.limits || []).forEach(l=>{ next[l.key] = l.full; });
   Object.keys(sp.factors).forEach(k=>{ next[k] = idealOf(sp.factors[k]); });
   setInputs(next);
+  defaultKeys = [];
   showUndoFit();
   render();
   toast(`${sp.name}에 맞는 조건으로 바꿨어요. 근거가 없는 변수는 자체 기준값이에요`);
@@ -76,8 +87,9 @@ function fitPair(){
   const a = get('coexist-a'), b = get('coexist-b');
   if(!a || !b || noBasis(a) || noBasis(b)) return;
   stopSeason();
-  beforeFit = { habitat:currentHabitat, inputs:readInputs() };
+  beforeFit = { habitat:currentHabitat, inputs:readInputs(), defaults:defaultKeys };
   setInputs(bestPairInputs(a, b, beforeFit.inputs));
+  defaultKeys = [];
   showUndoFit();
   render();
   toast(`${a.name}, ${b.name}의 조건을 함께 맞췄어요. 자체 기준값도 섞여 있어요`);
@@ -87,8 +99,9 @@ function loadSite(id){
   const site = savedSites.find(s=>String(s.id) === id && s.habitat === currentHabitat);
   if(!site) return;
   stopSeason();
-  beforeFit = { habitat:currentHabitat, inputs:readInputs() };
+  beforeFit = { habitat:currentHabitat, inputs:readInputs(), defaults:defaultKeys };
   setInputs(Object.fromEntries(ACTIVE_KEYS.filter(k=>Number.isFinite(site.inputs[k])).map(k=>[k, site.inputs[k]])));
+  defaultKeys = Array.isArray(site.filled) ? site.filled.filter(k=>ACTIVE_KEYS.includes(k)) : [];
   showUndoFit();
   render();
   // 슬라이더 간격보다 촘촘한 조사값은 가까운 눈금으로 맞춰진다
@@ -96,7 +109,7 @@ function loadSite(id){
   toast(`"${site.name}" 조건을 불러왔어요${rounded ? '. 일부 값은 슬라이더 눈금에 맞췄어요' : ''}`);
 }
 function undoFit(){
-  if(beforeFit && beforeFit.habitat === currentHabitat) setInputs(beforeFit.inputs);
+  if(beforeFit && beforeFit.habitat === currentHabitat){ setInputs(beforeFit.inputs); defaultKeys = beforeFit.defaults; }
   beforeFit = null;
   showUndoFit();
   render();
@@ -105,6 +118,7 @@ function undoFit(){
 function resetAll(){
   const defaults = HABITATS[currentHabitat].defaults;
   ACTIVE_KEYS.forEach(f=>{ document.getElementById(f).value = defaults[f]; });
+  defaultKeys = [];
   document.getElementById('version-note').hidden = true;
   render();
 }
@@ -146,6 +160,8 @@ function toggleTheme(){
 // ---- 공유 링크 ----
 function updateShareHash(){
   const state = { h: currentHabitat, m: currentMode, v: readInputs(), d: DATA_VERSION };
+  const filled = usedDefaults(state.v);
+  if(filled.length) state.f = filled;
   try{
     history.replaceState(null, '', '#s=' + encodeURIComponent(JSON.stringify(state)));
   }catch(e){}
@@ -168,6 +184,7 @@ function restoreFromHash(){
         const n = Number(state.v[k]);
         if(Number.isFinite(n)) document.getElementById(k).value = n;
       });
+      if(Array.isArray(state.f)) defaultKeys = ACTIVE_KEYS.filter(k=>state.f.includes(k));
       // 버전이 없는 링크는 버전을 적기 전에 만든 링크다. 종 소개 페이지의 링크는 조건(v)이 없어 여기 오지 않는다
       document.getElementById('version-note').hidden = state.d === DATA_VERSION;
     }
@@ -276,6 +293,7 @@ function buildReportPdfBlob(){
     g.font = "700 10px 'Noto Sans KR', sans-serif"; g.fillStyle = '#2D372A'; g.fillText(document.querySelector(`label[for="${k}"]`).closest('.field').querySelector('.field-value').textContent, x + w, y);
   });
   y += 17;
+  if(defaultsText(inputs)) body(defaultsText(inputs), 9.5);
   y += 6;
   ruleLine();
 
@@ -303,7 +321,7 @@ function buildReportPdfBlob(){
       const rows = filteredSpecies().map(sp=>({ sp, totals:sites.map(s=>scoreSpecies(sp, s.inputs).total) }));
       body(`적합 이상인 종: ${sites.map((s,i)=>`[${s.name}] ${rows.filter(r=>r.totals[i] >= 60 && !noBasis(r.sp)).length}종`).join('   ·   ')}`, 10);
       const filled = sites.filter(s=>filledLabels(s).length);
-      if(filled.length) body(`조사표에 없어 기본값으로 채움: ${filled.map(s=>`[${s.name}] ${filledLabels(s).join(', ')}`).join('   ·   ')}`, 10);
+      if(filled.length) body(`재지 않아 기본값으로 채움: ${filled.map(s=>`[${s.name}] ${filledLabels(s).join(', ')}`).join('   ·   ')}`, 10);
       rows.forEach(({ sp, totals })=>{
         if(noBasis(sp)){ body(`${sp.name} (신뢰도 ${confidence(sp).level}): ${LACK_TEXT}`, 10); return; }
         const best = Math.max(...totals), differ = best > Math.min(...totals);
@@ -416,13 +434,13 @@ function scoreCsv(){
   const links = src=>src ? [src.url, ...links(src.also)] : [];
   const rows = [['순위', '종', '학명', '점수', '최저점', '최고점', '신뢰도', '생존 한계 반영(0~1)',
     ...keys.map(k=>`입력 ${LABELS[k]}(${unit(k)})`), ...keys.flatMap(k=>[`${LABELS[k]} 점수(0~1)`, `${LABELS[k]} 근거`]),
-    '비고', '출처 링크', '서식지', '데이터 버전', '저장한 날짜']];
+    '비고', '기본값으로 넣은 변수', '출처 링크', '서식지', '데이터 버전', '저장한 날짜']];
   [...ranked, ...refs].forEach((r, i)=>{
     const sp = r.sp, lack = noBasis(sp), range = scoreRange(sp, r);
     const note = [lowReason(sp), !lack && !range && '모든 변수에 근거가 있어 점수 범위가 없어요'].filter(Boolean).join('. ');
     rows.push([i < ranked.length ? i+1 : '참고', sp.name, sp.latin, lack ? LACK_TEXT : r.total, range ? range.low : '', range ? range.high : '', confidence(sp).level, lack ? '' : round(r.gate, 3),
       ...keys.map(k=>round(inputs[k], 2)), ...keys.flatMap(k=>k in sp.factors ? [lack ? '' : round(r.perFactor[k], 3), sp.factors[k].basis] : ['', '쓰지 않음']),
-      note, links(sp.src).join(' | '), HABITATS[currentHabitat].label, DATA_VERSION, date]);
+      note, usedDefaults(inputs).map(k=>LABELS[k]).join(', '), links(sp.src).join(' | '), HABITATS[currentHabitat].label, DATA_VERSION, date]);
   });
   return '\uFEFF' + rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 }
@@ -448,7 +466,8 @@ function saveCsv(text, filename){
 // ---- 지점 저장 모달 (native prompt() 대신 자체 UI 사용) ----
 let pendingSite = null;
 function saveSite(){
-  pendingSite = { habitat: currentHabitat, inputs: readInputs() };
+  const inputs = readInputs(), filled = usedDefaults(inputs);
+  pendingSite = Object.assign({ habitat: currentHabitat, inputs }, filled.length ? { filled } : {});
   const input = document.getElementById('site-name-input');
   input.value = '';
   document.getElementById('name-modal').style.display = 'flex';
@@ -746,7 +765,9 @@ document.getElementById('twin-filters').addEventListener('click', e=>{
 // ---- 버튼 ----
 // CSP가 인라인 onclick을 막으므로 data-action에 적힌 이름을 여기서 찾아 실행한다. 목록에 없는 이름은 무시한다.
 const ACTIONS = {
-  switchHabitat, switchMode, toggleTheme, resetAll, saveSite, toggleSeason, shareLink, exportReport, exportScoreCsv, copyCitation, openChangelog,
+  switchHabitat, switchMode, toggleTheme, resetAll, saveSite, toggleSeason, shareLink, exportReport, exportScoreCsv, copyCitation,
+  switchFieldHabitat, printFieldSheet, applyFieldRecord, saveFieldRecord, clearFieldForm, editFieldRecord, removeFieldRecord, removeAllFieldRecords, exportFieldCsv,
+  openChangelog,
   toggleModeledOnly, fitSpecies, fitPair, swapChange, loadSite, pickSheet, downloadSheetTemplate, undoSheet, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrustSort, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
   resetTax: ()=>onTaxChange('family', ''),
 };
@@ -774,6 +795,7 @@ document.getElementById('results-title').textContent =
 initCards(activeSpecies());
 initDirectory();
 initSite();
+initField();
 render();
 loadSites();
 initBackend();

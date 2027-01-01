@@ -45,7 +45,7 @@
   .site-tools{display:flex;gap:8px;}
   .menu-btn{display:none;align-items:center;padding:9px 12px;border-radius:6px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;}
   .menu-btn svg{width:16px;height:16px;display:block;}
-  @media (max-width:860px){
+  @media (max-width:899px){
     .menu-btn{display:inline-flex;}
     .site-tools{margin-left:auto;}
     .site-nav{display:none;order:3;width:100%;margin:0;flex-direction:column;gap:0;}
@@ -167,6 +167,34 @@
   .change-log .change-note{margin:8px 18px 0;font-size:13px;}
   .cite-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;}
   .cite-box p{margin:0;flex:1 1 260px;min-width:0;overflow-wrap:anywhere;font-size:14px;line-height:1.7;}
+  /* ---- 현장 조사 기록지 ---- */
+  #field .version-note{margin:0 0 16px;font-weight:600;}
+  .field-top-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;}
+  .fs-meta,.fs-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px 24px;}
+  .fs-meta{padding-bottom:18px;}
+  .fs-meta label,.fs-memo,.fs-land{display:grid;gap:6px;font-size:13px;color:var(--ink-soft);}
+  #field-form input,#field-form select,#field-form textarea{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:16px;}
+  #field-form :is(input,select,textarea):focus-visible{outline:2px solid var(--sage);outline-offset:1px;}
+  #field-form [aria-invalid="true"]{border-color:var(--rust);}
+  #field-form ::placeholder{color:var(--ink-soft);opacity:1;}
+  .fs-row{padding:14px 0;border-top:1px solid var(--line);min-width:0;}
+  .fs-name{font-size:14px;font-weight:600;margin-right:4px;}
+  .fs-how{margin:4px 0 8px;font-size:13px;line-height:1.6;color:var(--ink-soft);}
+  .fs-control{display:flex;align-items:center;gap:8px;}
+  .fs-unit{flex-shrink:0;min-width:38px;font-size:13px;color:var(--ink-soft);}
+  .fs-land{margin-top:8px;}
+  .fs-out{margin:8px 0 0;font-size:13px;color:var(--ink);}
+  .fs-out span{color:var(--ink-soft);}
+  .fs-out .field-bad{color:var(--rust);font-weight:600;}
+  .fs-memo{padding-top:14px;border-top:1px solid var(--line);}
+  .fs-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;}
+  .fs-actions[hidden]{display:none;}
+  .field-saved h3{margin:0 0 6px;font-size:16px;outline-offset:4px;}
+  .field-saved p{margin:0;font-size:13px;color:var(--ink-soft);}
+  .field-saved ul{list-style:none;margin:10px 0 0;padding:0;}
+  .field-saved li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;}
+  .field-saved li .fs-actions{margin:0;}
+  #field-print{display:none;}
   .version-note{margin:14px 0 0;padding:10px 14px;border:1px solid var(--amber);border-radius:8px;font-size:13.5px;line-height:1.6;}
   .text-btn{padding:0;border:0;background:none;font:inherit;font-weight:600;color:var(--sage-deep);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
   .source-group a{color:var(--sage-deep);white-space:nowrap;}
@@ -608,4 +636,22 @@
     .layout{grid-template-columns:1fr;gap:0;}
     .cards{grid-template-columns:1fr 1fr;}
     .card{break-inside:avoid;border-color:#999;}
+    body.print-field > *:not(#field-print){display:none !important;}
+    body.print-field #field-print{display:block;page:field;color:#000;font-size:9.5pt;line-height:1.4;}
+    #field-print h1{margin:0 0 8px;font-size:15pt;}
+    #field-print table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8px;}
+    #field-print th,#field-print td{border:1px solid #555;padding:4px 7px;text-align:left;vertical-align:middle;}
+    #field-print small{display:block;font-size:8pt;font-weight:400;color:#333;}
+    #field-print .fp-head th{width:13%;}
+    #field-print .fp-head td{height:26px;}
+    #field-print .fp-main th:nth-child(1){width:19%;}
+    #field-print .fp-main th:nth-child(3){width:31%;}
+    #field-print tr{break-inside:avoid;}
+    #field-print .fp-main tbody tr{height:60px;}
+    #field-print .fp-line{display:inline-block;width:84px;height:24px;border-bottom:1px solid #000;}
+    #field-print .fp-check{display:inline-block;margin-right:8px;white-space:nowrap;}
+    #field-print .fp-memo{height:150px;border:1px solid #555;padding:5px 7px;}
+    #field-print p{margin:6px 0 0;font-size:8.5pt;}
+    #field-print .fp-alert{font-size:10pt;font-weight:700;}
   }
+  @page field{size:A4 portrait;margin:12mm;}
