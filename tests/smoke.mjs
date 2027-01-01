@@ -504,6 +504,19 @@ async function testLinkAndSeason() {
   check(await page.$eval('#temp', el => el.value) === '30', '공유 링크의 슬라이더 값이 복원되지 않음');
   check(await page.$eval('#site-name-input', el => el.value) === '', '공유 링크가 슬라이더가 아닌 요소 값을 바꿈');
   check(await page.$eval('#hum', el => el.value) === '65', '공유 링크의 숫자가 아닌 값이 반영됨');
+  // 데이터 버전: 예전 링크(버전 없음 또는 다름)에만 안내하고, 지금 만든 링크와 종 소개 페이지 링크에는 안내하지 않는다
+  const note = () => page.$eval('#version-note', e => !e.hidden && e.getBoundingClientRect().height > 0);
+  const openLink = async state => { await page.goto('about:blank'); await page.goto('http://local/index.html#s=' + encodeURIComponent(JSON.stringify(state))); await page.waitForTimeout(300); };
+  check(await note(), '버전이 없는 예전 링크에 안내가 없음');
+  const now = await page.evaluate(() => { updateShareHash(); return { state: JSON.parse(decodeURIComponent(location.hash.slice(3))), v: DATA_VERSION, foot: document.querySelector('.footer-version').textContent }; });
+  check(now.state.d === now.v && now.foot === '데이터 버전 ' + now.v, `공유 링크나 화면 아래에 데이터 버전이 없음: ${JSON.stringify(now)}`);
+  await openLink(now.state); check(!await note(), '지금 버전의 링크에 안내가 보임');
+  await openLink({ h: 'land', m: 'calc', sp: 'otter' }); check(!await note(), '종 소개 페이지 링크에 안내가 보임');
+  await openLink({ ...now.state, d: '<img src=x>' }); check(await note(), '다른 버전의 링크에 안내가 없음');
+  await page.focus('#version-note button'); await page.keyboard.press('Enter');
+  check(await page.evaluate(() => document.getElementById('change-log').open && document.activeElement.closest('#change-log') && document.querySelectorAll('#change-log-body li').length === CHANGELOG.reduce((n, e) => n + e.rows.length, 0)), '변경 기록이 열리지 않음');
+  await page.evaluate(() => resetAll()); check(!await note(), '기본값으로 되돌려도 안내가 남음');
+  await openLink({ h: 'land', m: 'calc', v: { temp: 30 } });
 
   // 계절 재생: 슬라이더가 보간되며 움직이고, 멈추면 정수 값·step 1로 돌아와야 함
   await page.click('#tab-land');

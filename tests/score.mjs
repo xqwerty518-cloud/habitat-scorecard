@@ -1,12 +1,13 @@
 // 점수 시험: 생존 한계와 신뢰도가 정한 값대로 나오는지 브라우저 없이 확인한다. 실행: node tests/score.mjs
 import fs from 'node:fs';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 import { classify } from './check-links.mjs';
 
 const read = f => fs.readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
 const ctx = vm.createContext({ localStorage: { getItem: () => null }, document: { getElementById: () => null, querySelectorAll: () => [] }, window: {} });
-vm.runInContext(read('data/species.js') + '\n' + read('core.js') + '\n;globalThis.api = { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence, noBasis, lowReason, scoreRange, rangeText };', ctx);
-const { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence, noBasis, lowReason, scoreRange, rangeText } = ctx.api;
+vm.runInContext(read('data/changes.js') + '\n' + read('data/species.js') + '\n' + read('core.js') + '\n;globalThis.api = { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence, noBasis, lowReason, scoreRange, rangeText, CHANGELOG, DATA_VERSION };', ctx);
+const { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence, noBasis, lowReason, scoreRange, rangeText, CHANGELOG, DATA_VERSION } = ctx.api;
 
 const fail = [];
 // 종마다 카드에 넣을 그림이 있어야 한다. 없으면 node tools/portraits.mjs로 다시 찍는다
@@ -93,6 +94,21 @@ ALL_SPECIES.forEach(sp => {
   }
 });
 same('점수 범위 문구', [rangeText({ low: 40, high: 70 }), rangeText({ low: 0, high: 0 }), rangeText(null)], ['근거 없는 변수에 따라 40~70점', '근거 없는 변수가 달라도 0점', '']);
+
+// 변경 기록: 종 데이터를 바꾸면 js/data/changes.js 맨 위에 새 항목(새 버전)을 더하고 아래 두 값을 고친다
+const dataHash = crypto.createHash('sha256').update(JSON.stringify(ALL_SPECIES.map(s => [s.name, s.factors, s.limits, s.confCap, s.lack]))).digest('hex').slice(0, 12);
+same('데이터 버전과 종 데이터 지문(바뀌었으면 변경 기록을 더하세요)', [DATA_VERSION, dataHash], ['2026-12-31', '164565894fc1']);
+same('변경 기록은 새것부터', CHANGELOG.map(e => e.v), CHANGELOG.map(e => e.v).sort().reverse());
+const known = new Set(ALL_SPECIES.map(s => s.name)), seen = new Set();
+CHANGELOG.forEach(e => e.rows.forEach(r => {
+  [r.sp].flat().forEach(n => { if (!known.has(n)) fail.push(`변경 기록에 없는 종: ${n}`); });
+  if (!r.why || (!r.k && !r.what)) fail.push(`변경 기록이 비어 있음: ${e.v} ${r.sp}`);
+  // 종과 변수마다 가장 최근 기록의 '바뀐 뒤' 값이 지금 데이터와 같아야 한다
+  if (!r.k || seen.has(r.sp + r.k)) return;
+  seen.add(r.sp + r.k);
+  const d = by(r.sp).factors[r.k];
+  same(`변경 기록 ${r.sp} ${r.k}`, r.to, d.type === 'range' ? `${d.lo}~${d.hi}` : d.target);
+}));
 
 // 신뢰도
 const levels = {};

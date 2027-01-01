@@ -105,6 +105,7 @@ function undoFit(){
 function resetAll(){
   const defaults = HABITATS[currentHabitat].defaults;
   ACTIVE_KEYS.forEach(f=>{ document.getElementById(f).value = defaults[f]; });
+  document.getElementById('version-note').hidden = true;
   render();
 }
 
@@ -144,7 +145,7 @@ function toggleTheme(){
 
 // ---- 공유 링크 ----
 function updateShareHash(){
-  const state = { h: currentHabitat, m: currentMode, v: readInputs() };
+  const state = { h: currentHabitat, m: currentMode, v: readInputs(), d: DATA_VERSION };
   try{
     history.replaceState(null, '', '#s=' + encodeURIComponent(JSON.stringify(state)));
   }catch(e){}
@@ -167,6 +168,8 @@ function restoreFromHash(){
         const n = Number(state.v[k]);
         if(Number.isFinite(n)) document.getElementById(k).value = n;
       });
+      // 버전이 없는 링크는 버전을 적기 전에 만든 링크다. 종 소개 페이지의 링크는 조건(v)이 없어 여기 오지 않는다
+      document.getElementById('version-note').hidden = state.d === DATA_VERSION;
     }
   }catch(e){ /* 무시하고 기본값으로 진행 */ }
 }
@@ -260,7 +263,7 @@ function buildReportPdfBlob(){
   const inputs = readInputs();
 
   heading('서식지 적합도 리포트', 18);
-  body(new Date().toLocaleString('ko-KR') + '   ·   ' + HABITATS[currentHabitat].label + ' 생태계', 9.5);
+  body(new Date().toLocaleString('ko-KR') + '   ·   ' + HABITATS[currentHabitat].label + ' 생태계   ·   데이터 버전 ' + DATA_VERSION, 9.5);
   y += 4;
   body(interpret(inputs), 11);
   ruleLine();
@@ -577,6 +580,7 @@ function setCardOrder(grouped, byTrust){
 }
 function switchHabitat(h){
   if(h === currentHabitat) return;
+  document.getElementById('version-note').hidden = true; // 링크로 받은 조건을 떠났다
   stopSeason();
   hideTwinInfo();
   currentHabitat = h;
@@ -724,7 +728,7 @@ document.getElementById('twin-filters').addEventListener('click', e=>{
 // ---- 버튼 ----
 // CSP가 인라인 onclick을 막으므로 data-action에 적힌 이름을 여기서 찾아 실행한다. 목록에 없는 이름은 무시한다.
 const ACTIONS = {
-  switchHabitat, switchMode, toggleTheme, resetAll, saveSite, toggleSeason, shareLink, exportReport,
+  switchHabitat, switchMode, toggleTheme, resetAll, saveSite, toggleSeason, shareLink, exportReport, openChangelog,
   toggleModeledOnly, fitSpecies, fitPair, swapChange, loadSite, pickSheet, downloadSheetTemplate, undoSheet, undoFit, exportCompareCsv, toggleTaxGroup, toggleTrustSort, toggleTrust, toggleTwinMotion, hideTwinInfo, applySeomConditions, cancelSiteModal, confirmSiteModal,
   resetTax: ()=>onTaxChange('family', ''),
 };

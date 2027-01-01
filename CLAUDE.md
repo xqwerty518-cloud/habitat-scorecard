@@ -16,7 +16,7 @@
 ## 구조
 
 - `index.html` — 마크업만. 스크립트는 아래 순서로 로드되며 **순서가 중요하다** (전역 변수/함수를 공유하는 일반 `<script>`, 모듈 아님).
-  1. `js/data/species.js` — 환경 변수 키/라벨/기본값, `LAND_SPECIES`, `FRESH_SPECIES`, `MARINE_SPECIES`, `HABITATS`(서식지별 키·기본값·종), `TAXONOMY`(과·속), `FULL_SPECIES_LIST`(282종), `SEASON_CURVES`
+  1. `js/data/species.js` — 환경 변수 키/라벨/기본값, `LAND_SPECIES`, `FRESH_SPECIES`, `MARINE_SPECIES`, `HABITATS`(서식지별 키·기본값·종), `TAXONOMY`(과·속), `FULL_SPECIES_LIST`(282종), `SEASON_CURVES` 이어서 `js/data/changes.js`(데이터 버전과 변경 기록)를 읽는다. 종 데이터를 고치면 여기 맨 위에 항목을 더한다.
   2. `js/data/prey.js` — 종별 먹이원 `PREY_BY_NAME`(국명이 키), 먹이 유형 `PREY_GUILDS`. 전체 목록에 종을 더하면 여기에도 넣는다
   3. `js/core.js` — 상태 변수, 점수 계산(`factorScore`, `scoreSpecies`, 생존 한계 `limitGate`), 신뢰도(`confidence`), 카드·비교·공존·전체 목록 렌더링, 전후 비교(`changeParts`: 점수 차이를 변수별 몫으로 나눔)
      (그 앞에 `js/data/twin-places.js` — 트윈에서 종마다 두는 자리 `TWIN_PLACES`. 근거 없는 자리는 `est:true`)

@@ -13,6 +13,7 @@ https://habitat-scorecard.vercel.app
 index.html            마크업
 css/style.css         스타일 (라이트/다크 토큰)
 js/data/species.js    종 데이터, 282종 목록
+js/data/changes.js    데이터 버전과 변경 기록 (종 데이터를 고치면 맨 위에 새 항목)
 js/core.js            점수 계산, 카드·비교·공존·목록
 js/data/twin-places.js 디지털 트윈에서 종마다 두는 자리
 js/twin-scene.js      디지털 트윈 배경 (지형·물·집·선박·먹이)

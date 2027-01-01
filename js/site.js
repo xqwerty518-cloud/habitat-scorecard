@@ -142,6 +142,29 @@ function renderScales(){
   ref.textContent = METHOD_REF.t;
 }
 
+// ---- 변경 기록 (데이터: CHANGELOG) ----
+const CHANGE_UNITS = { slope:'°', paddy:'%', fdepth:'cm', flow:'cm/s', wtemp:'℃', fwtemp:'℃' };
+function changeText(r){
+  if(!r.k) return r.what;
+  const unit = CHANGE_UNITS[r.k] || '';
+  return r.from === null ? `${LABELS[r.k]} 새로 넣음: ${r.to}${unit}` : `${LABELS[r.k]} ${r.from}${unit} → ${r.to}${unit}`;
+}
+function renderChangelog(){
+  document.querySelectorAll('[data-version]').forEach(el=>{ el.textContent = DATA_VERSION; });
+  document.getElementById('change-log-count').textContent = `${CHANGELOG.length}번`;
+  document.getElementById('change-log-body').innerHTML = `<p class="change-note">날짜는 한국 시간이고, 파일 저장 기록(git)에서 확인한 것만 적었습니다. 단위가 없는 숫자는 0~10 눈금입니다. 근거의 종류만 바뀌면 점수는 그대로이고 신뢰도만 달라집니다.</p>`
+    + CHANGELOG.map(e=>`<h4>${escapeHtml(e.v)}</h4><ul>${e.rows.map(r=>{
+      const many = Array.isArray(r.sp) && r.sp.length > 1;
+      return `<li><strong>${many ? `${r.sp.length}종` : escapeHtml(String(r.sp))}</strong><div><p class="change-what">${escapeHtml(changeText(r))}</p>${many ? `<p>${escapeHtml(r.sp.join(', '))}</p>` : ''}<p>${escapeHtml(r.why)}</p></div></li>`;
+    }).join('')}</ul>`).join('');
+}
+function openChangelog(){
+  const box = document.getElementById('change-log');
+  box.open = true;
+  box.scrollIntoView({ block:'start' });
+  box.querySelector('summary').focus({ preventScroll:true });
+}
+
 // ---- 첫 화면 영상 ----
 // 디지털 트윈을 미리 녹화한 영상 세 편을 차례로 보여 준다. 한 편이 끝나면 다음 서식지로 넘어간다.
 // 화면 밖이거나 다른 탭을 보는 동안, '동작 줄이기'를 켠 기기에서는 재생하지 않는다.
@@ -206,6 +229,7 @@ function initSite(){
   });
   renderSources();
   renderScales();
+  renderChangelog();
   document.getElementById('menu-btn').addEventListener('click', e=>{
     setMenuOpen(e.currentTarget.getAttribute('aria-expanded') !== 'true');
   });

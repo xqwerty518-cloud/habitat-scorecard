@@ -21,6 +21,8 @@ description: 이미 있는 종의 데이터(등급, 학명, 서식 수치 factor
 - `factors`의 형식(`range`/`target`, `softness`, `tol`, `weight`)은 `add-species` 3단계 설명을 따른다. 한 번에 한 종씩.
 - 282종 목록 전체를 개정판으로 바꾸는 큰 작업이면 바뀐 행만 diff로 정리해 사용자에게 먼저 확인받는다.
 
+- `factors`, `limits`, `confCap`, `lack`, 근거 종류를 바꾸거나 종을 더하면 `js/data/changes.js` 맨 위에 새 항목을 더한다. 그 항목의 `v`(한국 날짜, 같은 날 또 바꾸면 `2026-12-31.2`)가 데이터 버전이 된다. `tests/score.mjs`의 버전과 지문도 고친다.
+
 ## 3. 검증
 
 - `check-site` 스킬.
