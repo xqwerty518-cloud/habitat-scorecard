@@ -262,8 +262,8 @@ const FRESH_SPECIES = [
     fdepth:{type:'range',lo:30,hi:100,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:0,hi:20,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:1,tol:8,weight:1,basis:'경향'}, plant:{type:'target',target:8,tol:6,weight:2,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }] },
   { id:'semotilus', name:'버들가지', latin:'Rhynchocypris semotilus', code:'PI-10', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
-    src:{ text:'수심 0.3~1.3m, 유속 6.2~9.9cm/s, 송현천 수생식물 피도 42.2%, 찬물에 사는 냉수성', url:'https://koreascience.kr/article/JAKO202332559570966.page?lang=ko', level:'수치',
-      also:{ text:'같은 조사: 하천정비공사로 서식지가 교란됨', url:'https://koreascience.kr/article/JAKO202332559570966.page?lang=ko', level:'방향' } }, factors:{
+    src:{ text:'세 하천 비교: 평균 유속 6.2~9.9cm/s, 평균 수심 34.5~65.6cm. 수생식물 피도는 송현천 42.2%, 다른 두 하천은 매우 낮음. 바닥은 작은돌부터 큰바위까지 하천마다 다름', url:'https://www.koreascience.or.kr/article/JAKO202510450407742.page', level:'수치',
+      also:{ text:'송현천 생활사 조사: 지점 수심 0.3~1.5m. 하천정비공사로 서식지가 교란됨', url:'https://koreascience.kr/article/JAKO202332559570966.page?lang=ko', level:'방향' } }, factors:{
     fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:1.5,basis:'경향'}, fdepth:{type:'range',lo:30,hi:130,softness:60,softLo:30,weight:1.6,basis:'수치'}, flow:{type:'range',lo:6,hi:10,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:8,tol:5,weight:1.8,basis:'없음'}, plant:{type:'target',target:4,tol:6,weight:1.6,basis:'수치'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:15, zero:0, basis:'제안' }, { key:'fwtemp', full:25, zero:30, basis:'제안' }] },
   { id:'choii', name:'미호종개', latin:'Cobitis choii', code:'PI-11', status:'멸종위기 야생생물 I급', habitat:'fresh', cls:'어류',
@@ -368,7 +368,7 @@ const SOURCE_SCOPE = {
   koreensis:{ river:{ name:'섬진강', keys:['fdepth','flow','bed'] } },
   mylodon:{ spawn:['fdepth','flow'], river:{ name:'무주남대천', keys:['flow'] } },
   pseudosericeus:{ river:{ name:'금당천', keys:['bed','plant'] } },
-  semotilus:{ river:{ name:'송현천', keys:['fdepth','flow','plant'] } },
+  semotilus:{ river:{ name:'송현천', keys:['plant'] } },
   choii:{ river:{ name:'지천', keys:['fwtemp','fdepth'] } },
   spottedloach:{ river:{ name:'자호천', keys:['fdepth','flow','bed'] } },
   brevicorpus:{ river:{ name:'', keys:['fdepth','flow'] } },
