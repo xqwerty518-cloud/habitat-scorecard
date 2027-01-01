@@ -300,7 +300,7 @@ const FRESH_SPECIES = [
     limits:[{ key:'fdepth', full:25, zero:0, basis:'제안' }] },
   { id:'lenok', name:'열목어', latin:'Brachymystax lenok tsinlingensis', code:'PI-17', status:'멸종위기 야생생물 II급', habitat:'fresh', cls:'어류',
     src:{ text:'수온 20℃ 이하, 계방천 최적 수심 0.45~0.55m와 1m 이상, 유속 0.55~0.65m/s, 큰바위', url:'https://koreascience.kr/article/JAKO202122558827266.page?lang=ko', level:'수치',
-      also:{ text:'분포 조사: 위협요인은 하천정비공사, 저수지와 교량 건설, 오염수, 피서객, 보', url:'https://koreascience.kr/article/JAKO202123258341413.page', level:'방향',
+      also:{ text:'전국 150곳 조사: 나온 67곳은 대부분 가장 깊은 곳이 1~2m, 바닥은 주로 큰돌 70~80%. 위협요인은 하천정비공사, 저수지와 교량 건설, 오염수, 피서객, 보', url:'https://koreascience.kr/article/JAKO202123258341413.page', level:'수치',
       also:{ text:'기후변화 예측(2026): 찬물 어류 5종의 서식지가 모든 시나리오에서 계속 줄어듦', url:'https://link.springer.com/article/10.1007/s11355-026-00717-5', level:'방향' } } }, factors:{
     fwtemp:{type:'range',lo:0,hi:20,softness:10,weight:2.6,basis:'수치'}, fdepth:{type:'range',lo:45,hi:200,softness:60,softLo:45,weight:1.6,basis:'수치'}, flow:{type:'range',lo:55,hi:65,softness:40,weight:2,basis:'수치'}, bed:{type:'target',target:10,tol:5,weight:1.8,basis:'경향'}, fdist:{type:'target',target:1,tol:7,weight:1.4,basis:'경향'} },
     limits:[{ key:'fdepth', full:22.5, zero:0, basis:'제안' }, { key:'fwtemp', full:25, zero:30, basis:'제안' }] },
@@ -373,7 +373,7 @@ const SOURCE_SCOPE = {
   spottedloach:{ river:{ name:'자호천', keys:['fdepth','flow','bed'] } },
   brevicorpus:{ river:{ name:'', keys:['fdepth','flow'] } },
   obesus:{ spawn:['fdepth','flow','bed'], river:{ name:'고산천', keys:['fdepth','flow','bed'] } },
-  lenok:{ river:{ name:'계방천', keys:['fdepth','flow','bed'] } },
+  lenok:{ river:{ name:'계방천', keys:['flow'] } },
   kawamebari:{ river:{ name:'보성강', keys:['fdepth','flow','bed','plant'] } },
   phoxinus:{ river:{ name:'어천', keys:['fwtemp','fdepth','flow','bed'] } },
   signifer:{ spawn:['flow'], river:{ name:'홍천강', keys:['flow'] } },

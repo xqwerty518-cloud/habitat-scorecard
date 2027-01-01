@@ -115,11 +115,11 @@ Object.entries(SOURCE_SCOPE).forEach(([id, s]) => {
   if (!sp) { fail.push(`자료 조건에 없는 종: ${id}`); return; }
   [...(s.spawn || []), ...(s.river ? s.river.keys : [])].forEach(k => { if (!sp.factors[k] || sp.factors[k].basis === '없음' || k === 'fdist') fail.push(`${sp.name} ${k}: 자료 조건을 붙일 수 없는 변수`); });
 });
-same('자료 조건', [scopeOf(by('돌상어'), 'flow'), scopeOf(by('열목어'), 'flow'), scopeOf(by('열목어'), 'fwtemp')], [['산란기 기준', '한 하천 기준'], ['한 하천 기준'], []]);
+same('자료 조건', [scopeOf(by('돌상어'), 'flow'), scopeOf(by('열목어'), 'flow'), scopeOf(by('열목어'), 'fdepth')], [['산란기 기준', '한 하천 기준'], ['한 하천 기준'], []]);
 
 // 변경 기록: 종 데이터를 바꾸면 js/data/changes.js 맨 위에 새 항목(새 버전)을 더하고 아래 두 값을 고친다
 const dataHash = crypto.createHash('sha256').update(JSON.stringify(ALL_SPECIES.map(s => [s.name, s.factors, s.limits, s.confCap, s.lack]))).digest('hex').slice(0, 12);
-same('데이터 버전과 종 데이터 지문(바뀌었으면 변경 기록을 더하세요)', [DATA_VERSION, dataHash], ['2027-01-01', '164565894fc1']);
+same('데이터 버전과 종 데이터 지문(바뀌었으면 변경 기록을 더하세요)', [DATA_VERSION, dataHash], ['2027-01-02', '164565894fc1']);
 same('변경 기록은 새것부터', CHANGELOG.map(e => e.v), CHANGELOG.map(e => e.v).sort().reverse());
 const known = new Set(ALL_SPECIES.map(s => s.name)), seen = new Set();
 CHANGELOG.forEach(e => e.rows.forEach(r => {
