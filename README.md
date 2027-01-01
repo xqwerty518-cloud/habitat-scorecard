@@ -15,6 +15,8 @@ css/style.css         스타일 (라이트/다크 토큰)
 js/data/species.js    종 데이터, 282종 목록
 js/data/changes.js    데이터 버전과 변경 기록 (종 데이터를 고치면 맨 위에 새 항목)
 js/field.js           현장 조사 기록지 (인쇄, 입력, 환산, 이 기기에만 저장)
+js/map.js             지도에서 지점 고르기 (격자 읽기, 지도 그리기, 환경값 채우기)
+grid/                 지도 격자 (고도, 경사, 도로·물 거리, 논, 기온). tools/map_grid.py로 만든다
 js/core.js            점수 계산, 카드·비교·공존·목록
 js/data/twin-places.js 디지털 트윈에서 종마다 두는 자리
 js/twin-scene.js      디지털 트윈 배경 (지형·물·집·선박·먹이)
@@ -53,3 +55,11 @@ Claude Code로 작업하려면 이 폴더에서 `claude`를 실행하세요. `CL
 ## 배포
 
 `main`에 push하면 Vercel이 자동으로 배포합니다.
+
+## 지도 격자의 자료와 이용 조건
+
+`grid/land.json`은 층 설명, `grid/land.bin`은 값(gzip)입니다. 모두 원본을 격자로 줄이거나 거리를 계산해 바꾼 값입니다.
+
+- 도로·물까지의 거리(`road`, `water`): © OpenStreetMap contributors, Overture Maps Foundation. 이 두 층은 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)으로 공개합니다.
+- 고도, 경사: Copernicus DEM GLO-90. 출처 문구는 화면의 지도 아래에 있습니다.
+- 기온: CHELSA 2.1 (CC0). 논: EARice10 (CC BY 4.0). 땅 구분: ESA WorldCover 2021 (CC BY 4.0).

@@ -658,6 +658,41 @@ async function testSite() {
   });
   check(Object.values(field).every(Boolean), `현장 기록지가 다름: ${JSON.stringify(field)}`);
   check(!await page.evaluate(() => window.fx), '현장 기록의 글자가 HTML로 실행됨');
+
+  // 지도에서 지점 고르기: 열 때만 받기, 값, 직접 입력 표시, 물 위와 범위 밖, 위치가 밖으로 나가지 않기
+  const sent = [], onSent = r => sent.push(r.url() + (r.postData() || ''));
+  page.on('request', onSent);
+  check(await page.evaluate(() => !mapGrid && !performance.getEntriesByType('resource').some(e => e.name.includes('/grid/'))), '지도를 열기 전에 격자를 받음');
+  await page.evaluate(() => { document.getElementById('map-box').open = true; });
+  await page.waitForFunction(() => mapGrid && !document.getElementById('map-body').hidden, null, { timeout: 20000 });
+  const map = await page.evaluate(() => {
+    const out = {}, hab = currentHabitat, mode = currentMode, keepIn = readInputs(), near = (x, lo, hi) => x >= lo && x <= hi;
+    const halla = mapValuesAt(33.3617, 126.5292), gimje = mapValuesAt(35.8, 126.8), seoul = mapValuesAt(37.5663, 126.978);
+    out.halla = near(Number(halla.elev), 1600, 1950) && Number(halla.slope) > 10 && halla.paddy === '0' && near(Number(halla.temp), 5, 11);
+    out.gimje = Number(gimje.elev) < 30 && Number(gimje.paddy) > 20 && gimje.land === 'farm';
+    out.seoul = seoul.land === 'city' && near(Number(seoul.temp), 11, 14);
+    out.dokdo = !!mapValuesAt(37.2405, 131.869) && Number(mapValuesAt(37.2405, 131.869).dist) > 50000;
+    out.outside = [[37.97, 126.55], [34.4, 129.33], [36, 130.5], [0, 0], [NaN, NaN]].every(([a, b]) => mapValuesAt(a, b) === null);
+    const find = (a, b) => { document.getElementById('map-lat').value = a; document.getElementById('map-lon').value = b; findMapPoint(); };
+    find('36', '130.5'); out.sea = document.getElementById('map-result').textContent.includes('가까운 땅') && !document.querySelector('[data-action="applyMapPoint"]');
+    const last = mapPicked; find('99', '127'); find('<b>', ''); find('', ''); out.bad = mapPicked === last;
+    find('37.1234, 127.4321', ''); out.pair = mapPicked.lat === 37.1234 && mapPicked.lon === 127.4321;
+    const items = [...document.querySelectorAll('#map-result li')], tag = li => li.querySelector('.src-level').textContent;
+    out.tags = items.length === LAND_KEYS.length && items.filter(li => tag(li) === '직접 입력').length === 3 && document.getElementById('map-result').textContent.includes('현장 값과 다를 수 있어요') && items.filter(li => tag(li) === '지도 자료').every(li => /\d+(m|km) 격자.*\d{4}/.test(li.textContent));
+    applyMapPoint();
+    const x = readInputs(), note = document.getElementById('map-note'), src = () => [...document.querySelectorAll('.field-src')].map(e => e.textContent);
+    out.apply = ['temp', 'water', 'dist', 'elev', 'slope', 'paddy'].every(k => x[k] === fieldValue(k, mapPicked.v).value) && ['hum', 'veg', 'prey'].every(k => x[k] === LAND_DEFAULTS[k]) && note.textContent.startsWith('지도 자료로 채운 6개') && src().filter(t => t === '지도 자료').length === 6 && src().filter(t => t === '직접 입력').length === 3;
+    updateShareHash(); const hash = decodeURIComponent(location.hash);
+    out.share = JSON.parse(hash.slice(3)).g.length === 6; out.priv = !/37\.12|127\.43/.test(hash + JSON.stringify(localStorage) + scoreCsv()); history.replaceState(null, '', location.pathname);
+    saveSite(); out.site = pendingSite.mapped.length === 6 && !('lat' in pendingSite); cancelSiteModal();
+    setInputs({ temp: x.temp + 3 }); render(); out.moved = note.textContent.startsWith('지도 자료로 채운 5개');
+    resetAll(); out.reset = note.hidden && !src().length;
+    document.getElementById('map-box').open = false; switchHabitat(hab); setInputs(keepIn); switchMode(mode); render();
+    return out;
+  });
+  page.off('request', onSent);
+  check(Object.values(map).every(Boolean), `지도에서 지점 고르기가 다름: ${JSON.stringify(map)}`);
+  check(!sent.some(u => /37\.12|127\.43|130\.5/.test(u)), '고른 위치가 요청에 들어감');
   // 점수표 CSV: 모든 서식지에서 카드와 같은 값이고, 칸 수가 맞고, 수식으로 시작하는 글자는 막는다
   const table = await page.evaluate(() => {
     const out = {}, hab = currentHabitat, set = { ...taxFilter };

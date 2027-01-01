@@ -68,7 +68,7 @@ function fieldValue(k, v){
 }
 function fieldUnit(k){ return /^0~10$/.test(FIELD_ROWS[k].unit) || FIELD_ROWS[k].pts || FIELD_ROWS[k].pick ? '' : FIELD_ROWS[k].unit; }
 function defaultText(k){
-  const d = HABITATS[fieldHabitat].defaults[k];
+  const d = Object.values(HABITATS).find(h=>h.keys.includes(k)).defaults[k];
   return k === 'bed' ? bedName(d) : fieldUnit(k) ? `${d}${fieldUnit(k)}` : `눈금 ${d}`;
 }
 function fieldOutHtml(k, v){
@@ -232,23 +232,25 @@ function removeAllFieldRecords(){
 function applyFieldRecord(id){
   const r = id === undefined ? fieldForm() : fieldRecords.find(x=>x.id === id);
   if(!r) return;
-  const keys = HABITATS[r.habitat].keys, got = Object.fromEntries(keys.map(k=>[k, fieldValue(k, r.v)])), bad = keys.find(k=>got[k].error);
-  if(bad){
-    toast(`${FIELD_ROWS[bad].q}: ${got[bad].error}`, 'error');
-    if(id === undefined) document.getElementById('fs-' + bad).focus();
-    return;
-  }
+  const bad = applyFieldValues(r.habitat, r.v);
+  if(bad && id === undefined) document.getElementById('fs-' + bad).focus();
+}
+// 적은 값을 계산기에 넣는다. 넣을 수 없는 값이 있으면 그 변수를 돌려준다. fromMap이면 지도 자료라고 표시한다
+function applyFieldValues(habitat, v, fromMap){
+  const keys = HABITATS[habitat].keys, got = Object.fromEntries(keys.map(k=>[k, fieldValue(k, v)])), bad = keys.find(k=>got[k].error);
+  if(bad){ toast(`${FIELD_ROWS[bad].q}: ${got[bad].error}`, 'error'); return bad; }
   const unknown = keys.filter(k=>got[k].empty);
   if(unknown.length === keys.length){ toast('적은 값이 없어요. 하나라도 적어 주세요', 'error'); return; }
-  switchHabitat(r.habitat);
+  switchHabitat(habitat);
   stopSeason();
   resetAll();
-  setInputs(Object.fromEntries(keys.filter(k=>!got[k].empty).map(k=>[k, got[k].value])));
-  defaultKeys = unknown;
+  const values = Object.fromEntries(keys.filter(k=>!got[k].empty).map(k=>[k, got[k].value]));
+  setInputs(values);
+  setSources(unknown, fromMap ? values : {});
   switchMode('calc');
   render();
   document.getElementById('tool').scrollIntoView();
-  toast('기록한 값을 계산기에 넣었습니다');
+  toast(fromMap ? '지도 자료를 계산기에 넣었습니다' : '기록한 값을 계산기에 넣었습니다');
 }
 
 // ---- CSV. 계산기 값 열은 '조사표 불러오기'가 그대로 읽는 이름이다 ----

@@ -35,6 +35,7 @@
       <a href="#tool" data-go-mode="calc">계산기</a>
       <a href="#tool" data-go-mode="twin">디지털 트윈</a>
       <a href="#tool" data-go-mode="directory">종 목록</a>
+      <a href="#map">지도</a>
       <a href="#field">현장 기록지</a>
       <a href="#seom">연구 사례</a>
       <a href="#method">계산 방법</a>
@@ -108,6 +109,7 @@
         <button class="tab-btn" id="tab-marine" data-action="switchHabitat" data-arg="marine"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 6c1.4-1.4 2.8-1.4 4.2 0s2.8 1.4 4.2 0 2.8-1.4 4.2 0"/><path d="M1.5 10c1.4-1.4 2.8-1.4 4.2 0s2.8 1.4 4.2 0 2.8-1.4 4.2 0"/></svg>해양</button>
       </div>
     <p class="version-note" id="version-note" role="status" hidden>기준값이 바뀌어 점수가 다를 수 있어요. 예전에 만든 링크예요. <button type="button" class="text-btn" data-action="openChangelog">바뀐 내용 보기</button></p>
+    <p class="version-note" id="map-note" role="status" hidden></p>
     <p class="version-note" id="default-note" role="status" hidden></p>
     <p class="interpret" id="interpret-line"></p>
 
@@ -334,6 +336,38 @@
   </div>
 </section>
 
+<section class="section" id="map">
+  <div class="wrap">
+    <h2 class="section-title">지도에서 지점 고르기</h2>
+    <p class="section-desc">지도를 누르거나 위도와 경도를 적으면 기온, 물, 도로, 고도, 경사, 논 비율을 지도 자료로 채웁니다. 지금은 육상·습지만 됩니다. 고른 위치는 이 화면에서만 쓰고 어디로도 보내지 않아요.</p>
+    <details class="warm-box" id="map-box">
+      <summary>지도 열기 (자료 약 4MB)</summary>
+      <p class="map-status" id="map-status" role="status"></p>
+      <button type="button" class="ghost-btn" id="map-retry" data-action="openMap" hidden>다시 받기</button>
+      <div class="map-body" id="map-body" hidden>
+        <div>
+          <form class="map-form" id="map-form" autocomplete="off">
+            <label>위도 <input type="text" id="map-lat" inputmode="decimal" maxlength="40" placeholder="예: 37.5663"></label>
+            <label>경도 <input type="text" id="map-lon" inputmode="decimal" maxlength="20" placeholder="예: 126.9780"></label>
+            <button class="ghost-btn">이 위치 찾기</button>
+          </form>
+          <div class="map-view">
+            <canvas id="map-canvas" tabindex="0" role="application" aria-label="우리나라 지도. 방향키로 십자 표시를 옮기고 Enter로 고릅니다. 더하기와 빼기로 확대하고 축소합니다. 위의 위도와 경도 칸을 써도 됩니다"></canvas>
+            <div class="map-zoom">
+              <button type="button" data-action="mapZoomIn" aria-label="지도 확대"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
+              <button type="button" data-action="mapZoomOut" aria-label="지도 축소"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+              <button type="button" data-action="mapZoomReset" aria-label="지도 전체 보기"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3"/></svg></button>
+            </div>
+          </div>
+          <p class="map-legend"><span><i class="map-key"></i>산과 들</span><span><i class="map-key farm"></i>농경지</span><span><i class="map-key city"></i>시가지</span><span>확대한 뒤에는 끌어서 옮겨요</span></p>
+        </div>
+        <div class="map-result" id="map-result" role="status"><p>지도에서 땅을 누르면 여기에 값이 나와요.</p></div>
+        <p class="map-credit">자료: 고도와 경사 <a href="https://registry.opendata.aws/copernicus-dem/" target="_blank" rel="noopener noreferrer">Copernicus DEM</a> (<span lang="en">produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved</span>. Copernicus 운영 기관은 이 자료를 쓴 결과를 책임지지 않아요) · 도로와 물 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>, Overture Maps Foundation · 기온 <a href="https://www.chelsa-climate.org/datasets/chelsa_bioclim" target="_blank" rel="noopener noreferrer">CHELSA 2.1</a> · 논 <a href="https://zenodo.org/records/13118409" target="_blank" rel="noopener noreferrer">EARice10</a>(CC BY 4.0) · 땅 구분 <a href="https://esa-worldcover.org" target="_blank" rel="noopener noreferrer">ESA WorldCover 2021</a>(CC BY 4.0). 모두 격자로 줄이고 거리를 계산해 바꿨어요. 도로와 물 거리 격자는 <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL 1.0</a>로 공개합니다: <a href="grid/land.json">설명</a>, <a href="grid/land.bin" download>격자 파일</a></p>
+      </div>
+    </details>
+  </div>
+</section>
+
 <section class="section" id="field">
   <div class="wrap">
     <h2 class="section-title">현장 조사 기록지</h2>
@@ -530,6 +564,7 @@
     </nav>
     <nav aria-label="안내">
       <a href="/species/">종 소개</a>
+      <a href="#map">지도에서 지점 고르기</a>
       <a href="#field">현장 기록지</a>
       <a href="#seom">연구 사례</a>
       <a href="#method">계산 방법</a>
@@ -568,6 +603,7 @@
 <script defer src="js/site.js"></script>
 <script defer src="js/sheet.js"></script>
 <script defer src="js/field.js"></script>
+<script defer src="js/map.js"></script>
 <script defer src="js/app.js"></script>
 <script defer src="js/analytics.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>
