@@ -5,8 +5,8 @@ import { classify } from './check-links.mjs';
 
 const read = f => fs.readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
 const ctx = vm.createContext({ localStorage: { getItem: () => null }, document: { getElementById: () => null, querySelectorAll: () => [] }, window: {} });
-vm.runInContext(read('data/species.js') + '\n' + read('core.js') + '\n;globalThis.api = { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence, noBasis, lowReason };', ctx);
-const { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence, noBasis, lowReason } = ctx.api;
+vm.runInContext(read('data/species.js') + '\n' + read('core.js') + '\n;globalThis.api = { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence, noBasis, lowReason, scoreRange, rangeText };', ctx);
+const { ALL_SPECIES, FRESH_SPECIES, HABITATS, scoreSpecies, recommend, idealOf, confidence, noBasis, lowReason, scoreRange, rangeText } = ctx.api;
 
 const fail = [];
 // 종마다 카드에 넣을 그림이 있어야 한다. 없으면 node tools/portraits.mjs로 다시 찍는다
@@ -80,6 +80,19 @@ const advice = (name, change) => { const sp = by(name), v = best(sp, change), r 
 same('추천 수심', advice('꾸구리', { fdepth: 0 }), '수심이 생존 한계를 벗어났어요. 수심을 높이면 0점에서 100점까지 오를 수 있어요');
 same('추천 수온', advice('꾸구리', { fwtemp: 30 }), '수온이 생존 한계에 가까워요. 수온을 낮추면 67점에서 100점까지 오를 수 있어요');
 same('추천 두 변수', advice('열목어', { fdepth: 0, fwtemp: 30 }), '수심이 생존 한계를 벗어났어요. 수온이 생존 한계를 벗어났어요. 함께 바꾸면 0점에서 100점까지 오를 수 있어요');
+
+// 점수 범위: 근거 없는 변수가 있는 종에만 있고, 어떤 조건에서도 최저점 ≤ 현재 점수 ≤ 최고점이며, 그 변수를 실제로 0점과 1점으로 만든 계산과 같다
+ALL_SPECIES.forEach(sp => {
+  const none = Object.keys(sp.factors).filter(k => sp.factors[k].basis === '없음'), has = none.length > 0 && !noBasis(sp), D = HABITATS[sp.habitat].defaults;
+  const forced = (x, hit) => { const factors = { ...sp.factors }; none.forEach(k => { factors[k] = { weight: factors[k].weight, type: 'range', lo: hit ? -1e9 : 1e9, hi: hit ? 1e9 : 2e9, softness: 1 }; }); return scoreSpecies({ ...sp, factors }, x).total; };
+  for (let i = 0; i <= 40; i++) {
+    const x = {}; Object.keys(D).forEach((k, j) => { x[k] = i ? Math.round(D[k] * 2 * ((i * (j + 3) * 7) % 41) / 40) : D[k]; });
+    const r = scoreSpecies(sp, x), range = scoreRange(sp, r);
+    if (!!range !== has) { fail.push(`${sp.name} 점수 범위가 ${has ? '없음' : '있음'}`); break; }
+    if (range && !(range.low <= r.total && r.total <= range.high && range.low === forced(x, false) && range.high === forced(x, true))) { fail.push(`${sp.name} 점수 범위: ${range.low}~${range.high}, 현재 ${r.total}`); break; }
+  }
+});
+same('점수 범위 문구', [rangeText({ low: 40, high: 70 }), rangeText({ low: 0, high: 0 }), rangeText(null)], ['근거 없는 변수에 따라 40~70점', '근거 없는 변수가 달라도 0점', '']);
 
 // 신뢰도
 const levels = {};

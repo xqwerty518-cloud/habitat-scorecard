@@ -723,6 +723,21 @@ async function testSite() {
     }
     out.fits = document.documentElement.scrollWidth <= narrow; switchHabitat(hab); return out;
   });
+  // 점수 범위는 근거 없는 변수가 있는 종의 카드에만, 지금 조건의 점수를 품은 채 보인다
+  const ranges = await page.evaluate(() => {
+    const out = {}, hab = currentHabitat;
+    for (const h of Object.keys(HABITATS)) {
+      switchHabitat(h);
+      out[h] = activeSpecies().every(sp => {
+        const line = cardRefs[sp.id].el.querySelector('.card-range'), none = Object.values(sp.factors).some(d => d.basis === '없음'), r = scoreSpecies(sp, readInputs());
+        if (!none || noBasis(sp)) return !line;
+        const n = line.textContent.match(/\d+/g).map(Number);
+        return line.textContent === rangeText(scoreRange(sp, r)) && n[0] <= r.total && r.total <= n[n.length - 1] && line.getBoundingClientRect().height < 24;
+      });
+    }
+    switchHabitat(hab); return out;
+  });
+  check(Object.values(ranges).every(Boolean), `점수 범위가 다름: ${JSON.stringify(ranges)}`);
   check(Object.values(face).every(Boolean), `카드 앞면이나 트윈 첫 화면이 다름: ${JSON.stringify(face)}`);
   // 최고 적합종은 신뢰도 보통 이상에서만 뽑고 계산기·패널·트윈·PDF가 같다. 낮음은 맨 아래 참고 묶음. 0점 막대는 숫자로 밝힌다
   const top = await page.evaluate(() => {

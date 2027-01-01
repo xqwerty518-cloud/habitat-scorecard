@@ -244,6 +244,23 @@ function scoreSpecies(sp, inputs){
   return { total: Math.round((sum/wsum)*gate*100), perFactor, gate, limitedBy: by };
 }
 
+// 점수 범위: 근거가 없는 변수의 점수만 0점과 1점으로 바꿔 본 최저점과 최고점. 점수는 변수 점수에 비례해 오르므로 양 끝만 보면 된다.
+// 근거 있는 변수의 점수와 생존 한계 감점은 scoreSpecies()가 낸 값을 그대로 쓴다. 통계적 신뢰구간이 아니다
+function scoreRange(sp, result){
+  const keys = Object.keys(sp.factors), none = keys.filter(k=>!BASIS_VALUE[sp.factors[k].basis]);
+  if(!none.length || none.length === keys.length) return null;
+  const at = v=>{
+    let sum = 0, wsum = 0;
+    keys.forEach(k=>{ const w = sp.factors[k].weight || 1; sum += (none.includes(k) ? v : result.perFactor[k]) * w; wsum += w; });
+    return Math.round((sum/wsum)*result.gate*100);
+  };
+  return { low: at(0), high: at(1) };
+}
+function rangeText(range){
+  if(!range) return '';
+  return range.low === range.high ? `근거 없는 변수가 달라도 ${range.low}점` : `근거 없는 변수에 따라 ${range.low}~${range.high}점`;
+}
+
 function verdict(score){
   if(score >= 80) return {text:'매우 적합', color:'var(--sage-deep)'};
   if(score >= 60) return {text:'적합', color:'var(--sage)'};
@@ -488,6 +505,7 @@ function buildCard(sp){
       <div class="card-score">${lack ? `<div class="verdict">${LACK_TEXT}</div>` : '<span class="score-num">0</span><span class="score-max">점</span><div class="verdict">–</div>'}</div>
     </div>
     ${lack ? '' : '<div class="score-bar"><div class="score-bar-fill" style="width:0%"></div></div>'}
+    ${scoreRange(sp, scoreSpecies(sp, HABITATS[sp.habitat].defaults)) ? '<p class="card-range"></p>' : ''}
     <div class="card-conf"><strong>신뢰도 ${conf.level}</strong>${lack ? ` · <strong>${LACK_TEXT}</strong>` : ''} · 근거 있는 변수 ${conf.backed}/${conf.used}</div>
     ${low ? `<p class="card-why">${escapeHtml(low)}</p>` : ''}
     ${lack ? '' : `<div class="breakdown">${breakdown}</div>
@@ -520,6 +538,7 @@ function buildCard(sp){
     scoreNum: card.querySelector('.score-num'),
     scoreBarFill: card.querySelector('.score-bar-fill'),
     verdict: card.querySelector('.verdict'),
+    range: card.querySelector('.card-range'),
     rank: card.querySelector('.rank'),
     recommend: card.querySelector('.recommend'),
     sensList: card.querySelector('.sens-list'),
@@ -615,6 +634,7 @@ function renderCalc(inputs){
 
     ref.scoreBarFill.style.width = r.total + '%';
     ref.scoreBarFill.style.background = color;
+    if(ref.range) ref.range.textContent = rangeText(scoreRange(r.sp, r));
     ref.verdict.textContent = v.text;
     ref.verdict.style.color = color;
 
